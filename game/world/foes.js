@@ -47,7 +47,7 @@
       if (n.rise < 1) n.rise = Math.min(1, n.rise + dt * 1.5);
       else if (Math.hypot(n.kx, n.kz) > 0.3) { step(n, n.kx * dt, n.kz * dt); const f = Math.exp(-dt * 7); n.kx *= f; n.kz *= f; }
       if (n.rise >= 1 && active) switch (n.st) {
-        case "roam": if (n.seen || d < 7 + p) { n.seen = true; n.st = "hunt"; n.side = -n.side; break; } if (n.t <= 0) { n.t = 1.5 + Math.random() * 2; n.goal = [n.x + (Math.random() - 0.5) * 6, n.z + (Math.random() - 0.5) * 6]; } if (n.goal) chase(n, n.goal[0], n.goal[1], 1, dt); break;
+        case "roam": if (n.seen || d < 11 + p) { n.seen = true; n.st = "hunt"; n.side = -n.side; break; } if (n.t <= 0) { n.t = 1.5 + Math.random() * 2; n.goal = [n.x + (Math.random() - 0.5) * 6, n.z + (Math.random() - 0.5) * 6]; } if (n.goal) chase(n, n.goal[0], n.goal[1], 1, dt); break;
         case "hunt": { const near = K === KINDS.zero ? 1.25 : K === KINDS.seven ? 5 : 2.2; if (pl.down) break; if (d < near && (d < 1.4 || R.clear(n.x, n.z, px, pz))) { n.st = "wind"; n.t = { zero: 0.34, seven: 0.5, eight: 0.85 }[n.kind] + Math.max(0, 0.3 - p * 0.1); n.w = n.t; n.a = Math.atan2(dx, dz); if (n.kind === "eight") { n.mark = new T.Mesh(disk, flat("#ff3b30", 0.3)); n.mark.position.set(n.x, 0.07, n.z); n.mark.layers.set(1); scene.add(n.mark); } if (n.kind !== "zero") api.sound("warn"); break; }
           // From a distance they fan out to come at the smith from both sides.
           const fan = d > 3.5 ? n.side * Math.min(2.4, d * 0.3) : 0; chase(n, px + (dz / d) * fan, pz - (dx / d) * fan, sp, dt); break; }

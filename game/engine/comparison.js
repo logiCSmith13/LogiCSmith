@@ -3,6 +3,7 @@
      variant        total | part | diff | trio   (what the known value measures)
      steps[].traps  [{ v, msg }] a specific wrong answer and what it tells us
      steps[].w      the line of working a student would write for that step
+   Level 0 is Primary 4 (small tables, 2 or 3 times as many); levels 1 to 3 climb through Primary 5 and 6.
    The structure stays fixed per variant, the numbers are always new. */
 (function (global) {
   "use strict";
@@ -28,18 +29,18 @@
   }
 
   function generate(variant, level, opts) {
-    const lv = Math.max(1, Math.min(3, level || 1)), o = opts || {};
+    const lv = level === 0 ? 0 : Math.max(1, Math.min(3, level || 1)), o = opts || {};
     // k starts at 3 for "diff" so the gap is never a trivial single unit.
-    const k = lv === 1 ? rnd(variant === "diff" ? 3 : 2, 4) : lv === 2 ? rnd(3, 5) : rnd(4, 6);
+    const k = lv === 0 ? (variant === "diff" ? 3 : rnd(2, 3)) : lv === 1 ? rnd(variant === "diff" ? 3 : 2, 4) : lv === 2 ? rnd(3, 5) : rnd(4, 6);
     // 1 unit must never equal a block count. If "how many units?" and "what is 1 unit?" shared an
     // answer, solving the first would give away the second.
-    let u; do { u = lv === 1 ? rnd(3, 9) : lv === 2 ? rnd(6, 15) : rnd(11, 25); } while (u >= k - 1 && u <= k + 2);
-    return variant === "trio" ? trio(lv, u, Math.min(k, 4)) : pair(variant, lv, u, k, o);
+    let u; do { u = lv <= 1 ? rnd(3, 9) : lv === 2 ? rnd(6, 15) : rnd(11, 25); } while (u >= k - 1 && u <= k + 2);
+    return variant === "trio" ? trio(lv, u, Math.min(k, 4), o) : pair(variant, lv, u, k, o);
   }
 
   function pair(variant, lv, u, k, o) {
     const P = PAIRS[o.pair] || pick(Object.values(PAIRS)), [A, B] = names(2), item = pick(ITEMS), T = P.thing;
-    const r = base(lv, lv === 1 ? 2 : 3, variant);
+    const r = base(lv, lv <= 1 ? 2 : 3, variant);
     const all = (k + 1) * u, gap = (k - 1) * u, big = k * u;
     r.rows = [
       { key: "a", game: P.a.name, exam: A, emoji: P.a.emoji, units: k, extra: 0 },
@@ -101,8 +102,8 @@
   }
 
   // Boss question: three bars, one with an extra piece.
-  function trio(lv, u, k) {
-    let d = rnd(4, lv === 1 ? 12 : 30); if (d === u) d++;                 // keep the extra piece visibly different from a unit
+  function trio(lv, u, k, o) {
+    let d = lv === 0 ? rnd(2, 5) : rnd(4, lv === 1 ? 12 : 30); if (d === u) d++;                 // keep the extra piece visibly different from a unit
     const n = k + 2, total = n * u + d, big = k * u;
     const [A, B, C] = names(3), item = pick(ITEMS);
     const r = base(lv, 4, "trio");
@@ -115,7 +116,7 @@
       { id: "n", label: String(total), value: total, target: "total" },
       { id: "d", label: `${d} more`, value: d, target: "extra:c" },
     ];
-    r.hook = `The Titan swallowed three cores. The Sun core holds ${k} times as many sparks as the Moon core. The Star core holds ${d} more sparks than the Moon core. Together they hold ${total} sparks. How many sparks are in the Sun core?`;
+    r.hook = `${o.boss || "The Titan"} feeds on three cores. The Sun core holds ${k} times as many sparks as the Moon core. The Star core holds ${d} more sparks than the Moon core. Together they hold ${total} sparks. How many sparks are in the Sun core?`;
     r.word = `${A} has ${k} times as many ${item} as ${B}. ${C} has ${d} more ${item} than ${B}. They have ${total} ${item} altogether. How many ${item} does ${A} have?`;
     const last = step(`How many sparks are in the Sun core?`, big, `{a} has ${unitsWord(k)}. Each one is ${u}.`,
       [{ v: u, msg: "That is 1 unit, which is {b}. The question asks for {a}." }, { v: u + d, msg: "That is {c}. The question asks for {a}." }]);

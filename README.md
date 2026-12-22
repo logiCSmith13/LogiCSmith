@@ -39,12 +39,12 @@ Two important billing facts:
 
 ## 🎮 FRACTURA — the game
 
-`game/` holds **FRACTURA**, a dark-fantasy 3D browser game for PSLE maths. Players explore drowned ruins and open sealed
-gates by fighting, racing and building their way to each question: bar models, supposition, volume, patterns, angles, fractions of a remainder, area and perimeter. Open `game/index.html`, or run `npx serve .` and visit `/game/`.
+`game/` holds **FRACTURA**, a dark-fantasy 3D browser game for PSLE maths. Players climb a castle, level by level, to defeat a necromancer,
+fighting, racing and building their way to each question: bar models, supposition, volume, patterns, angles, fractions, area and perimeter. Open `game/index.html`, or run `npx serve .` and visit `/game/`.
 
 | File | Purpose |
 | --- | --- |
-| `game/index.html`, `game/world/` | The 3D game: voxel builder, renderer, ruins, characters, Forge Mode, boss, menus |
+| `game/index.html`, `game/world/` | The 3D game: voxel builder, renderer, castle levels, characters, Forge Mode, boss, menus |
 | `game/practice.html` | Training Grounds: all seven heuristics in 2D, plus the parent Ledger |
 | `game/engine/` | The maths: question generators, bar-model checking, mastery. No drawing code |
 | `game/DESIGN.md`, `game/ROADMAP.md` | Game design, and what to build next |

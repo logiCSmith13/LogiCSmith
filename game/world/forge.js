@@ -4,7 +4,7 @@
   "use strict";
   const T = g.THREE, FW = g.FW, V = g.FracturaModel;
   const $ = (id) => document.getElementById(id);
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const { esc } = FW.ask;
   const ROW = 1.95, MAX = 12, SC = 0.5, FOV = 45;
   // Bricks and lines ignore the scene's lighting so the model is always readable. Layer 1 keeps them out of the wet-floor mirror.
   const cubes = {}, mats = {};
@@ -57,17 +57,21 @@
     open();
   }
   const rowY = (i) => (cur.rift.rows.length - 1 - i) * ROW;
-  function open() { cur.open = true; cur.rig.visible = true; if (!cur.miss) say(cur.phase === "build" ? (cur.kit ? cur.kit.intro : opener()) : "Your model is still here. Now the numbers."); $("forge").hidden = false; paint(); }
+  function open() {
+    cur.open = true; cur.rig.visible = true; $("forge").hidden = false; const c = cur;
+    if (cur.read) FW.ask.back(cur.rift, cur.exam); else { cur.reading = true; FW.ask.show(cur.rift, cur.exam, () => { c.reading = false; c.read = true; if (cur === c && c.open) paint(); }); }
+    if (!cur.miss) say(cur.phase === "build" ? (cur.kit ? cur.kit.intro : opener()) : cur.step ? "Your working is still here. Keep going." : "Your model is still here. Now the numbers."); paint();
+  }
   const thing = () => { const l = cur.rift.legend[cur.rift.legend.length - 1]; return l[cur.exam ? 1 : 0].replace(/s$/, ""); };
   function opener() { const r = cur.rift, one = r.rows.find((x) => x.units === 1); return r.rows.some((x) => cur.st.rows[x.key].units) ? "" : cur.coach ? fill(`Give {${one.key}} 1 block first. Then ask: how many times as many does {a} have?`) : ""; }
-  function close() { cur.open = false; FW.onfoot.work(null); cur.rig.visible = false; $("forge").hidden = true; hideLabels(); }
+  function close() { cur.open = false; FW.ask.hide(); cur.rig.visible = false; $("forge").hidden = true; hideLabels(); }
   function leave() { close(); api.left(); }
   function hideLabels() { [slotEls, nameEls, kitEls].forEach((m) => Object.values(m).forEach((e) => (e.hidden = true))); }
-  function end() { if (!cur) return; scene.remove(cur.rig); hideLabels(); $("forge").hidden = true; FW.onfoot.work(null); cur = null; }
+  function end() { if (!cur) return; scene.remove(cur.rig); hideLabels(); $("forge").hidden = true; FW.ask.hide(); cur = null; }
 
   // ---- building ----
   function setUnits(key, d) {
-    if (!cur || cur.phase !== "build") return;
+    if (!cur || cur.phase !== "build" || cur.reading) return;
     const s = cur.st.rows[key], ms = cur.meshes[key], i = cur.rift.rows.findIndex((r) => r.key === key);
     if (d > 0) {
       if (s.units >= MAX) { say(`${MAX} is plenty. A block is one equal share, not one ${thing()}, so you need far fewer.`, "soft"); FW.audio.soft(); return; }
@@ -133,7 +137,7 @@
 
   // ---- numbers ----
   function press(k) {
-    if (!cur || !cur.open || cur.phase !== "steps") return;
+    if (!cur || !cur.open || cur.reading || cur.phase !== "steps") return;
     if (k === "⌫") typed = typed.slice(0, -1); else if (k === "OK") return answer(); else if (typed.length < 5) typed += k;
     FW.audio.tick(); $("fval").textContent = typed || "?"; $("fval").classList.toggle("empty", !typed);
   }
@@ -162,15 +166,13 @@
     else if (cur.phase === "build") { const res = V.validateBuilder(cur.rift, cur.st); say(fill(res.ok ? "That looks right to me. Press Forge it!" : res.problems[0]), "hint"); }
     else if (cur.phase === "steps") say(fill(cur.rift.steps[cur.step].hint), "hint");
   }
-  function say(t, cls) { const e = $("fsay"); e.textContent = t; e.className = cls || ""; }
+  const coarse = matchMedia("(pointer: coarse)").matches; function say(t, cls) { const e = $("fsay"); e.textContent = coarse ? String(t).replace(/\bClick\b/g, "Tap") : t; e.className = cls || ""; }
 
   // ---- painting ----
   function paint() {
-    const r = cur.rift, build = cur.phase === "build", q = $("fq");
-    q.className = cur.exam ? "paper" : "";
-    q.innerHTML = (cur.exam ? "<small>Exam wording</small>" : "") + "<p>" + (cur.exam ? esc(r.word) : esc(r.hook).replace(/\b(\d+(?:\/\d+)?)\b(?! m cubes)/g, "<b>$1</b>")) + "</p>";
+    const r = cur.rift, build = cur.phase === "build"; $("fdock").hidden = !!cur.reading;
     const help = cur.hints > 0 || cur.errors > 1; $("fboon").textContent = cur.boss ? (help ? "" : cur.prize) : help ? "You still earn a power for solving it." : cur.errors ? "One slip is fine. The bonus still stands." : cur.prize; $("fnote").textContent = cur.kit ? (cur.exam && r.examNote) || cur.kit.note : `1 block = 1 equal share, not 1 ${thing()}`; $("f-reforge").textContent = (cur.kit && cur.kit.go) || "Forge it"; $("fside").hidden = !!cur.kit;
-    $("fbuild").hidden = !build; $("fsteps").hidden = build; if (build) FW.onfoot.work(null); else FW.onfoot.work(r, cur.step, (s) => esc(fill(cur.exam && s.qx ? s.qx : s.q)), cur.phase === "done");
+    $("fbuild").hidden = !build; $("fsteps").hidden = build; FW.ask.work(r, build ? -1 : cur.step, (s) => esc(fill(cur.exam && s.qx ? s.qx : s.q)), cur.phase === "done"); if (cur.reading) return;
     if (build && cur.kit) { $("frows").innerHTML = ""; cur.kit.controls($("frows")); $("f-reforge").classList.toggle("wait", !cur.kit.ready()); return; }
     $("f-reforge").classList.remove("wait");
     if (build) {
@@ -206,7 +208,7 @@
   const v3 = new T.Vector3();
   function put(e, x, y, z) { cur.rig.localToWorld(v3.set(x, y, z === undefined ? 0.55 : z)).project(camera); e.hidden = false; e.style.transform = `translate(-50%,-50%) translate(${((v3.x + 1) / 2) * innerWidth}px,${((1 - v3.y) / 2) * innerHeight}px)`; }
   function update(dt) {
-    if (!cur || !cur.open) return; cur.secs += dt;
+    if (!cur || !cur.open) return; if (cur.reading) return hideLabels(); cur.secs += dt;
     if (cur.kit) {
       const seen = new Set(); cur.kit.labels().forEach((t) => { const e = kitEls[t.id] || (kitEls[t.id] = document.createElement("div")); if (!e.isConnected) $("labels").appendChild(e); const cls = "klabel " + (t.cls || ""); if (e._h !== t.html) { e.innerHTML = t.html; e._h = t.html; } if (e.className !== cls) e.className = cls; put(e, t.x, t.y, t.z); seen.add(t.id); });
       Object.keys(kitEls).forEach((k) => { if (!seen.has(k)) kitEls[k].hidden = true; }); return;
@@ -227,18 +229,18 @@
   }
   // Camera: fit the rails between the question card and the dock, whatever the screen shape.
   function view() {
-    const left0 = FW.onfoot.side(), w = innerWidth - left0, h = innerHeight, sideways = -left0 / 2, top = FW.onfoot.under($("fq")), bot = $("fdock").getBoundingClientRect().top, free = Math.max(120, bot - top), tan = Math.tan((FOV * Math.PI) / 360);
+    const left0 = FW.ask.side(), w = innerWidth - left0, h = innerHeight, sideways = -left0 / 2, top = Math.max(8, FW.ask.top()), bot = cur.reading ? innerHeight - 40 : $("fdock").getBoundingClientRect().top, free = Math.max(120, bot - top), tan = Math.tan((FOV * Math.PI) / 360);
     if (cur.kit) { const b = cur.kit.bounds(), bw = Math.max(5, b.x1 - b.x0) + 1, bh = b.y1 - b.y0 + 0.5, d = Math.max(bw / (2 * tan * (w / h)), (bh * h) / free / (2 * tan)) + 1, cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2; return { eye: cur.rig.localToWorld(v3a.set(cx, cy + 0.5, d)), look: cur.rig.localToWorld(v3b.set(cx, cy, 0)), shift: h / 2 - (top + bot) / 2, sideways, fov: FOV, focus: d * SC, range: 1.8, dim: 0.72 }; }
     const used = Math.max(5, ...cur.rift.rows.map((r) => cur.st.rows[r.key].units + 1)), left = w < 700 ? 2.3 : 3.4, wide = used + left + 2.2, tall = cur.rift.rows.length * ROW + 0.7;
     const d = Math.max(wide / (2 * tan * (w / h)), (tall * h) / free / (2 * tan)) + 0.6, cx = (used + 2.2 - left) / 2, cy = ((cur.rift.rows.length - 1) * ROW) / 2 + 0.2;
     return { eye: cur.rig.localToWorld(v3a.set(cx, cy + 0.6, d)), look: cur.rig.localToWorld(v3b.set(cx, cy, 0)), shift: h / 2 - (top + bot) / 2, sideways, fov: FOV, focus: d * SC, range: 1.3, dim: 0.72 };
   }
   const v3a = new T.Vector3(), v3b = new T.Vector3(), ray = new T.Raycaster(), nd = new T.Vector2(); ray.layers.enable(1);
-  function tap(x, y) { if (!cur || !cur.open || cur.phase !== "build") return; nd.set((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2); ray.setFromCamera(nd, camera); const h = ray.intersectObjects(cur.hits)[0]; if (h && cur.kit) { if (cur.kit.tap) cur.kit.tap(h.object.userData); } else if (h) setUnits(h.object.userData.row, 1); }
+  function tap(x, y) { if (!cur || !cur.open) return; if (cur.reading) return FW.ask.dock(); if (cur.phase !== "build") return; nd.set((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2); ray.setFromCamera(nd, camera); const h = ray.intersectObjects(cur.hits)[0]; if (h && cur.kit) { if (cur.kit.tap) cur.kit.tap(h.object.userData); } else if (h) setUnits(h.object.userData.row, 1); }
   function keydown(e) {
     if (!cur || !cur.open) return false;
     if (e.code === "Escape") { leave(); return true; }
-    if (cur.phase === "build") return false;
+    if (cur.reading) { if (e.code === "Enter" || e.code === "Space") { FW.ask.dock(); return true; } return false; } if (cur.phase === "build") return false;
     if (/^\d$/.test(e.key)) { press(e.key); return true; } if (e.key === "Backspace") { press("⌫"); return true; } if (e.key === "Enter") { press("OK"); return true; }
     return false;
   }

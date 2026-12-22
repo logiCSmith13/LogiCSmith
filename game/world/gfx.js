@@ -2,7 +2,7 @@
    Everything is computed here; no textures are downloaded. */
 (function (g) {
   "use strict";
-  const T = g.THREE, FW = g.FW;
+  const T = g.THREE, FW = g.FW, TH = FW.theme, c3 = FW.vec;
   const black = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); black.needsUpdate = true;
   // One small tiling noise texture replaces thousands of per-pixel noise calculations. RG and B: raw noise. A: soft clouds.
   const NS = 256, noise = (() => {
@@ -12,7 +12,7 @@
     const t = new T.DataTexture(d, NS, NS); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
   })();
   const v4s = () => [0, 1, 2, 3].map(() => new T.Vector4(0, -50, 0, 0));
-  const U = { uTime: { value: 0 }, uN: { value: noise }, uRefl: { value: black }, uReflOn: { value: 0 }, uReflM: { value: new T.Matrix4() }, uRes: { value: new T.Vector2(1, 1) }, uHero: { value: new T.Vector3() }, uHeroS: { value: new T.Vector3(0.5, 0.5, 30) }, uFade: { value: 1 }, uFlash: { value: 0 }, uRain: { value: 1 },
+  const U = { uTime: { value: 0 }, uN: { value: noise }, uRefl: { value: black }, uReflOn: { value: 0 }, uReflM: { value: new T.Matrix4() }, uRes: { value: new T.Vector2(1, 1) }, uHero: { value: new T.Vector3() }, uHeroS: { value: new T.Vector3(0.5, 0.5, 30) }, uFade: { value: 1 }, uFlash: { value: 0 }, uRain: { value: TH.rain },
     uSun: { value: new T.Vector3(-0.52, 0.74, 0.42).normalize() }, uShadow: { value: black }, uShadowM: { value: new T.Matrix4() }, uShadowOn: { value: 0 }, uL: { value: v4s() }, uTeal: { value: new T.Vector4(0, -50, 0, 0) }, uLamp: { value: new T.Vector4(0, 3, 0, 11) }, uHit: { value: 0 } };
   const COMMON = `
     uniform float uTime, uReflOn, uFade, uFlash, uRain; uniform sampler2D uRefl, uN; uniform vec2 uRes; uniform vec3 uHero, uHeroS;
@@ -21,13 +21,13 @@
     float fbm(vec2 p){ return texture2D(uN,p/64.).a; }
     // Rings from raindrops: each cell drops at its own time.
     vec2 rip(vec2 p){ vec2 q=p*1.7, c=floor(q), f=fract(q)-.5; float r=h21(c), t=fract(uTime*.75+r); vec2 o=(vec2(h21(c+5.2),h21(c+9.7))-.5)*.5, d=f-o; float l=length(d), w=sin((l-t*.55)*42.)*smoothstep(.09,0.,abs(l-t*.55))*(1.-t); return d/max(l,.001)*w*uRain*1.3; }
-    vec3 sky(vec3 d){ float h=d.y; vec3 c=mix(vec3(.0042,.0112,.0225),vec3(.0016,.0040,.0100),smoothstep(-.05,.6,h)); float t=max(dot(normalize(vec3(d.x+1e-4,0.,d.z)),vec3(.387,0.,-.922)),0.); t*=t; t*=t*t; c+=vec3(.26,.12,.03)*t*t*exp(-abs(h-.04)*6.)*.5; return c+uFlash*vec3(.10,.14,.2)*(1.-abs(h)); }
-    vec3 fogged(vec3 c, vec3 wp){ float d=length(wp.xz-uHero.xz); vec3 dir=normalize(wp-cameraPosition); float x=max(d-17.,0.)*.0165, f=1.-exp(-x*sqrt(sqrt(x))*1.02); float low=exp(-max(wp.y,0.)*.30)*smoothstep(12.,46.,d)*(.30+.30*vn(wp.xz*.05+uTime*.05)); f=clamp(f+(1.-f)*low,0.,.985); return mix(c, sky(vec3(dir.x,max(dir.y,-.12)*.6+.02,dir.z))*1.25, f); }
+    vec3 sky(vec3 d){ float h=d.y; vec3 c=mix(${c3(TH.sky[0])},${c3(TH.sky[1])},smoothstep(-.05,.6,h)); float t=max(dot(normalize(vec3(d.x+1e-4,0.,d.z)),vec3(.387,0.,-.922)),0.); t*=t; t*=t*t; c+=${c3(TH.sky[2])}*t*t*exp(-abs(h-.04)*6.)*.5; return c+uFlash*vec3(.10,.14,.2)*(1.-abs(h)); }
+    vec3 fogged(vec3 c, vec3 wp){ float d=length(wp.xz-uHero.xz); vec3 dir=normalize(wp-cameraPosition); float x=max(d-22.,0.)*.0150, f=1.-exp(-x*sqrt(sqrt(x))*1.02); float low=exp(-max(wp.y,0.)*.30)*smoothstep(17.,54.,d)*(.30+.30*vn(wp.xz*.05+uTime*.05)); f=clamp(f+(1.-f)*low,0.,.985); return mix(c, sky(vec3(dir.x,max(dir.y,-.12)*.6+.02,dir.z))*1.25, f); }
     uniform mat4 uReflM; vec3 mirror(vec3 wp, vec2 off, float lod){ vec3 q=cameraPosition+(wp-cameraPosition)*cameraPosition.y/max(cameraPosition.y-wp.y,.01); vec4 k=uReflM*vec4(q.x,0.,q.z,1.); vec2 s=k.xy/k.w*.5+.5; return textureLod(uRefl, clamp(s+off,.002,.998), lod).rgb; }`;
 
   // ---- one lean material for every voxel in the game ----
   // Firelight on scenery never changes place, so it is baked per corner ("lit": warm, teal). Moving things look up the four nearest fires per corner.
-  const WARM = "vec3(1.,.195,.021)", TEAL = "vec3(.028,.745,.687)", LAMP = "vec3(1.,.527,.255)";
+  const WARM = c3(TH.warm), TEAL = c3(TH.gate), SUN = c3(TH.sun), MIRROR = TH.wet.toFixed(2), LAMP = "vec3(1.,.527,.255)";
   function voxel(o) {
     const wet = !!o.wet, live = !!o.live, far = !!o.far, fade = !!o.fade;
     return new T.ShaderMaterial({ uniforms: live ? Object.assign({}, U, { uHit: { value: 0 } }) : U, vertexShader: `
@@ -42,17 +42,17 @@
       float shade(){ if(uShadowOn<.5) return 1.; vec3 s=vSh.xyz/vSh.w; if(s.x<.0||s.x>1.||s.y<0.||s.y>1.||s.z>1.) return 1.; float z=s.z-.0012, t=.55/2048.; float a=h21(floor(gl_FragCoord.xy))*1.57; vec2 r=vec2(cos(a),sin(a))*t*1.8, q=vec2(-r.y,r.x); return (step(z,dep(s.xy+r))+step(z,dep(s.xy-r))+step(z,dep(s.xy+q))+step(z,dep(s.xy-q)))*.25; }
       void main(){
         vec3 n=normalize(vN), glow=vCol*vFx.x*(.82+.18*sin(uTime*7.+vWp.x*3.+vWp.z*2.))*4.6;
-        vec3 amb=mix(vec3(.0040,.0033,.0031),vec3(.0415,.0865,.1575),n.y*.5+.5)*.6, moon=vec3(.212,.381,.701)*.30*max(dot(n,uSun),0.);
+        vec3 amb=mix(${c3(TH.amb[0])},${c3(TH.amb[1])},n.y*.5+.5), moon=${SUN}*max(dot(n,uSun),0.);
         vec3 fire=${WARM}*vLit.x+${TEAL}*vLit.y+${LAMP}*vLamp;
         if(${far ? "true" : "uReflOn<.5"}){ gl_FragColor=vec4(fogged(vCol*(1.-.88*min(vFx.x*2.,1.))*(amb+moon+fire)+glow,vWp),1./gl_FragCoord.w); return; }   // what the wet floor sees: no grain, no shadow
         ${!fade ? "" : `if(uFade>.5){ float vz=1./gl_FragCoord.w, dn=vWp.y>-.6?smoothstep(.66,.54,vz/uHeroS.z):0.; if(vWp.y>1.1&&vz<uHeroS.z-1.6){ vec2 q=(gl_FragCoord.xy/uRes-uHeroS.xy)*vec2(uRes.x/uRes.y,1.); dn=max(dn,smoothstep(.17,.09,length(q))); } if(dn>0.&&dn>h21(floor(gl_FragCoord.xy))) discard; }`}
         vec3 an=abs(n); vec2 tp=an.y>.6?vWp.xz:(an.x>.6?vWp.zy:vWp.xy); vec4 g1=texture2D(uN,tp*.055), g2=texture2D(uN,tp*.021); float gr=g1.r*.45+g2.g*.55;
         vec3 alb=vCol*(.78+.44*gr)*(1.-.88*min(vFx.x*2.,1.)); vec2 bn=(g1.gb-.5)*.34; float wet=0., pud=0.; vec2 nd=vec2(0.);
         ${wet ? `wet=step(.8,n.y)*(1.-smoothstep(.05,.35,abs(vWp.y))); if(wet>.01){ float rz=vWp.z*.92, row=floor(rz), wd=.52+.32*h21(vec2(row,4.)); vec2 wob=(texture2D(uN,vWp.xz*.0068).rg-.5)*.09; vec2 tq=vec2((vWp.x+wob.x)*wd+h21(vec2(row,9.))*7.,rz+wob.y); vec2 tf=abs(fract(tq)-.5), ti=floor(tq); float jn=smoothstep(0.,.045,max(tf.x-.5+.055*wd,tf.y-.445)), th=h21(ti);
-          pud=smoothstep(.50,.62,fbm(vWp.xz*.21+3.)+jn*.05-th*.05); alb*=(.7+.6*th)*(1.-.62*jn)*mix(.72,.34,pud); bn*=1.-pud; vec2 fine=texture2D(uN,vWp.xz*.0195).gb-.5; nd=(fine*.10+(vec2(h21(ti+3.),h21(ti+8.))-.5)*.05)*(1.-pud)+rip(vWp.xz)*mix(.03,.16,pud); }` : ""}
+          pud=smoothstep(.50,.62,fbm(vWp.xz*.21+3.)+jn*.05-th*.05); alb*=(.7+.6*th)*(1.-.62*jn)*mix(.72,.34,pud); bn*=1.-pud; vec2 fine=texture2D(uN,vWp.xz*.0195).gb-.5; nd=(fine*.10+(vec2(h21(ti+3.),h21(ti+8.))-.5)*.05)*(1.-pud)${TH.rain ? "+rip(vWp.xz)*mix(.03,.16,pud)" : ""}; }` : ""}
         vec3 bump=an.y>.6?vec3(bn.x+nd.x,0.,bn.y+nd.y):(an.x>.6?vec3(0.,bn.y,bn.x):vec3(bn,0.)); vec3 nn=normalize(n+bump); float k=1.+(dot(nn,normalize(uHero+vec3(0.,3.,0.)-vWp))-dot(n,normalize(uHero+vec3(0.,3.,0.)-vWp)))*.8;
-        float ml=max(dot(nn,uSun),0.); vec3 c=alb*(amb+fire*clamp(k,.55,1.5)+(ml>0.?vec3(.212,.381,.701)*.30*ml*shade():vec3(0.)))+glow;
-        ${wet ? `if(wet>.01){ vec3 v=normalize(cameraPosition-vWp); float ct=clamp(v.y,0.,1.), fr=pow(1.-ct,4.); c+=mirror(vWp,nd*vec2(.55,.8),mix(3.2,.35,pud))*(mix(.20,.62,pud)+fr*.5)*wet; vec3 N=normalize(vec3(nd.x*2.2,1.,nd.y*2.2)); for(int i=0;i<4;i++){ vec3 L=uL[i].xyz-vWp; float l=length(L); if(l<11.&&uL[i].w>1.){ float s=max(dot(N,normalize(L/l+v)),0.); s*=s; s*=s; s*=s; s*=s; s*=s; c+=${WARM}*(s*mix(.10,.25,pud)+s*s*s*mix(.2,.8,pud))*uL[i].w*.07*(1.-l/11.); } } }` : ""}
+        float ml=max(dot(nn,uSun),0.); vec3 c=alb*(amb+fire*clamp(k,.55,1.5)+(ml>0.?${SUN}*ml*shade():vec3(0.)))+glow;
+        ${wet ? `if(wet>.01){ vec3 v=normalize(cameraPosition-vWp); float ct=clamp(v.y,0.,1.), fr=pow(1.-ct,4.); c+=mirror(vWp,nd*vec2(.55,.8),mix(3.2,.35,pud))*(mix(.20,.62,pud)+fr*.5)*wet*${MIRROR}; vec3 N=normalize(vec3(nd.x*2.2,1.,nd.y*2.2)); for(int i=0;i<4;i++){ vec3 L=uL[i].xyz-vWp; float l=length(L); if(l<11.&&uL[i].w>1.){ float s=max(dot(N,normalize(L/l+v)),0.); s*=s; s*=s; s*=s; s*=s; s*=s; c+=${WARM}*(s*mix(.10,.25,pud)+s*s*s*mix(.2,.8,pud))*uL[i].w*.07*(1.-l/11.); } } }` : ""}
         ${live ? "c=mix(c,vec3(3.2,2.6,2.2),uHit); c+=(vCol*.7+.06)*pow(1.-abs(dot(n,normalize(cameraPosition-vWp))),1.6)*.16;" : ""}
         gl_FragColor=vec4(fogged(c,vWp),1./gl_FragCoord.w); }` });
   }
@@ -84,9 +84,14 @@
     void main(){ vec4 m=texture2D(t,vUv); float z=m.a, coc=smoothstep(uRange,uRange*3.2,abs(z-uFocus)); vec3 c=m.rgb;
       if(uSharp>0.&&coc<.5){ vec2 e=1./uRes; vec3 n=texture2D(t,vUv+vec2(0.,e.y)).rgb, o=texture2D(t,vUv-vec2(0.,e.y)).rgb, w=texture2D(t,vUv+vec2(e.x,0.)).rgb, x=texture2D(t,vUv-vec2(e.x,0.)).rgb; c=clamp(c+(c-(n+o+w+x)*.25)*uSharp,min(c,min(min(n,o),min(w,x))),max(c,max(max(n,o),max(w,x)))); }   // crisp edges when the picture is enlarged
       vec3 s=texture2D(bs,vUv).rgb, b=texture2D(bl,vUv).rgb; c=mix(c,s,coc); c*=1.-uDim*smoothstep(uRange*.6,uRange*1.5,z-uFocus); c=mix(c,b,.10)+max(b-.6,0.)*.12; c=aces(c*1.5);
-      float l=dot(c,vec3(.3,.55,.15)); c=mix(vec3(l),c,.94); c=mix(c,c*vec3(.90,1.02,1.08)+vec3(0.,.004,.010),1.-smoothstep(0.,.5,l)); vec2 q=vUv-.5; c*=1.-dot(q,q)*1.05; c=pow(c,vec3(1./2.2)); c+=(fract(sin(dot(gl_FragCoord.xy+uTime*60.,vec2(12.9,78.2)))*43758.5)-.5)*.018; gl_FragColor=vec4(c,1.); }`,
+      float l=dot(c,vec3(.3,.55,.15)); c=mix(vec3(l),c,.94); c=mix(c,c*${c3(TH.shade)}+vec3(0.,.004,.010)*${TH.light || TH.id === "hell" ? "0." : "1."},1.-smoothstep(0.,.5,l)); vec2 q=vUv-.5; c*=1.-dot(q,q)*1.05; c=pow(c,vec3(1./2.2)); c+=(fract(sin(dot(gl_FragCoord.xy+uTime*60.,vec2(12.9,78.2)))*43758.5)-.5)*.018; gl_FragColor=vec4(c,1.); }`,
     { t: { value: null }, bl: { value: null }, bs: { value: null }, uSharp: { value: 0 }, uFocus: { value: 30 }, uRange: { value: 14 }, uTime: U.uTime, uDim: { value: 0 }, uRes: U.uRes });
 
+  // What lies below the platforms. Water is written out in init; these replace it on other floors.
+  const SEA = {
+    lava: `void main(){ vec2 p=vWp.xz, w=(texture2D(uN,p*.0019+uTime*vec2(.0006,-.0004)).gb-.5)*3.; float a=fbm(p*.42+w+uTime*.030), b=fbm(p*1.15-w*.6-uTime*.045), v=abs(a-.5)*2., k=smoothstep(.22,.0,v)+.45*smoothstep(.12,.0,abs(b-.5)*2.); float beat=.85+.15*sin(uTime*.8+p.x*.12+p.y*.09); vec3 c=mix(vec3(.030,.008,.004),vec3(.30,.040,.006),smoothstep(.75,.2,v)); c+=vec3(2.4,.40,.030)*k*k*beat*.30; gl_FragColor=vec4(fogged(c,vWp),1./gl_FragCoord.w); }`,
+    cloud: `void main(){ vec2 p=vWp.xz; float t=uTime*.10, a=fbm(p*.13+vec2(t*.6,t*.25)), b=fbm(p*.34-vec2(t*.5,-t*.8)+a*2.2), c0=fbm(p*.06-t*.2), d=a*.5+b*.28+c0*.42; float e=fbm((p+vec2(-1.6,1.3))*.13+vec2(t*.6,t*.25)); float lit=clamp(.5+(a-e)*3.4,0.,1.); vec3 c=mix(${c3(TH.low || [0, 0, 0])},${c3(TH.deep || [0, 0, 0])},smoothstep(.34,.74,d))*(.62+.62*lit); c+=uFlash*vec3(.2,.2,.3)*d; gl_FragColor=vec4(fogged(c,vWp),1./gl_FragCoord.w); }`,
+  };
   function init(canvas, sc, camera) {
     R = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance", stencil: false }); if (!R.capabilities.isWebGL2) throw new Error("WebGL2 needed");
     R.shadowMap.enabled = true; R.shadowMap.type = T.BasicShadowMap; R.toneMapping = T.NoToneMapping; R.info.autoReset = false; scene = sc;
@@ -95,10 +100,10 @@
     const gl = R.getContext(), mix = gl.blendFuncSeparate.bind(gl); gl.blendFunc = gl.blendFuncSeparate = (a, b) => mix(a, b, gl.ZERO, gl.ONE); T.ShaderChunk.opaque_fragment += "\n#ifdef OPAQUE\n gl_FragColor.a = 1. / gl_FragCoord.w;\n#endif\n";
     try { const x = gl.getExtension("WEBGL_debug_renderer_info"); clock.gpu = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)).replace(/^ANGLE \([^,]*, */, "").replace(/ *(\(0x|Direct3D|, D3D|OpenGL|Metal Render).*$/, "").trim(); } catch (e) { clock.gpu = ""; } cam = camera; cam.layers.enable(1); vcam = new T.PerspectiveCamera(); vcam.matrixAutoUpdate = true;
     qs = new T.Scene(); qc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad = new T.Mesh(new T.PlaneGeometry(2, 2), down); quad.frustumCulled = false; qs.add(quad);
-    water = new T.Mesh(new T.PlaneGeometry(460, 460).rotateX(-Math.PI / 2), new T.ShaderMaterial({ uniforms: U, vertexShader: "varying vec3 vWp; void main(){ vec4 w=modelMatrix*vec4(position,1.); vWp=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }", fragmentShader: "varying vec3 vWp;" + COMMON + `
-      void main(){ vec2 p=vWp.xz; float t=uTime; vec2 n=(texture2D(uN,p*.0021+vec2(t*.0009,t*.0004)).rg-.5)*.62+(texture2D(uN,p*.0088-vec2(t*.002,-t*.0018)).gb-.5)*.22+rip(p*.8)*.16; vec3 v=normalize(cameraPosition-vWp); float dist=length(cameraPosition-vWp); n*=mix(1.,.35,smoothstep(30.,120.,dist)); vec3 N=normalize(vec3(n.x,1.,n.y)); float ct=clamp(dot(v,N),0.,1.), fr=.06+.94*pow(1.-ct,4.); vec3 deep=vec3(.003,.012,.018)+vec3(.0,.007,.009)*vn(p*.12); vec3 r=mirror(vWp,n*vec2(.16,.24),1.1); vec3 L=normalize(vec3(-.45,.62,.35)), hv=normalize(L+v); float sp=pow(max(dot(N,hv),0.),260.)*2.4; vec3 c=deep*(1.+uFlash*3.)+r*(.34+fr*.6)+vec3(.3,.45,.6)*sp; gl_FragColor=vec4(fogged(c,vWp),1./gl_FragCoord.w); }` }));
-    water.position.y = -0.34; water.layers.set(1); water.frustumCulled = false; scene.add(water);
-    dome = new T.Mesh(new T.SphereGeometry(250, 32, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: U, vertexShader: "varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }", fragmentShader: "varying vec3 vD;" + COMMON + "void main(){ vec3 d=normalize(vD); vec3 c=sky(d)*1.25; vec2 q=d.xz/(max(d.y,.0)+.22); float cl=fbm(q*1.6+uTime*.012); c+=vec3(.012,.021,.032)*smoothstep(.45,.85,cl)*smoothstep(.02,.3,d.y)*(1.+uFlash*8.); vec3 M=normalize(vec3(-.45,.50,-.72)); float m=dot(d,M); c+=vec3(.75,.9,1.)*(smoothstep(.9982,.9986,m)*1.1+pow(max(m,0.),180.)*.35); float st=step(.9985,h21(floor(d.xz/max(d.y,.05)*140.))); c+=st*smoothstep(.15,.5,d.y)*.5*(1.-smoothstep(.45,.6,cl)); gl_FragColor=vec4(c,1./gl_FragCoord.w); }" })); dome.renderOrder = -10; dome.frustumCulled = false; scene.add(dome);
+    water = new T.Mesh(new T.PlaneGeometry(520, 520).rotateX(-Math.PI / 2), new T.ShaderMaterial({ uniforms: U, vertexShader: "varying vec3 vWp; void main(){ vec4 w=modelMatrix*vec4(position,1.); vWp=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }", fragmentShader: "varying vec3 vWp;" + COMMON + (SEA[TH.sea] || `
+      void main(){ vec2 p=vWp.xz; float t=uTime; vec2 n=(texture2D(uN,p*.0021+vec2(t*.0009,t*.0004)).rg-.5)*.62+(texture2D(uN,p*.0088-vec2(t*.002,-t*.0018)).gb-.5)*.22+rip(p*.8)*.16*uRain; vec3 v=normalize(cameraPosition-vWp); float dist=length(cameraPosition-vWp); n*=mix(1.,.35,smoothstep(30.,120.,dist)); vec3 N=normalize(vec3(n.x,1.,n.y)); float ct=clamp(dot(v,N),0.,1.), fr=.06+.94*pow(1.-ct,4.); vec3 deep=${c3(TH.deep||[0,0,0])}+vec3(.0,.007,.009)*vn(p*.12); vec3 r=mirror(vWp,n*vec2(.16,.24),1.1); vec3 L=normalize(vec3(-.45,.62,.35)), hv=normalize(L+v); float sp=pow(max(dot(N,hv),0.),260.)*2.4; vec3 c=deep*(1.+uFlash*3.)+r*(.34+fr*.6)+vec3(.3,.45,.6)*sp; gl_FragColor=vec4(fogged(c,vWp),1./gl_FragCoord.w); }`) }));
+    water.position.y = TH.at; water.layers.set(1); water.frustumCulled = false; scene.add(water);
+    dome = new T.Mesh(new T.SphereGeometry(250, 32, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: U, vertexShader: "varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }", fragmentShader: "varying vec3 vD;" + COMMON + `void main(){ vec3 d=normalize(vD); vec3 c=sky(d)*1.25; vec2 q=d.xz/(max(d.y,.0)+.22); float cl=fbm(q*1.6+uTime*.012); c+=${c3(TH.cloud)}*smoothstep(.45,.85,cl)*smoothstep(.02,.3,d.y)*(1.+uFlash*8.); vec3 M=normalize(vec3(-.45,.50,-.72)); float m=dot(d,M); c+=${c3(TH.disc)}*(smoothstep(.9982,.9986,m)*1.1+pow(max(m,0.),180.)*.35); float st=step(.9985,h21(floor(d.xz/max(d.y,.05)*140.))); c+=st*smoothstep(.15,.5,d.y)*${TH.stars.toFixed(2)}*(1.-smoothstep(.45,.6,cl)); gl_FragColor=vec4(c,1./gl_FragCoord.w); }` })); dome.renderOrder = -10; dome.frustumCulled = false; scene.add(dome);
     return R;
   }
   // The canvas always matches the screen. The 3D picture behind it is W x H, and is enlarged or shrunk to fit.

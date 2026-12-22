@@ -4,7 +4,7 @@
 (function (g) {
   "use strict";
   const T = g.THREE, FW = g.FW, R = FW.realm;
-  const keys = {}, cam = { yaw: -0.62, pitch: 0.62, dist: 27, wantDist: 27, vy: 0, focus: new T.Vector3() };
+  const keys = {}, cam = { yaw: -0.62, pitch: 0.62, dist: 31, wantDist: 31, vy: 0, focus: new T.Vector3() };
   const pl = { pos: new T.Vector3(), vel: new T.Vector3(), face: 0, path: [], target: null, swing: 0, didHit: true, roll: 0, rollCd: 0, stun: 0, shield: 0, walk: 0, speed: 6.2, dir: new T.Vector3(), y: 0 };
   let H = {}, hover = null;
   function bindInput(canvas, h) {
@@ -25,13 +25,14 @@
     canvas.addEventListener("wheel", (e) => { e.preventDefault(); if (h.playing()) zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * 0.004)); }, { passive: false }); canvas.addEventListener("contextmenu", (e) => e.preventDefault());
     document.getElementById("b-roll").addEventListener("pointerdown", (e) => { e.preventDefault(); roll(); });
   }
-  const zoom = (k) => (cam.wantDist = Math.max(14, Math.min(48, cam.wantDist * k)));
+  const zoom = (k) => (cam.wantDist = Math.max(14, Math.min(56, cam.wantDist * k)));
   function walkTo(x, z) { pl.target = null; pl.path = R.path(pl.pos.x, pl.pos.z, x, z); return pl.path.length > 0; }
   function engage(t) { pl.target = t; repath = 0; }                       // t: { pos(), reach, use(), attack }
   let repath = 0;
   function roll() { if (pl.rollCd > 0 || pl.stun > 0 || !H.playing()) return; let x = pl.vel.x, z = pl.vel.z; if (Math.hypot(x, z) < 1) { if (hover && hover[2] === "mouse") { const p = H.ground(hover[0], hover[1]); x = p.x - pl.pos.x; z = p.z - pl.pos.z; } else { x = Math.sin(pl.face); z = Math.cos(pl.face); } } const l = Math.hypot(x, z) || 1; pl.dir.set(x / l, 0, z / l); pl.roll = 0.36; pl.rollCd = H.boon("step") ? 0.6 : 1.05; pl.face = Math.atan2(x, z); pl.swing = 0; FW.audio.roll(); }
   const SWING = { light: [0.42, 0.52], heavy: [0.72, 0.58], sweep: [0.52, 0.35], cast: [0.5, 0.45] };       // seconds, and when in the swing it lands
   function swing(kind, id) { if (pl.swing > 0 || pl.stun > 0 || pl.roll > 0) return false; kind = kind || "light"; pl.kind = kind; pl.move = id; pl.dur = SWING[kind][0] / (kind === "light" || kind === "heavy" ? H.speed() : 1); pl.swing = pl.dur; pl.didHit = false; FW.audio.swing(); return true; }
+  function act(kind, sec) { pl.kind = kind; pl.move = null; pl.dur = pl.swing = sec; pl.didHit = true; }       // a pose for a cut scene: lands on nothing
   function knock(x, z, power, soft, dmg) { if (pl.stun > 0 || pl.shield > 0 || pl.roll > 0) return false; if (H.ward()) { pl.shield = 1; return false; } const a = Math.atan2(pl.pos.x - x, pl.pos.z - z); pl.vel.set(Math.sin(a) * power, 0, Math.cos(a) * power); pl.stun = 0.45; pl.shield = 1.5; pl.path = []; pl.target = null; pl.swing = 0; if (!soft) { FW.audio.hurt(); H.hurt(dmg || 1); } return true; }
   function slide(dx, dz) { const p = pl.pos; if (R.canWalk(p.x + dx, p.z + dz)) { p.x += dx; p.z += dz; return true; } let ok = false; if (R.canWalk(p.x + dx, p.z)) { p.x += dx; ok = true; } if (R.canWalk(p.x, p.z + dz)) { p.z += dz; ok = true; } return ok; }
   function update(dt, m, active) {
@@ -65,9 +66,9 @@
   // Lazy camera: it trails the smith and settles rather than locking on.
   const eye = new T.Vector3(), look = new T.Vector3();
   const gateYaw = () => { const I = R.ISLES[Math.max(0, R.isleAt(pl.pos.x, pl.pos.z))]; return Math.atan2(-I.dir[0], -I.dir[1]) + (I.dir[0] ? 0.52 * I.dir[0] : -0.42); };
-  function follow(dt) { const k = 1 - Math.exp(-dt * 3.2); const n = R.isleAt(pl.pos.x, pl.pos.z), D0 = n < 0 ? [0, 0] : R.ISLES[n].dir, b = n === 4 ? 7.5 : 2.4;     // lean toward the gate, or the Titan
-    cam.focus.x += (pl.pos.x + pl.vel.x * 0.28 + D0[0] * b - cam.focus.x) * k; cam.focus.z += (pl.pos.z + pl.vel.z * 0.28 + D0[1] * b - cam.focus.z) * k; cam.dist += (cam.wantDist - cam.dist) * (1 - Math.exp(-dt * 7)); if (cam.auto > 0) { cam.auto -= dt; if (n === 4) { cam.pitch += (0.40 - cam.pitch) * Math.min(1, dt * 1.6); cam.wantDist = Math.max(cam.wantDist, 38); } const d = gateYaw() - cam.yaw; cam.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * 1.6)); }   // entering a court turns the view toward its gate, once
+  function follow(dt) { const k = 1 - Math.exp(-dt * 3.2); const n = R.isleAt(pl.pos.x, pl.pos.z), D0 = n < 0 ? [0, 0] : R.ISLES[n].dir, b = n !== 4 ? 2.4 : FW.boss.B.state === "wave" ? Math.max(-5, Math.min(7, (pl.pos.z - R.ISLES[4].z + 4) * 0.34)) : 7.5;     // lean toward the gate or the boss, but never away from the minions
+    cam.focus.x += (pl.pos.x + pl.vel.x * 0.28 + D0[0] * b - cam.focus.x) * k; cam.focus.z += (pl.pos.z + pl.vel.z * 0.28 + D0[1] * b - cam.focus.z) * k; cam.dist += (cam.wantDist - cam.dist) * (1 - Math.exp(-dt * 7)); if (cam.auto > 0) { cam.auto -= dt; if (n === 4) { cam.pitch += (0.40 - cam.pitch) * Math.min(1, dt * 1.6); cam.wantDist = Math.max(cam.wantDist, 42); } const d = gateYaw() - cam.yaw; cam.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * 1.6)); }   // entering a court turns the view toward its gate, once
     const D = cam.dist * (innerWidth < innerHeight ? 1.25 : 1) * (cam.wide = (cam.wide || 1) + ((FW.quests.run() ? 1.22 : 1) - (cam.wide || 1)) * k), h = Math.cos(cam.pitch) * D; look.set(cam.focus.x, 1, cam.focus.z); eye.set(look.x + Math.sin(cam.yaw) * h, look.y + Math.sin(cam.pitch) * D, look.z + Math.cos(cam.yaw) * h); return { eye, look, focus: D, range: Math.max(9, D * 0.42) }; }
   function teleport(x, z) { pl.pos.set(x, 0, z); pl.vel.set(0, 0, 0); pl.path = []; pl.target = null; pl.stun = pl.roll = 0; cam.focus.set(x, 0, z); }
-  Object.assign(FW, { player: { pl, cam, keys, bindInput, update, follow, gateYaw, teleport, knock, swing, roll, walkTo, engage, hover: () => hover, stop: () => { pl.path = []; pl.target = null; pl.vel.set(0, 0, 0); } } });
+  Object.assign(FW, { player: { pl, cam, keys, bindInput, update, follow, gateYaw, teleport, knock, swing, act, roll, walkTo, engage, hover: () => hover, stop: () => { pl.path = []; pl.target = null; pl.vel.set(0, 0, 0); } } });
 })(window);

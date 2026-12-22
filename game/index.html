@@ -18,8 +18,8 @@
   <div id="hurt"></div>
 
   <div id="hud" hidden>
-    <div id="goal"><b id="goal-k"></b><span id="goal-t"></span><div id="goal-bar" hidden></div><div id="hearts" aria-label="Health"></div></div>
-    <div id="purse"><span title="Forge Coins"><i class="ic coin"></i><b id="h-coin">0</b></span><span title="Relics"><i class="ic shard"></i><b id="h-shard">0</b></span></div>
+    <div id="goal"><b id="goal-k"></b><span id="goal-t"></span><div id="goal-bar" hidden></div><div id="hearts" aria-label="Health"></div><div id="h-xp" title="Experience"><b id="h-lv"></b><i></i></div></div>
+    <div id="purse"><span id="h-time" title="Time on this level">0:00</span><span title="Forge Coins"><i class="ic coin"></i><b id="h-coin">0</b></span><span title="Relics"><i class="ic shard"></i><b id="h-shard">0</b></span></div>
     <button type="button" id="b-menu" aria-label="Camp and menu">☰</button>
     <div id="bosshp" hidden></div>
     <div id="power"><div id="h-boons"></div><small id="h-streak"></small></div>
@@ -31,14 +31,13 @@
   <div id="banner" hidden></div>
 
   <section id="rune" hidden aria-label="Rune crossing">
-    <p id="r-word"></p><small id="r-step"></small><p id="r-ask"></p><div id="r-figs"></div>
+    <small id="r-step"></small><p id="r-ask"></p><div id="r-figs"></div>
     <div id="r-row"><p id="r-say" role="status" aria-live="polite"></p><button type="button" id="r-set" hidden>Set the fence</button><button type="button" id="r-hint">Hint</button></div>
   </section>
 
-  <aside id="work" hidden aria-label="Your working"></aside>
+  <aside id="quest" hidden aria-label="The question"><div id="q-text"></div><div id="q-wait"><div id="q-bar"></div><small>Read it first. Tap when you are ready.</small></div><ol id="work"></ol></aside>
 
   <section id="forge" hidden aria-label="Forge">
-    <div id="fq"></div>
     <div id="fdock">
       <p id="fsay" role="status" aria-live="polite"></p>
       <div id="fbuild">
@@ -56,10 +55,11 @@
   </section>
 
   <section id="title" class="over">
-    <div class="brand"><h1>Fractura</h1><p>A drowned kingdom, sealed by broken questions. Fight, build, think your way through every gate.</p>
-      <button type="button" class="big" id="go">Enter</button>
+    <div class="brand"><h1>Fractura</h1><p>A necromancer has taken the castle. Fight, build and think your way up, from the pit to the top of the tower.</p>
+      <div id="who"><label for="name">Your name</label><input id="name" maxlength="14" autocomplete="off" spellcheck="false" placeholder="A nickname is fine" /><button type="button" class="big" id="go">Enter</button></div><div id="names"></div>
       <nav><a href="practice.html">Training Grounds</a><a href="practice.html#ledger">Parents: see progress</a></nav>
     </div>
+    <div id="floors" aria-label="Castle levels"></div>
   </section>
 
   <section id="boons" class="over dim" hidden><div class="sheet"><h2 id="b-head"></h2><p class="lead" id="b-lead"></p><div id="b-list"></div></div></section>
@@ -70,12 +70,12 @@
       <p class="lead" id="shop-note" role="status" aria-live="polite"></p><div id="shop"></div>
       <div id="settings" hidden><h3>Picture</h3><div id="m-pic"></div><p class="lead" id="m-fps"></p>
         <div class="row"><button type="button" id="m-sound">Sound: on</button><a href="practice.html#codex">How bar models work</a><a href="practice.html#ledger">Progress</a></div></div>
-      <div class="foot"><button type="button" class="big" id="m-close">Back to the ruins</button></div></div>
+      <div class="foot"><button type="button" class="big" id="m-close">Back to the game</button><button type="button" id="m-map">Castle map</button></div></div>
   </section>
 
   <section id="ending" class="over dim" hidden>
-    <div class="sheet small"><h2>The Titan is broken</h2><p class="lead" id="e-text"></p><div id="e-stats"></div>
-      <div class="foot"><button type="button" class="big" id="e-go">Next tide</button><a href="practice.html">Try the other isles</a></div></div>
+    <div class="sheet small"><h2 id="e-head"></h2><p class="lead" id="e-text"></p><div id="e-time"></div><div id="e-board"></div><div id="e-stats"></div>
+      <div class="foot"><button type="button" class="big" id="e-go">Next level</button><a href="practice.html">Training Grounds</a></div></div>
   </section>
   <section id="nogl" class="over dim" hidden><div class="sheet small"><h2>This device can't show the 3D world</h2><p class="lead">The Training Grounds have the same puzzles in 2D.</p><div class="foot"><a class="big" href="practice.html">Open Training Grounds</a></div></div></section>
 
@@ -86,10 +86,12 @@
   <script src="engine/trials.js"></script>
   <script src="engine/mastery.js"></script>
   <script src="world/vox.js"></script>
+  <script src="world/themes.js"></script>
   <script src="world/gfx.js"></script>
   <script src="world/realm.js"></script>
   <script src="world/actors.js"></script>
   <script src="world/audio.js"></script>
+  <script src="world/question.js"></script>
   <script src="world/player.js"></script>
   <script src="world/foes.js"></script>
   <script src="world/moves.js"></script>

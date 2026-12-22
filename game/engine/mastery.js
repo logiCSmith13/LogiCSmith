@@ -3,17 +3,22 @@
    fed only by server-validated solves. */
 (function (global) {
   "use strict";
-  const KEY = "fractura.save.v1";
+  // Each player name on this device has its own save. No name: the guest save. Nothing leaves the device.
+  const BASE = "fractura.save.v1", BOARD = "fractura.board.v1", TAG = "fractura:",
+    // Some phones block storage for a file opened from a chat app. The tab's own name survives a reload, so progress lasts at least until the tab is closed.
+    tab = () => { try { return global.name.startsWith(TAG) ? JSON.parse(global.name.slice(TAG.length)) : {}; } catch (e) { return {}; } }, keep = (k, v) => { try { const t = tab(); t[k] = v; global.name = TAG + JSON.stringify(t); return true; } catch (e) { return false; } },
+    get = (k) => { try { return localStorage.getItem(k); } catch (e) { return tab()[k] || null; } }, put = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return keep(k, v); } }, json = (k, d) => { try { return JSON.parse(get(k)) || d; } catch (e) { return d; } };
+  let user = get("fractura.user") || ""; const keyOf = (n) => (n ? BASE + ":" + n.toLowerCase() : BASE); let KEY = keyOf(user);
   const LR = 0.3;   // how fast mastery moves toward the latest solve quality
 
   const fresh = () => ({ xp: 0, coins: 0, streak: 0, lastDay: null, h: {}, history: [], codex: [], examSolves: 0, examClean: 0, created: Date.now() });
   let s = load();
 
   function load() {
-    try { const raw = localStorage.getItem(KEY); if (raw) return Object.assign(fresh(), JSON.parse(raw)); } catch (e) { /* private mode etc. */ }
+    try { const raw = get(KEY); if (raw) return Object.assign(fresh(), JSON.parse(raw)); } catch (e) { /* private mode etc. */ }
     return fresh();
   }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* ignore */ } }
+  function save() { put(KEY, JSON.stringify(s)); }
   // Local calendar day. UTC would flip the day at 8am in Singapore and break streaks.
   const dayKey = (t) => { const d = new Date(t), p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 
@@ -83,7 +88,17 @@
     return out;
   }
   function addCoins(n) { s.coins = Math.max(0, s.coins + n); save(); }
+  function addXp(n) { const a = level(s.xp); s.xp += n; save(); return level(s.xp) - a; }
+  const users = () => json("fractura.users", []), clean = (n) => String(n || "").replace(/[^\p{L}\p{N} _.-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 14);
+  // Returns true when the player changed, so the page must reload. The first name on a device takes over the guest's progress.
+  function setUser(name) {
+    name = clean(name); if (!name || name === user) return false; const list = users(), known = list.find((n) => n.toLowerCase() === name.toLowerCase()); if (known) name = known; if (name === user) return false;
+    if (!known) { if (!list.length && !user && get(BASE)) { put(keyOf(name), get(BASE)); try { localStorage.removeItem(BASE); } catch (e) { /* fine */ } } if (!put("fractura.users", JSON.stringify(list.concat(name)))) return false; } return put("fractura.user", name);
+  }
+  // Best time per player for each floor of the castle.
+  const board = (lv) => (json(BOARD, {})[lv] || []).slice();
+  function addTime(lv, secs) { const all = json(BOARD, {}), n = user || "Guest", old = (all[lv] || []).find((r) => r.n === n), best = !old || secs < old.s, list = (all[lv] || []).filter((r) => r.n !== n).concat(best ? { n, s: secs, d: dayKey(Date.now()) } : old).sort((a, b) => a.s - b.s).slice(0, 50); all[lv] = list; put(BOARD, JSON.stringify(all)); return { list, best, rank: list.findIndex((r) => r.n === n) + 1, name: n }; }
   function reset() { s = fresh(); save(); }
 
-  global.FracturaMastery = { state: () => s, record, levelFor, level, levelProgress, isDue, dueOrder, predictedAL, activity, reset, save, addCoins };
+  global.FracturaMastery = { state: () => s, record, levelFor, level, levelProgress, isDue, dueOrder, predictedAL, activity, reset, save, addCoins, addXp, user: () => user, get, put, users, setUser, board, addTime };
 })(typeof window !== "undefined" ? window : globalThis);

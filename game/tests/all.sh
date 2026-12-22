@@ -1,6 +1,7 @@
 #!/bin/sh
-# Every check. Two browsers at a time, so timing-sensitive steps are not starved.
+# Every check, in independent parts side by side.
 cd "$(dirname "$0")" || exit 1; T=$(mktemp -d); node engine.test.js || exit 1
-(node play.js "$1" > "$T/play" 2>&1; echo $? > "$T/play.rc") &
-(node foes.js > "$T/foes" 2>&1; echo $? > "$T/foes.rc"; node touch.js "$1" > "$T/touch" 2>&1; echo $? > "$T/touch.rc"; node practice.js > "$T/practice" 2>&1; echo $? > "$T/practice.rc") &
-wait; cat "$T/play" "$T/foes" "$T/touch" "$T/practice"; [ "$(cat "$T"/*.rc | sort -u)" = 0 ] && echo ALL_OK
+part() { n=$1; shift; "$@" > "$T/$n" 2>&1; echo $? > "$T/$n.rc"; }
+(ONLY=gates,late part play1 node play.js "$1") & (ONLY=tide2,names part play2 node play.js "$1") & (ONLY=boss,spire part play3 node play.js "$1") &
+(part foes node foes.js; part practice node practice.js; part touch node touch.js "$1") &
+wait; cat "$T/play1" "$T/play2" "$T/play3" "$T/foes" "$T/practice" "$T/touch"; [ "$(cat "$T"/*.rc | sort -u)" = 0 ] && echo ALL_OK

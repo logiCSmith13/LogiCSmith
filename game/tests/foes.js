@@ -4,7 +4,7 @@ const path = require("path"), assert = require("assert"); let pw; try { pw = req
 (async () => {
   const b = await pw.chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
   const out = await Promise.all([[1, 1], [2, 1], [3, 2], [0, 3]].map(async ([court, tide]) => {
-    const p = await b.newPage({ viewport: { width: 320, height: 240 } }), errs = []; p.on("pageerror", (e) => errs.push(e.message)); await p.addInitScript(([stage, tide]) => { localStorage.setItem("fractura.save.v1", JSON.stringify({ isle1: { stage, tide } })); const t = setInterval(() => { if (window.FW) FW.manual = true; }, 1); }, [court, tide]);
+    const p = await b.newPage({ viewport: { width: 320, height: 240 } }), errs = []; p.on("pageerror", (e) => errs.push(e.message)); await p.addInitScript(([stage, tide]) => { localStorage.setItem("fractura.save.v1", JSON.stringify({ isle1: { stage, tide, top: tide } })); const t = setInterval(() => { if (window.FW) FW.manual = true; }, 1); }, [court, tide]);
     await p.goto("file://" + path.join(__dirname, "..", "index.html")); await p.waitForFunction(() => window.FW && FW.test); await p.click("#go");
     const r = await p.evaluate((i) => {
       const F = FW.foes, R = FW.realm, I = R.ISLES[i], { pl } = FW.player, q = FW.quests.Q[i], bad = { stone: 0, overlap: 0, smith: 0 }, reach = []; q.state = "done"; let ticks = 0;

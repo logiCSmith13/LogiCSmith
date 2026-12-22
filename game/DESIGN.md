@@ -107,18 +107,34 @@ Playtesters found four crystal hunts and four bar models repetitive. Each court 
 Rune stones were the playtester's favourite, so three of the seven kinds are now answered with the body, not a keypad.
 **Your working** is written up on the left, one line per solved step, the way a student would set it out on paper.
 
-Tide 1 is fixed: crystals and model, waves and pit, beacons and vault, circle and stones. Tide 2 brings angles, the garden and the tank. From tide 3 both lists shuffle, always with two questions at the anvil and two on foot.
+Every question is at Primary 4 level for now (one setting, `GRADE` in `world/main.js`). Primary 5 and 6 versions of each are built and tested.
+
+### The castle: five levels to the top
+| Level | Look | Boss | Question types |
+| --- | --- | --- | --- |
+| 1 The Burning Pit | Lava, embers | The Cinder Warden | Bar model, supposition, fractions, patterns |
+| 2 The Black Dungeon | Green torchlight | The Bone Gaoler | Angles, area, volume, patterns |
+| 3 The Drowned Moat | Rain and dark water | The Null Titan | Supposition, fractions, bar model, area |
+| 4 The Sky Bridges | Daylight above the clouds | The Storm Knight | Patterns, volume, angles, fractions |
+| 5 The Necromancer's Spire | Violet storm, green fire | The Necromancer | Bar model, area, supposition, patterns |
+
+Each level has its own light, sky, scenery, enemy colours, music and boss music, all described in one file, `world/themes.js`. A sixth level is one more entry there.
+
+- **The question comes first.** It stands alone for 5 to 8 seconds, or until tapped. Then it moves to the side and the steps come out.
+- **Clock and leaderboard.** The clock runs only while fighting and moving, never while a question is open, so nobody is rushed through thinking. Each hint or slip adds 10 seconds. The board keeps each player's best time per level.
+- **Experience.** Kills, relics, questions and cleared levels give experience. A level gives 3% more damage, 20 coins and full health.
+- **Player names** keep separate saves on one device. There is no server yet, so names, levels and leaderboards stay on that device. The name Test opens every level.
 
 ### The Hollow
 - **Zero** hunts steadily, **Seven** crouches and lunges, **Eight** is heavy and slams a marked circle. Every attack has a windup, and a roll beats it.
-- The first courts are gentle: few, slow, half a heart a hit. Numbers, health, damage, speed and recovery climb with the court and the tide. In the beacon run and the circle they keep arriving until the job is done.
+- The first courts are gentle: few, slow, half a heart a hit. Numbers, health, damage, speed and recovery climb with the court and the level. In the beacon run and the circle they keep arriving until the job is done.
 - The smith has five hearts. Losing them all resets part of the activity. Coins, relics, powers and question progress are never lost.
 - They vanish when a question opens, so thinking is never rushed. Wrong answers never cost health.
 - Every third hit in a row lands heavier, and sets off the weapon's own trick.
 
 ### Growing stronger (Camp, B key)
 - **Coins** come from solving, fighting and urns. They buy five weapons (faster, flame sweep, chain lightning, dark swords) and five armours (20% to 60% less damage, extra hearts).
-- **Relics** are hidden one to a court, four a tide. They unlock moves in order: Whirl 3, Fire burst 8, Chain lightning 14, Dark swords 20. The full set takes at least 12 tides, so it cannot be finished in a day.
+- **Relics** are hidden one to a court, four a level. They unlock moves in order: Whirl 3, Fire burst 8, Chain lightning 14, Dark swords 20. The full set takes at least 12 levels of play, so it cannot be finished in a day.
 - None of it touches the maths. One blow always breaks exactly one jar, whatever is in hand.
 
 ---
@@ -141,8 +157,8 @@ Each PSLE heuristic is a tool with a *feel*. Matching tool to Rift is the meta-s
 Design rules:
 - Gear is **earned in its isle** by the first tutorial Rift, then usable everywhere. Later isles mix Rifts so choosing gear matters.
 - Every Rift is tagged with heuristic, MOE strand, PSLE mark weight (1–5) and difficulty tier. The tag is what the Ledger reads.
-- **Bosses** (Null Titans) are 4–5-mark questions in two halves: draw the model, then find every number in one sitting.
-  The Titan falls only when a half is finished. Interrupting a question halfway confused the first playtester.
+- **Bosses** hold one 4-mark question in three parts, with a wave of minions before each. Drawing the model throws a giant fireball. The first numbers throw three. The last answer turns the smith into a giant who ends the fight.
+  Only solved maths hurts a boss, and no part is ever interrupted halfway, because that confused the first playtester.
 - **A block is a share, not an object.** The first playtester tried to lay one block per gem. The dock now says so, the forge accepts
   a right ratio drawn with extra blocks (9 and 3 fuse into 3 and 1), and 1 unit never shares its value with a block count.
 
