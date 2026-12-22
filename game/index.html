@@ -19,7 +19,7 @@
 
   <div id="hud" hidden>
     <div id="goal"><b id="goal-k"></b><span id="goal-t"></span><div id="goal-bar" hidden></div><div id="hearts" aria-label="Health"></div><div id="h-xp" title="Experience"><b id="h-lv"></b><i></i></div></div>
-    <div id="purse"><span id="h-time" title="Time on this level">0:00</span><span title="Forge Coins"><i class="ic coin"></i><b id="h-coin">0</b></span><span title="Relics"><i class="ic shard"></i><b id="h-shard">0</b></span></div>
+    <div id="purse"><span id="h-time" title="Time on this level">0:00</span><span title="Forge Coins"><i class="ic coin"></i><b id="h-coin">0</b><em id="h-gain" hidden></em></span><span title="Relics"><i class="ic shard"></i><b id="h-shard">0</b></span></div>
     <button type="button" id="b-menu" aria-label="Camp and menu">☰</button>
     <div id="bosshp" hidden></div>
     <div id="power"><div id="h-boons"></div><small id="h-streak"></small></div>
@@ -74,8 +74,8 @@
   </section>
 
   <section id="ending" class="over dim" hidden>
-    <div class="sheet small"><h2 id="e-head"></h2><p class="lead" id="e-text"></p><div id="e-time"></div><div id="e-board"></div><div id="e-stats"></div>
-      <div class="foot"><button type="button" class="big" id="e-go">Next level</button><a href="practice.html">Training Grounds</a></div></div>
+    <div class="sheet small"><h2 id="e-head"></h2><p class="lead" id="e-text"></p><div id="e-time"></div><div id="e-board"></div><div id="e-stats"></div><p class="lead" id="e-pay"></p>
+      <div class="foot"><button type="button" class="big" id="e-go">Next level</button><button type="button" class="big" id="e-again"></button><button type="button" id="e-map">Castle map</button></div></div>
   </section>
   <section id="nogl" class="over dim" hidden><div class="sheet small"><h2>This device can't show the 3D world</h2><p class="lead">The Training Grounds have the same puzzles in 2D.</p><div class="foot"><a class="big" href="practice.html">Open Training Grounds</a></div></div></section>
 

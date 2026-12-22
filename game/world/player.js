@@ -29,14 +29,15 @@
   function walkTo(x, z) { pl.target = null; pl.path = R.path(pl.pos.x, pl.pos.z, x, z); return pl.path.length > 0; }
   function engage(t) { pl.target = t; repath = 0; }                       // t: { pos(), reach, use(), attack }
   let repath = 0;
-  function roll() { if (pl.rollCd > 0 || pl.stun > 0 || !H.playing()) return; let x = pl.vel.x, z = pl.vel.z; if (Math.hypot(x, z) < 1) { if (hover && hover[2] === "mouse") { const p = H.ground(hover[0], hover[1]); x = p.x - pl.pos.x; z = p.z - pl.pos.z; } else { x = Math.sin(pl.face); z = Math.cos(pl.face); } } const l = Math.hypot(x, z) || 1; pl.dir.set(x / l, 0, z / l); pl.roll = 0.36; pl.rollCd = H.boon("step") ? 0.6 : 1.05; pl.face = Math.atan2(x, z); pl.swing = 0; FW.audio.roll(); }
+  function roll() { if (pl.rollCd > 0 || pl.stun > 0 || !H.playing()) return; let x = pl.vel.x, z = pl.vel.z; if (Math.hypot(x, z) < 1) { if (hover && hover[2] === "mouse") { const p = H.ground(hover[0], hover[1]); x = p.x - pl.pos.x; z = p.z - pl.pos.z; } else { x = Math.sin(pl.face); z = Math.cos(pl.face); } } const l = Math.hypot(x, z) || 1; pl.dir.set(x / l, 0, z / l); { const b = H.boon("step"); pl.rollDur = pl.roll = b ? 0.42 : 0.36; pl.rollV = b ? 24 : 13.5; pl.rollCd = b ? 0.55 : 1.05; } pl.face = Math.atan2(x, z); pl.swing = 0; FW.audio.roll(); }
   const SWING = { light: [0.42, 0.52], heavy: [0.72, 0.58], sweep: [0.52, 0.35], cast: [0.5, 0.45] };       // seconds, and when in the swing it lands
   function swing(kind, id) { if (pl.swing > 0 || pl.stun > 0 || pl.roll > 0) return false; kind = kind || "light"; pl.kind = kind; pl.move = id; pl.dur = SWING[kind][0] / (kind === "light" || kind === "heavy" ? H.speed() : 1); pl.swing = pl.dur; pl.didHit = false; FW.audio.swing(); return true; }
   function act(kind, sec) { pl.kind = kind; pl.move = null; pl.dur = pl.swing = sec; pl.didHit = true; }       // a pose for a cut scene: lands on nothing
-  function knock(x, z, power, soft, dmg) { if (pl.stun > 0 || pl.shield > 0 || pl.roll > 0) return false; if (H.ward()) { pl.shield = 1; return false; } const a = Math.atan2(pl.pos.x - x, pl.pos.z - z); pl.vel.set(Math.sin(a) * power, 0, Math.cos(a) * power); pl.stun = 0.45; pl.shield = 1.5; pl.path = []; pl.target = null; pl.swing = 0; if (!soft) { FW.audio.hurt(); H.hurt(dmg || 1); } return true; }
-  function slide(dx, dz) { const p = pl.pos; if (R.canWalk(p.x + dx, p.z + dz)) { p.x += dx; p.z += dz; return true; } let ok = false; if (R.canWalk(p.x + dx, p.z)) { p.x += dx; ok = true; } if (R.canWalk(p.x, p.z + dz)) { p.z += dz; ok = true; } return ok; }
+  function knock(x, z, power, soft, dmg) { if (pl.safe || pl.stun > 0 || pl.shield > 0 || pl.roll > 0) return false; if (H.ward()) { pl.shield = 1; return false; } const a = Math.atan2(pl.pos.x - x, pl.pos.z - z); pl.vel.set(Math.sin(a) * power, 0, Math.cos(a) * power); pl.stun = 0.45; pl.shield = 1.5; pl.path = []; pl.target = null; pl.swing = 0; if (!soft) { FW.audio.hurt(); H.hurt(dmg || 1); } return true; }
+  function slide(dx, dz) { const n = Math.ceil(Math.hypot(dx, dz) / 0.3); let ok = false; for (let i = 0; i < n; i++) { if (!shift(dx / n, dz / n)) break; ok = true; } return ok; }      // short hops, so a long roll never jumps a gap
+  function shift(dx, dz) { const p = pl.pos; if (R.canWalk(p.x + dx, p.z + dz)) { p.x += dx; p.z += dz; return true; } let ok = false; if (R.canWalk(p.x + dx, p.z)) { p.x += dx; ok = true; } if (R.canWalk(p.x, p.z + dz)) { p.z += dz; ok = true; } return ok; }
   function update(dt, m, active) {
-    pl.rollCd -= dt; pl.shield -= dt; const boot = H.boon("swift") ? 1.28 : 1; let wx = 0, wz = 0, sp = pl.speed * boot;
+    pl.rollCd -= dt; pl.shield -= dt; const boot = H.boon("swift") ? 1.45 : 1; let wx = 0, wz = 0, sp = pl.speed * boot;
     if (active && pl.stun <= 0 && pl.roll <= 0) {
       const ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), iz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
       if (ix || iz) { const l = Math.hypot(ix, iz), s = Math.sin(cam.yaw), c = Math.cos(cam.yaw); wx = (ix * c + iz * s) / l; wz = (-ix * s + iz * c) / l; pl.path = []; pl.target = null; }
@@ -46,14 +47,14 @@
         if (pl.swing > 0.12) { wx *= 0.25; wz *= 0.25; }
       }
     }
-    if (pl.roll > 0) { pl.roll -= dt; const k = H.boon("step") ? 17 : 13.5; pl.vel.set(pl.dir.x * k, 0, pl.dir.z * k); } else if (pl.stun > 0) { pl.stun -= dt; pl.vel.multiplyScalar(Math.exp(-dt * 5)); } else { const k = pl.path.length ? 1 : 1 - Math.exp(-dt * 16); pl.vel.x += (wx * sp - pl.vel.x) * k; pl.vel.z += (wz * sp - pl.vel.z) * k; }
+    if (pl.roll > 0) { pl.roll -= dt; const k = pl.rollV; pl.vel.set(pl.dir.x * k, 0, pl.dir.z * k); if (k > 20) H.trail(); } else if (pl.stun > 0) { pl.stun -= dt; pl.vel.multiplyScalar(Math.exp(-dt * 5)); } else { const k = pl.path.length ? 1 : 1 - Math.exp(-dt * 16); pl.vel.x += (wx * sp - pl.vel.x) * k; pl.vel.z += (wz * sp - pl.vel.z) * k; }
     if (Math.hypot(pl.vel.x, pl.vel.z) > 0.05 && !slide(pl.vel.x * dt, pl.vel.z * dt) && pl.path.length && pl.roll <= 0) { const e = pl.path[pl.path.length - 1]; pl.path = R.path(pl.pos.x, pl.pos.z, e[0], e[1]); }
     const v = Math.hypot(pl.vel.x, pl.vel.z), going = v > 0.6 && pl.stun <= 0; if (going && pl.swing <= 0) { const d = Math.atan2(pl.vel.x, pl.vel.z) - pl.face; pl.face += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 13); }
     // Pose.
     const was = pl.walk; pl.walk += dt * v * 1.75; if (going && pl.roll <= 0 && Math.floor(was / Math.PI) !== Math.floor(pl.walk / Math.PI)) H.step();
     const w = going ? Math.sin(pl.walk) * Math.min(1, v / 5) * 0.75 : 0, breathe = Math.sin(performance.now() * 0.0022) * 0.02; m.o.position.set(pl.pos.x, 0, pl.pos.z); m.o.rotation.set(0, pl.face + Math.PI, 0);
     m.legL.rotation.x = w; m.legR.rotation.x = -w; m.armL.rotation.x += (-w * 0.9 - m.armL.rotation.x) * Math.min(1, dt * 18); m.body.position.y = 0.74 + Math.abs(Math.cos(pl.walk)) * (going ? 0.05 : 0) + breathe; m.body.rotation.x = going ? -0.13 : 0; m.head.rotation.y = going ? 0 : Math.sin(performance.now() * 0.0007) * 0.3; m.trail.material.opacity = Math.max(0, m.trail.material.opacity - dt * 5);
-    if (pl.roll > 0) { const t = 1 - pl.roll / 0.36; m.o.rotation.order = "YXZ"; m.o.rotation.x = -t * Math.PI * 2; m.o.position.y = Math.sin(t * Math.PI) * 0.35 + Math.sin(t * Math.PI) * 0.5; }
+    if (pl.roll > 0) { const t = 1 - Math.max(0, pl.roll) / pl.rollDur; m.o.rotation.order = "YXZ"; m.o.rotation.x = -t * Math.PI * 2; m.o.position.y = Math.sin(t * Math.PI) * 0.35 + Math.sin(t * Math.PI) * 0.5; }
     if (pl.swing > 0) {
       pl.swing -= dt; const t = 1 - Math.max(0, pl.swing) / pl.dur, hit = SWING[pl.kind][1], a = Math.min(1, t / (hit * 0.73)), b = Math.max(0, Math.min(1, (t - hit * 0.73) / 0.24));
       if (pl.kind === "sweep") { m.armR.rotation.x = 1.5; m.body.rotation.y = -t * Math.PI * 4; m.trail.material.opacity = 0.6 * (1 - t); m.trail.rotation.z = -t * 12; }

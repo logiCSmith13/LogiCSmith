@@ -6,25 +6,25 @@
   const T = g.THREE, FW = g.FW, FO = () => FW.foes, G = FW.gfx, { pl } = FW.player;
   const WEAPONS = [
     { id: "hammer", name: "Smith's Hammer", price: 0, dmg: 1, speed: 1, text: "Every third hit lands heavy." },
-    { id: "saber", name: "Dusk Saber", price: 250, dmg: 1.25, speed: 1.3, text: "Every third hit lands heavy." },
-    { id: "flame", name: "Flamebrand", price: 700, dmg: 1.6, speed: 1.1, text: "Every third hit throws burning flame." },
-    { id: "storm", name: "Stormfang", price: 1400, dmg: 2, speed: 1.15, text: "Every third hit arcs lightning through three enemies." },
-    { id: "night", name: "Nightfall", price: 2600, dmg: 2.5, speed: 1.05, text: "Every third hit launches three dark swords that hunt." },
+    { id: "saber", name: "Dusk Saber", price: 300, dmg: 1.25, speed: 1.3, text: "Every third hit lands heavy." },
+    { id: "flame", name: "Flamebrand", price: 1200, dmg: 1.6, speed: 1.1, text: "Every third hit throws burning flame." },
+    { id: "storm", name: "Stormfang", price: 3200, dmg: 2, speed: 1.15, text: "Every third hit arcs lightning through three enemies." },
+    { id: "night", name: "Nightfall", price: 7000, dmg: 2.5, speed: 1.05, text: "Every third hit launches three dark swords that hunt." },
   ];
   const pct = (k) => Math.round((k - 1) * 100); WEAPONS.forEach((w) => (w.text = (w.dmg === 1 ? "Normal damage and speed. " : `+${pct(w.dmg)}% damage, +${pct(w.speed)}% speed. `) + w.text));
   const ARMOUR = [
     { id: "cloth", name: "Smith's Apron", price: 0, def: 0, hearts: 0, text: "No protection." },
-    { id: "leather", name: "Rain Leathers", price: 200, def: 0.2, hearts: 0, text: "Hits hurt 20% less." },
-    { id: "chain", name: "Drowned Mail", price: 600, def: 0.35, hearts: 1, text: "Hits hurt 35% less. One more heart." },
-    { id: "plate", name: "Keeper's Plate", price: 1400, def: 0.5, hearts: 1, text: "Hits hurt 50% less. One more heart." },
-    { id: "titan", name: "Titanbone", price: 2800, def: 0.6, hearts: 2, text: "Hits hurt 60% less. Two more hearts." },
+    { id: "leather", name: "Rain Leathers", price: 250, def: 0.2, hearts: 0, text: "Hits hurt 20% less." },
+    { id: "chain", name: "Drowned Mail", price: 900, def: 0.35, hearts: 1, text: "Hits hurt 35% less. One more heart." },
+    { id: "plate", name: "Keeper's Plate", price: 2800, def: 0.5, hearts: 1, text: "Hits hurt 50% less. One more heart." },
+    { id: "titan", name: "Titanbone", price: 6500, def: 0.6, hearts: 2, text: "Hits hurt 60% less. Two more hearts." },
   ];
   const SKILLS = [
     { id: "heavy", name: "Heavy strike", key: "RMB", say: "Right click", relics: 0, cd: 1.5, text: "Slow, but more than twice the damage. Knocks enemies back." },
-    { id: "sweep", name: "Whirl", key: "Q", relics: 3, cd: 5, text: "Spin and hit everything around you." },
-    { id: "fire", name: "Fire burst", key: "R", relics: 8, cd: 10, text: "A ring of flame. Enemies keep burning after it." },
-    { id: "chain", name: "Chain lightning", key: "C", relics: 14, cd: 12, text: "Leaps from enemy to enemy, up to five." },
-    { id: "swords", name: "Dark swords", key: "V", relics: 20, cd: 14, text: "Five swords fly out and hunt from far away." },
+    { id: "sweep", name: "Whirl", key: "Q", relics: 2, cd: 5, text: "Spin and hit everything around you." },
+    { id: "fire", name: "Fire burst", key: "R", relics: 4, cd: 10, text: "A ring of flame. Enemies keep burning after it." },
+    { id: "chain", name: "Chain lightning", key: "C", relics: 5, cd: 12, text: "Leaps from enemy to enemy, up to five." },
+    { id: "swords", name: "Dark swords", key: "V", relics: 7, cd: 14, text: "Five swords fly out and hunt from far away." },
   ];
   const by = (list, id) => list.find((x) => x.id === id) || list[0], cds = {}, shots = [], fx = []; let api, scene, save;
   const LV = () => g.FracturaMastery.level(g.FracturaMastery.state().xp), might = () => 1 + 0.03 * (LV() - 1), dmg = () => weapon().dmg * might();      // every experience level: 3% more damage

@@ -7,6 +7,9 @@
     { x: 0, z: 0, r: 12, dir: [1, 0] }, { x: 36, z: 0, r: 12, dir: [0, -1] }, { x: 36, z: -36, r: 12, dir: [-1, 0] }, { x: 0, z: -36, r: 12, dir: [0, -1] }, { x: 0, z: -79, r: 17, dir: [0, -1] },
   ];
 
+  // Before the first court: a camp on its own platform, joined by a bridge that is always there. Nothing can hurt the smith on this side of the line.
+  const HOME = { x: -27, z: 0, r: 8, dir: [1, 0], line: -12.9, stall: [-25.6, -4.6] }, safe = (x, z) => x < HOME.line && z > -14;
+
   const TH = FW.theme, C = TH.C, MID = [18, -18], BED = TH.at < -1 ? -10 : -5;      // BED: how deep the stone under a platform goes, in half metres
 
   // ---- walkable ground, on a half-metre grid ----
@@ -65,13 +68,13 @@
   function tufts(v, isle, n, seed) { const k = 1 / v.s; for (let i = 0; i < n; i++) { const a = hash(i, seed, 1) * 6.28, r = isle.r * (0.72 + hash(i, seed, 2) * 0.25), x = Math.round((isle.x + Math.cos(a) * r) * k), z = Math.round((isle.z + Math.sin(a) * r) * k); if (!floor.has(ck(ci(x * v.s), ci(z * v.s)))) continue; for (let j = 0; j < 5; j++) { const h = 1 + Math.floor(hash(i, j, seed) * 4), px = x + Math.round((hash(j, i, 3) - 0.5) * 4), pz = z + Math.round((hash(j, i, 4) - 0.5) * 4); for (let y = 0; y < h; y++) v.set(px, y, pz, C.moss, { sway: y / 6 }); } } }
 
   function court(I, n, scene) {
-    const v = new Vox(S), ground = new Vox(S), f = new Vox(0.2), cx = I.x / S, cz = I.z / S, R = I.r / S, arena = n === 4, [dx, dz] = I.dir, prev = n ? ISLES[n - 1].dir : [0, 0], k = S / 0.2;
+    const v = new Vox(S), ground = new Vox(S), f = new Vox(0.2), cx = I.x / S, cz = I.z / S, R = I.r / S, arena = n === 4, [dx, dz] = I.dir, prev = (n ? ISLES[n - 1] : HOME).dir, k = S / 0.2;
     for (let a = -R - 1; a <= R + 1; a++) for (let b = -R - 1; b <= R + 1; b++) {
-      const d = Math.hypot(a, b), an = Math.atan2(b, a), lane = (Math.abs(a * dz + b * dx) <= 4 && a * dx + b * dz >= 0 && !arena) || (n && Math.abs(a * prev[1] + b * prev[0]) <= 4 && -(a * prev[0] + b * prev[1]) >= 0); const rim = R * (0.95 + 0.05 * Math.sin(an * 5 + n * 2)) - (hash(Math.round(an * 9), n, 3) > 0.7 ? 1.5 : 0);
+      const d = Math.hypot(a, b), an = Math.atan2(b, a), lane = (Math.abs(a * dz + b * dx) <= 4 && a * dx + b * dz >= 0 && !arena) || (Math.abs(a * prev[1] + b * prev[0]) <= 4 && -(a * prev[0] + b * prev[1]) >= 0); const rim = R * (0.95 + 0.05 * Math.sin(an * 5 + n * 2)) - (hash(Math.round(an * 9), n, 3) > 0.7 ? 1.5 : 0);
       if (d > (lane ? R + 1.5 : rim)) continue; const x = cx + a, z = cz + b, deep = d > rim - 3 || lane && d > R - 2; for (let y = -1; y >= (deep ? (BED > -6 ? -5 : -5 - Math.round(5 * hash(Math.round(an * 14), n, 8))) : -1); y--) ground.set(x, y, z, y === -1 ? (hash(x, 1, z) > 0.975 ? C.moss : C.flag) : C.dark); floor.add(ck(x, z));
     }
     // Everything on the rim stays clear of the two gateways.
-    const free = (an, m) => { const x = Math.cos(an), z = Math.sin(an); return (arena ? z > -0.45 : x * dx + z * dz < (m || 0.62)) && (!n || -(x * prev[0] + z * prev[1]) < (m || 0.8)); };
+    const free = (an, m) => { const x = Math.cos(an), z = Math.sin(an); return (arena ? z > -0.45 : x * dx + z * dz < (m || 0.62)) && -(x * prev[0] + z * prev[1]) < (m || 0.8); };
     // Parapet, rubble and candles.
     const h4 = new Vox(0.25), q4 = (t) => Math.round(t / 0.25), steps = Math.round(I.r * 24);
     for (let i = 0; i < steps; i++) { const an = (i / steps) * 6.283; if (!free(an, 0.86)) continue; const gap = smooth(i, n * 40, 14) < 0.36, post = i % 26 < 5, x = q4(I.x + Math.cos(an) * (I.r - 0.75)), z = q4(I.z + Math.sin(an) * (I.r - 0.75)), top = gap ? (hash(i, n, 1) > 0.5 ? 0 : -1) : post ? 6 : 3 + (hash(i, 2, n) > 0.8 ? -1 : 0); for (let y = 0; y <= top; y++) h4.box(x - (y === 3 ? 1 : 0), y, z - (y === 3 ? 1 : 0), x + 1, y, z + 1, y === 3 ? C.pale : C.stone); if (post && !gap && i % 52 < 1) candles(f, Math.round(x * 1.25), Math.round(z * 1.25), 1, i); if (hash(i, n, 5) > 0.86) { const rr = I.r - 1.5 - hash(i, n, 6) * 1.1; h4.box(q4(I.x + Math.cos(an) * rr), 0, q4(I.z + Math.sin(an) * rr), q4(I.x + Math.cos(an) * rr) + Math.floor(hash(i, 7, n) * 3), Math.floor(hash(i, 8, n) * 2), q4(I.z + Math.sin(an) * rr) + 1, C.stone); } if (hash(i, n, 9) > 0.7) for (let y = 1; y < 6; y++) h4.set(q4(I.x + Math.cos(an) * (I.r - 0.2)), 3 - y, q4(I.z + Math.sin(an) * (I.r - 0.2)), C.ivy, { sway: y / 9 }); }
@@ -84,9 +87,26 @@
     if (!arena) portal(I, n, scene);
     const fm = f.mesh(); fm.userData.dull = true; scene.add(ground.mesh(0, 0, 0, FW.gfx.floor), v.mesh(), fm, h4.mesh());
     // Walls and arches out in the water frame the court without blocking it.
-    const w = new Vox(S), q = new Vox(0.25), o = R + 6; (arena ? [[1, 0], [-1, 0]] : [[-dx || dz, -dz || dx], [dz, dx], [-dz, -dx]]).forEach(([a, b], i) => { if ((n && a === -prev[0] && b === -prev[1]) || (a === dx && b === dz)) return; const x = Math.round(cx + a * o), z = Math.round(cz + b * o); if (Math.hypot(x * S - MID[0], z * S - MID[1]) < 12) return; if (i % 2 === 0) { wall(w, x - (b ? 15 : 0), z - (b ? 0 : 15), b ? 1 : 0, b ? 0 : 1, 30, TH.tall || 20, n + 2); for (let k2 = 0; k2 < 150; k2++) { const t = Math.floor(hash(k2, n, 1) * 58) - 28, y0 = 8 + Math.floor(hash(k2, n, 2) * 24), ix = x * 2 + (b ? t : a > 0 ? -1 : 4), iz = z * 2 + (b ? (b > 0 ? -1 : 4) : t); if (smooth(t + n * 50, 3, 9) < 0.45 || !w.has(Math.floor((ix + (b ? 0 : a)) / 2), Math.floor(y0 / 2), Math.floor((iz + (b ? b : 0)) / 2))) continue; for (let y = 0; y < 5; y++) q.set(ix + (b ? y % 2 : 0), y0 - y, iz + (b ? 0 : y % 2), C.ivy, { sway: 0.15 + y / 9 }); } } else { arch(w, x, z, 6, 15, !!b, C.pale); arch(w, x + (b ? 16 : 0), z + (b ? 0 : 16), 6, 15, !!b, C.pale); } });
+    const w = new Vox(S), q = new Vox(0.25), o = R + 6; (arena ? [[1, 0], [-1, 0]] : [[-dx || dz, -dz || dx], [dz, dx], [-dz, -dx]]).forEach(([a, b], i) => { if ((a === -prev[0] && b === -prev[1]) || (a === dx && b === dz)) return; const x = Math.round(cx + a * o), z = Math.round(cz + b * o); if (Math.hypot(x * S - MID[0], z * S - MID[1]) < 12) return; if (i % 2 === 0) { wall(w, x - (b ? 15 : 0), z - (b ? 0 : 15), b ? 1 : 0, b ? 0 : 1, 30, TH.tall || 20, n + 2); for (let k2 = 0; k2 < 150; k2++) { const t = Math.floor(hash(k2, n, 1) * 58) - 28, y0 = 8 + Math.floor(hash(k2, n, 2) * 24), ix = x * 2 + (b ? t : a > 0 ? -1 : 4), iz = z * 2 + (b ? (b > 0 ? -1 : 4) : t); if (smooth(t + n * 50, 3, 9) < 0.45 || !w.has(Math.floor((ix + (b ? 0 : a)) / 2), Math.floor(y0 / 2), Math.floor((iz + (b ? b : 0)) / 2))) continue; for (let y = 0; y < 5; y++) q.set(ix + (b ? y % 2 : 0), y0 - y, iz + (b ? 0 : y % 2), C.ivy, { sway: 0.15 + y / 9 }); } } else { arch(w, x, z, 6, 15, !!b, C.pale); arch(w, x + (b ? 16 : 0), z + (b ? 0 : 16), 6, 15, !!b, C.pale); } });
     if (n === 0) { deadTree(q, q4(I.x - 7.8), q4(I.z - 6.6), 3); block(I.x - 7.6, I.z - 6.4, 0.8); } if (n === 3) { deadTree(q, q4(I.x + 7.6), q4(I.z + 6.6), 8); block(I.x + 7.8, I.z + 6.8, 0.8); }
     [w, q].forEach((x) => { if (x.m.size) { const m = x.mesh(); m.position.y = x === w ? -1 : 0; scene.add(m); } });
+  }
+  // The starting camp: a fire, a tent, a weapon stall and the line that keeps enemies out.
+  function haven(scene) {
+    const I = HOME, R = I.r / S, cx = I.x / S, ground = new Vox(S), h4 = new Vox(0.25), q = (t) => Math.round(t / 0.25), n = 9;
+    for (let a = -R - 2; a <= R + 2; a++) for (let b = -R - 1; b <= R + 1; b++) { const d = Math.hypot(a, b), an = Math.atan2(b, a), lane = Math.abs(b) <= 4 && a >= 0, rim = R * (0.96 + 0.04 * Math.sin(an * 5)); if (d > (lane ? R + 1.5 : rim)) continue; const deep = d > rim - 3; for (let y = -1; y >= (deep ? (BED > -6 ? -5 : -5 - Math.round(5 * hash(Math.round(an * 14), n, 8))) : -1); y--) ground.set(cx + a, y, b, y === -1 ? (hash(a, 1, b) > 0.96 ? C.moss : C.flag) : C.dark); floor.add(ck(cx + a, b)); }
+    for (let i = 0; i < 190; i++) { const an = (i / 190) * 6.283; if (Math.cos(an) > 0.86) continue; const post = i % 24 < 4, x = q(I.x + Math.cos(an) * (I.r - 0.7)), z = q(Math.sin(an) * (I.r - 0.7)); for (let y = 0; y <= (post ? 5 : 2); y++) h4.box(x, y, z, x + 1, y, z + 1, y === 2 ? C.pale : C.stone); }
+    // Tent, open toward the fire.
+    const tx = q(-28.4), tz = q(5.1); for (let y = 0; y < 11; y++) { const w = 9 - Math.round(y * 0.85); for (let z = -6; z <= 5; z++) { h4.box(tx - w, y, tz + z, tx - w + 1, y, tz + z, z % 4 === 0 ? C.gold : C.red).box(tx + w - 1, y, tz + z, tx + w, y, tz + z, z % 4 === 0 ? C.gold : C.red); if (z === 5) h4.box(tx - w, y, tz + z, tx + w, y, tz + z, C.red); } } h4.box(tx, 0, tz - 7, tx, 12, tz - 7, C.wood).box(tx - 5, 0, tz - 3, tx + 5, 0, tz + 3, C.bone).box(tx - 5, 1, tz + 2, tx + 5, 1, tz + 3, C.pale); block(-28.4, 5.3, 2.2);
+    // The stall: a counter with an anvil, and a rack of blades behind it.
+    const sx = q(I.stall[0]), sz = q(I.stall[1]); h4.box(sx - 8, 0, sz - 1, sx + 8, 3, sz + 1, C.wood).box(sx - 9, 4, sz - 2, sx + 9, 4, sz + 2, C.pale).box(sx - 6, 5, sz - 1, sx - 2, 6, sz + 1, C.iron).box(sx + 3, 5, sz, sx + 5, 7, sz + 1, C.ember, { glow: 0.5 }); [-9, 9].forEach((a) => h4.box(sx + a, 0, sz - 6, sx + a, 14, sz - 6, C.wood)); h4.box(sx - 9, 9, sz - 6, sx + 9, 9, sz - 6, C.wood).box(sx - 10, 14, sz - 7, sx + 10, 14, sz + 1, C.red, { skip: (x) => (x - sx + 40) % 5 > 2 }).box(sx - 10, 14, sz - 7, sx + 10, 14, sz + 1, C.gold, { skip: (x) => (x - sx + 40) % 5 < 3 }); [-6, -2, 2, 6].forEach((a, i) => h4.box(sx + a, 2, sz - 5, sx + a, 9 + (i % 2) * 2, sz - 5, [0x8b929c, 0x9aa1ab]).box(sx + a - 1, 9, sz - 5, sx + a + 1, 9, sz - 5, C.gold)); [-2, -1, 0, 1, 2].forEach((a) => block(I.stall[0] + a, I.stall[1], 0.45)); [-2, 0, 2].forEach((a) => block(I.stall[0] + a, I.stall[1] - 1.4, 0.6));
+    // The fire, with logs to sit on.
+    const fx = -30.6, fz = 0.4; for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283; h4.box(q(fx + Math.cos(a) * 0.8), 0, q(fz + Math.sin(a) * 0.8), q(fx + Math.cos(a) * 0.8), i % 2, q(fz + Math.sin(a) * 0.8), C.stone); } h4.box(q(fx) - 2, 0, q(fz), q(fx) + 2, 0, q(fz), C.wood).box(q(fx), 1, q(fz) - 2, q(fx), 1, q(fz) + 2, C.wood).box(q(fx), 0, q(fz), q(fx), 1, q(fz), C.ember, { glow: 0.9 }); block(fx, fz, 1.1); torches.push({ p: new T.Vector3(fx, 0.45, fz), s: 1.7, seed: 4 }); h4.box(q(fx) - 8, 0, q(fz) - 3, q(fx) - 6, 1, q(fz) + 3, C.wood).box(q(fx) - 3, 0, q(fz) - 9, q(fx) + 3, 1, q(fz) - 7, C.wood); block(fx - 1.7, fz, 0.7); block(fx, fz - 2, 0.7);
+    [[-22.6, 5.0], [-23.4, 5.4], [-22.9, -5.3]].forEach(([x, z], i) => { h4.box(q(x) - 1, 0, q(z) - 1, q(x) + 2, 3, q(z) + 2, C.wood).box(q(x) - 1, 1, q(z) - 1, q(x) + 2, 1, q(z) + 2, i % 2 ? C.gold : C.iron); block(x, z, 0.6); });
+    [-2.9, 2.9].forEach((z, i) => brazier(scene, -20.4, z, true, i)); scene.add(ground.mesh(0, 0, 0, FW.gfx.floor), h4.mesh());
+    // Soft light round the rim and across the bridge's far end: this side is safe.
+    const mat = FW.gfx.fxMat("void main(){ float a=pow(1.-vUv.y,2.4)*(.6+.4*sin(vUv.x*70.+uTime*1.6)); gl_FragColor=vec4(vec3(.12,.95,.62)*a*.6,1.); }");
+    const wall = new T.Mesh(new T.CylinderGeometry(I.r + 0.1, I.r + 0.1, 1.5, 48, 1, true, 0.5 + Math.PI / 2, 6.283 - 1), mat), gate = new T.Mesh(new T.PlaneGeometry(4.6, 1.9), FW.gfx.fxMat("void main(){ float a=pow(1.-vUv.y,1.6)*(.65+.35*sin(vUv.x*22.+uTime*2.)); gl_FragColor=vec4(vec3(.12,1.,.66)*a*.8,1.); }")); wall.position.set(I.x, 0.75, 0); gate.position.set(I.line, 0.95, 0); gate.rotation.y = Math.PI / 2; wall.layers.set(1); gate.layers.set(1); scene.add(wall, gate);
   }
   function shrine(v, x, z) { v.box(x - 3, 0, z - 3, x + 3, 0, z + 3, C.pale).box(x - 2, 1, z - 2, x + 2, 5, z + 2, C.stone, { skip: (a, y, b) => Math.abs(a - x) < 2 || Math.abs(b - z) < 2 }).box(x - 3, 6, z - 3, x + 3, 6, z + 3, C.pale); for (let y = 0; y < 7; y++) { const w = Math.max(0, 2 - Math.floor(y / 2.4)); v.box(x - w, 7 + y, z - w, x + w, 7 + y, z + w, C.dark); } [[-1, 0], [1, 1], [0, -1]].forEach(([a, b], i) => v.box(x + a, 1, z + b, x + a, 1 + i % 2, z + b, C.bone).set(x + a, 2 + i % 2, z + b, C.candle, { glow: 0.8 })); }
   const fountains = [];
@@ -147,7 +167,7 @@
   function horizon(scene) {                                             // drowned city, fading into fog
     const sect = [0, 1, 2, 3, 4, 5].map(() => new Vox(1)), LOW = BED < -6 ? -9 : -2; let placed = 0;
     for (let i = 0; i < 150 && placed < 74; i++) {
-      const a = hash(i, 21, 0) * 6.283, d = 34 + hash(i, 22, 0) * 78, x = Math.round(16 + Math.cos(a) * d), z = Math.round(-40 + Math.sin(a) * d * 1.15); if (ISLES.some((I) => Math.hypot(x - I.x, z - I.z) < I.r + 9) || Math.hypot(x - MID[0], z - MID[1]) < 15 || (Math.abs(x) < 10 && z > -70 && z < -40)) continue; placed++;
+      const a = hash(i, 21, 0) * 6.283, d = 34 + hash(i, 22, 0) * 78, x = Math.round(16 + Math.cos(a) * d), z = Math.round(-40 + Math.sin(a) * d * 1.15); if (ISLES.some((I) => Math.hypot(x - I.x, z - I.z) < I.r + 9) || Math.hypot(x - HOME.x, z - HOME.z) < HOME.r + 9 || Math.hypot(x - MID[0], z - MID[1]) < 15 || (Math.abs(x) < 10 && z > -70 && z < -40)) continue; placed++;
       const v = sect[Math.floor((a / 6.284) * 6)], t = hash(i, 23, 0), h = 5 + Math.floor(hash(i, 24, 0) * (6 + d * 0.24));
       if (t < 0.42) { const w = 2 + Math.floor(hash(i, 25, 0) * 3); v.box(x - w, LOW, z - w, x + w, h, z + w, C.stone, { skip: (p, y, q) => (Math.abs(p - x) < w && Math.abs(q - z) < w) || (y > h - 4 && smooth(p * 2, q * 2 + y, 3) > 0.5) || (y % 5 > 1 && y % 5 < 4 && ((p - x) % 2 === 0) && Math.abs(q - z) === w && Math.abs(p - x) < w) }); if (t < 0.14) for (let y = 0; y < w * 2 + 3; y++) { const s = Math.max(0, w - Math.floor(y / 2)); v.box(x - s, h + y - 2, z - s, x + s, h + y - 2, z + s, C.dark, { skip: (p, yy, q) => Math.abs(p - x) < s && Math.abs(q - z) < s }); } if (t > 0.3) v.set(x, Math.min(h - 3, 5), z + w, C.candle, { glow: 0.7 }).set(x, Math.min(h - 3, 5) + 1, z + w, C.candle, { glow: 0.7 }); }
       else if (t < 0.66) { for (let s = 0; s < 3; s++) { const ax = t < 0.54; for (let p = -4; p <= 4; p++) for (let y = LOW; y <= h; y++) { if (Math.abs(p) < 4 && y < h - 1 - (p * p) / 5) continue; if (s === 2 && y > h * 0.6 + hash(p, y, i) * 3) continue; v.set(ax ? x + p + s * 8 : x, y, ax ? z : z + p + s * 8, C.pale); v.set(ax ? x + p + s * 8 : x + 1, y, ax ? z + 1 : z + p + s * 8, C.stone); } } }
@@ -183,12 +203,12 @@
   }
   const fires = () => torches.map((t) => ({ p: t.p, up: 0.7, s: t.s * 27 })), teals = () => portals.map((p) => ({ p: p.light, s: 22 }));
   const bake = (o) => FW.gfx.bake(o, fires(), teals());
-  function build(scene) { light(scene); ISLES.forEach((I, n) => court(I, n, scene)); landmark(scene); horizon(scene); walkers(scene); air(scene); bake(scene); }
+  function build(scene) { light(scene); ISLES.forEach((I, n) => court(I, n, scene)); haven(scene); landmark(scene); horizon(scene); walkers(scene); air(scene); bake(scene); openCauseway(-1, scene); }
 
   // ---- causeways: rows of stone that rise out of the water ----
   const rows = [];
   function causeway(i) {
-    const A = ISLES[i], B = ISLES[i + 1], [dx, dz] = A.dir, L = Math.abs((B.x - A.x) * dx + (B.z - A.z) * dz), out = []; for (let s = A.r + 0.5; s < L - B.r + 0.5; s += 1) out.push([A.x + dx * (s + 0.5), A.z + dz * (s + 0.5)]);
+    const A = i < 0 ? HOME : ISLES[i], B = ISLES[i + 1], [dx, dz] = A.dir, L = Math.abs((B.x - A.x) * dx + (B.z - A.z) * dz), out = []; for (let s = A.r + 0.5; s < L - B.r + 0.5; s += 1) out.push([A.x + dx * (s + 0.5), A.z + dz * (s + 0.5)]);
     return out.map(([x, z], n) => { const v = new Vox(S), w = 3; for (let a = -w; a < w; a++) for (let b = -1; b < 1; b++) { if (Math.abs(a + 0.5) > 2.4 && hash(a, n, i) > 0.72) continue; for (let y = -1; y >= -4; y--) v.set(dz ? a : b, y, dz ? b : a, C.pale); } if (n % 3 === 1) [-w - 1, w].forEach((a) => v.box(dz ? a : 0, -4, dz ? 0 : a, dz ? a : 0, 1, dz ? 0 : a, C.dark).set(dz ? a : 0, 2, dz ? 0 : a, C.rune, { glow: 0.5 })); const m = v.mesh(0, 0, 0, FW.gfx.floor); m.position.set(Math.round(x / S) * S, -0.01, Math.round(z / S) * S); return { m, x: m.position.x, z: m.position.z, dz }; });
   }
   function openCauseway(i, scene, api, done) {
@@ -214,5 +234,5 @@
     if (TH.storm) nextFlash -= dt; if (nextFlash <= 0) { nextFlash = 24 + Math.random() * 30; flash = 0.55; if (api) api.thunder(); } flash = Math.max(0, flash - dt * 0.55); FW.gfx.U.uFlash.value = flash * flash;      // slow, soft glow only: no strobing
     motes.material.uniforms.uH.value = innerHeight * FW.gfx.scale();
   }
-  FW.realm = { portals, ISLES, C, build, update, path, nearest, canWalk, clear, block, unblock, settle, bake, isleAt, openCauseway, causeway, S };
+  FW.realm = { portals, ISLES, HOME, safe, C, build, update, path, nearest, canWalk, clear, block, unblock, settle, bake, isleAt, openCauseway, causeway, S };
 })(window);

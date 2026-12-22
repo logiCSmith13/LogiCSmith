@@ -4,10 +4,12 @@
 (function (global) {
   "use strict";
   // Each player name on this device has its own save. No name: the guest save. Nothing leaves the device.
-  const BASE = "fractura.save.v1", BOARD = "fractura.board.v1", TAG = "fractura:",
+  const BASE = "fractura.save.v1", BOARD = "fractura.board.v1", TAG = "fractura:", STAMP = "fractura.at", LOCAL = !/^http/.test(global.location ? global.location.protocol : "http"),
     // Some phones block storage for a file opened from a chat app. The tab's own name survives a reload, so progress lasts at least until the tab is closed.
     tab = () => { try { return global.name.startsWith(TAG) ? JSON.parse(global.name.slice(TAG.length)) : {}; } catch (e) { return {}; } }, keep = (k, v) => { try { const t = tab(); t[k] = v; global.name = TAG + JSON.stringify(t); return true; } catch (e) { return false; } },
-    get = (k) => { try { return localStorage.getItem(k); } catch (e) { return tab()[k] || null; } }, put = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return keep(k, v); } }, json = (k, d) => { try { return JSON.parse(get(k)) || d; } catch (e) { return d; } };
+    get = (k) => { try { return localStorage.getItem(k); } catch (e) { return tab()[k] || null; } }, put = (k, v) => { try { localStorage.setItem(k, v); if (LOCAL) { const at = String(Math.max(Date.now(), +(localStorage.getItem(STAMP) || 0) + 1)); localStorage.setItem(STAMP, at); keep(k, v); keep(STAMP, at); } return true; } catch (e) { return keep(k, v); } }, json = (k, d) => { try { return JSON.parse(get(k)) || d; } catch (e) { return d; } };
+  // A page opened as a local file can reload before its last save has reached storage. So there every save is also kept in the tab's name with a stamp, and the newer copy wins.
+  try { const t = tab(); if (LOCAL && +t[STAMP] > +(localStorage.getItem(STAMP) || 0)) Object.keys(t).forEach((k) => (t[k] === null ? localStorage.removeItem(k) : localStorage.setItem(k, t[k]))); } catch (e) { /* storage blocked: the tab's name already holds everything */ }
   let user = get("fractura.user") || ""; const keyOf = (n) => (n ? BASE + ":" + n.toLowerCase() : BASE); let KEY = keyOf(user);
   const LR = 0.3;   // how fast mastery moves toward the latest solve quality
 
@@ -93,7 +95,7 @@
   // Returns true when the player changed, so the page must reload. The first name on a device takes over the guest's progress.
   function setUser(name) {
     name = clean(name); if (!name || name === user) return false; const list = users(), known = list.find((n) => n.toLowerCase() === name.toLowerCase()); if (known) name = known; if (name === user) return false;
-    if (!known) { if (!list.length && !user && get(BASE)) { put(keyOf(name), get(BASE)); try { localStorage.removeItem(BASE); } catch (e) { /* fine */ } } if (!put("fractura.users", JSON.stringify(list.concat(name)))) return false; } return put("fractura.user", name);
+    if (!known) { if (!list.length && !user && get(BASE)) { put(keyOf(name), get(BASE)); try { localStorage.removeItem(BASE); if (LOCAL) keep(BASE, null); } catch (e) { /* fine */ } } if (!put("fractura.users", JSON.stringify(list.concat(name)))) return false; } return put("fractura.user", name);
   }
   // Best time per player for each floor of the castle.
   const board = (lv) => (json(BOARD, {})[lv] || []).slice();

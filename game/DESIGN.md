@@ -33,6 +33,8 @@ solving exam wording first and *choosing* to build the model because it's the fa
 **Changed after the first playtest:** the 3D game no longer stops for a Decode card. The player skipped it and said solving the
 model was enough. The bridge to exam wording is now gate 4, which is written as an exam question, and every boss after the first.
 Every gate gives a power. Solving with no hints and at most one slip widens the choice from two to three and pays bonus coins.
+A power lasts for one level only. Each must be big enough to feel and must show on screen: Stormstep doubles the roll, Swift Boots add 45% speed,
+Ember Wave hits all round, Aegis takes a hit every 8 seconds, Golden Touch doubles coins, Ember Heart heals half a heart a kill. `tests/powers.js` measures each one.
 
 ---
 
@@ -120,9 +122,12 @@ Every question is at Primary 4 level for now (one setting, `GRADE` in `world/mai
 
 Each level has its own light, sky, scenery, enemy colours, music and boss music, all described in one file, `world/themes.js`. A sixth level is one more entry there.
 
+- **The safe zone.** Every level begins on a small platform with a fire, a tent and a shop, joined to the first court by a bridge. Nobody can be hurt there, health refills in seconds, the clock stops and enemies cannot follow. Players can walk back to it whenever they like.
+- **Climb or play again.** After a boss the player climbs, repeats the level with new questions, or opens the castle map. A repeat starts with no powers and a new clock.
+- **Pay rises with the level:** 1, 1.5, 2, 3 and 4 times the coins, for everything that pays. Climbing always beats repeating an easy level.
 - **The question comes first.** It stands alone for 5 to 8 seconds, or until tapped. Then it moves to the side and the steps come out.
 - **Clock and leaderboard.** The clock runs only while fighting and moving, never while a question is open, so nobody is rushed through thinking. Each hint or slip adds 10 seconds. The board keeps each player's best time per level.
-- **Experience.** Kills, relics, questions and cleared levels give experience. A level gives 3% more damage, 20 coins and full health.
+- **Experience.** Kills, relics, questions and cleared levels give experience. A level gives 3% more damage, coins and full health.
 - **Player names** keep separate saves on one device. There is no server yet, so names, levels and leaderboards stay on that device. The name Test opens every level.
 
 ### The Hollow
@@ -134,7 +139,8 @@ Each level has its own light, sky, scenery, enemy colours, music and boss music,
 
 ### Growing stronger (Camp, B key)
 - **Coins** come from solving, fighting and urns. They buy five weapons (faster, flame sweep, chain lightning, dark swords) and five armours (20% to 60% less damage, extra hearts).
-- **Relics** are hidden one to a court, four a level. They unlock moves in order: Whirl 3, Fire burst 8, Chain lightning 14, Dark swords 20. The full set takes at least 12 levels of play, so it cannot be finished in a day.
+- **Relics** are hidden one to a court, four a level. They unlock moves in order: Whirl 2, Fire burst 4, Chain lightning 5, Dark swords 7. Each relic can be taken once, ever, so the castle holds 20 and the full set of 18 needs level 5. A missed relic waits until it is found.
+- **Prices** (one setting each in `world/moves.js` and `world/actors.js`): weapons 300, 1200, 3200, 7000. Armour 250, 900, 2800, 6500. Cloaks 100 to 2000. A first clear of level 1 buys the first weapon or armour. The full set needs about ten more clears of the top level.
 - None of it touches the maths. One blow always breaks exactly one jar, whatever is in hand.
 
 ---

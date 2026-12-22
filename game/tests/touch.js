@@ -3,7 +3,8 @@
 const path=require('path'),assert=require('assert');let pw;try{pw=require('playwright')}catch(e){pw=require(path.join(require('child_process').execSync('npm root -g').toString().trim(),'playwright'))}
 const {chromium}=pw,out=process.argv[2],page='file://'+path.join(__dirname,'..','index.html');
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
-await Promise.all([['port',390,844],['land',844,390],['tab',1024,768]].map(async([n,w,h])=>{
+const only=(process.env.ONLY||'tap,port,land').split(',');      // tap: the first gate by touch on three screens. port, land: every question type fits
+await Promise.all((only.includes('tap')?[['port',390,844],['land',844,390],['tab',1024,768]]:[]).map(async([n,w,h])=>{
 const c=await b.newContext({viewport:{width:w,height:h},hasTouch:true,isMobile:true});const p=await c.newPage();p.on('pageerror',e=>{console.error(n,e.message);process.exit(1)});
 await p.addInitScript(()=>{const t=setInterval(()=>{if(window.FW)FW.manual=true},1)});
 await p.goto(page);await p.waitForFunction(()=>window.FW&&FW.test);
@@ -22,5 +23,5 @@ await p.evaluate(([k,LV])=>{const s=FW.test.save.stage,Q=FW.quests.Q[s];const fo
 if(kind==='tank'){const v=await p.evaluate(()=>FW.test.rifts[FW.test.save.stage].rift.v);for(const [k,m] of [['L',v.L-1],['W',v.W-1],['h',v.h]])for(let i=0;i<m;i++)await p.tap(`[data-row=${k}] [data-d="1"]`);await run(30);}
 if(out){await p.evaluate(()=>FW.test.render());await p.screenshot({path:`${out}/${n}-${kind}${lv}.png`});}
 assert.equal(await p.evaluate(()=>{const bad=[];document.querySelectorAll('button,#quest,#fdock,#rune,.klabel').forEach(e=>{const r=e.getBoundingClientRect();if(r.width&&e.offsetParent!==null&&(r.left<-1||r.right>innerWidth+1||r.bottom>innerHeight+1||r.top<-1))bad.push(e.id||e.className||e.textContent)});if(FW.test.S.mode==='forge'){const t=innerWidth<760?document.querySelector('#quest').getBoundingClientRect().bottom:0,d=document.querySelector('#fdock').getBoundingClientRect().top;document.querySelectorAll('.klabel').forEach(e=>{const r=e.getBoundingClientRect();if(r.width&&(r.top<t-4||r.bottom>d+4))bad.push('label under a panel: '+e.textContent)})}return bad.join()}),'',n+' '+kind+' does not fit');await c.close();};
-await Promise.all([['port',390,844],['land',844,390]].map(async(d,k)=>{for(const kind of ['swap','tank','beam','path','smash','pen'])for(const lv of [0,2])await stage(d,{top:1,stage:{swap:1,tank:2,beam:2,path:3,smash:2,pen:1}[kind],moves:['sweep','fire','chain','swords']},kind,lv)}));
+await Promise.all([['port',390,844],['land',844,390]].filter(d=>only.includes(d[0])).map(async(d,k)=>{for(const kind of ['swap','tank','beam','path','smash','pen'])for(const lv of [0,2])await stage(d,{top:1,stage:{swap:1,tank:2,beam:2,path:3,smash:2,pen:1}[kind],moves:['sweep','fire','chain','swords']},kind,lv)}));
 console.log('TOUCH_OK');await b.close()})().catch(e=>{console.error('FAIL',e.message);process.exit(1)});

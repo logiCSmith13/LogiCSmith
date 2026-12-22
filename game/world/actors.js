@@ -7,8 +7,8 @@
 
   // Cosmetic cloaks. Coins only, never stats.
   const SKINS = [
-    { id: "ember", name: "Ember", price: 0, cloak: 0x7d2320, glow: 0xff7a22 }, { id: "tide", name: "Tide", price: 60, cloak: 0x1d5560, glow: 0x4fd8ff }, { id: "coral", name: "Rose", price: 120, cloak: 0x8a3454, glow: 0xff6f9c },
-    { id: "jade", name: "Moss", price: 200, cloak: 0x2e5a36, glow: 0x9dff6a }, { id: "gold", name: "Saint", price: 350, cloak: 0xb9a778, glow: 0xffc83d }, { id: "null", name: "Void", price: 500, cloak: 0x2a2145, glow: 0xb07cff },
+    { id: "ember", name: "Ember", price: 0, cloak: 0x7d2320, glow: 0xff7a22 }, { id: "tide", name: "Tide", price: 100, cloak: 0x1d5560, glow: 0x4fd8ff }, { id: "coral", name: "Rose", price: 250, cloak: 0x8a3454, glow: 0xff6f9c },
+    { id: "jade", name: "Moss", price: 500, cloak: 0x2e5a36, glow: 0x9dff6a }, { id: "gold", name: "Saint", price: 1000, cloak: 0xb9a778, glow: 0xffc83d }, { id: "null", name: "Void", price: 2000, cloak: 0x2a2145, glow: 0xb07cff },
   ];
   // What the smith wears and carries. Armour: plate colours, trim, shoulder size. Blades: length, two metals, edge glow.
   const WEAR = { cloth: [[0x4a505a, 0x545b66, 0x414750], 0x5e6672, 0], leather: [[0x5b4330, 0x67503a, 0x4f3a2a], 0x8a6a42, 0], chain: [[0x5c7078, 0x6b828a, 0x4f6168], 0x8fb0b8, 1], plate: [[0x8b8f96, 0x9da2aa, 0x7a7e86], 0xd9a441, 2], titan: [[0xb3aa92, 0xc6bda4, 0x9c947e], 0xff3b5c, 2] };
