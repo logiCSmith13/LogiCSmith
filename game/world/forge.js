@@ -1,11 +1,17 @@
-/* FRACTURA 3D — Forge Mode. The player lays unit blocks on rails: that IS the bar model.
+/* FRACTURA 3D — Forge Mode. The player lays unit blocks on rails above the anvil: that IS the bar model.
    Maths rules live in engine/model.js and engine/comparison.js; this file only draws them. */
 (function (g) {
   "use strict";
-  const T = g.THREE, FW = g.FW, { box, group, mat } = FW.models, V = g.FracturaModel;
+  const T = g.THREE, FW = g.FW, V = g.FracturaModel;
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const ROW = 1.95, MAX = 8;
+  const ROW = 1.95, MAX = 12, SC = 0.5, FOV = 45;
+  // Bricks and lines ignore the scene's lighting so the model is always readable. Layer 1 keeps them out of the wet-floor mirror.
+  const cubes = {}, mats = {};
+  function cube(hex, k) { const id = hex + k; if (cubes[id]) return cubes[id]; const b = new T.BoxGeometry(1, 1, 1), c = new T.Color(hex), a = [], sh = [0.62, 0.55, 1.5, 0.35, 1, 0.5]; for (let f = 0; f < 6; f++) for (let v = 0; v < 4; v++) { const m = sh[f] * (f === 4 && v > 1 ? 0.78 : 1) * k; a.push(c.r * m, c.g * m, c.b * m); } b.setAttribute("color", new T.Float32BufferAttribute(a, 3)); return (cubes[id] = b); }
+  const flat = (mats.v = new T.MeshBasicMaterial({ vertexColors: true }));
+  function box(p, w, h, d, hex, x, y, z, k) { const m = new T.Mesh(cube(hex, k || 0.6), flat); m.scale.set(w, h, d); m.position.set(x, y, z); m.layers.set(1); p.add(m); return m; }
+  function group(p, x, y, z) { const o = new T.Group(); o.position.set(x || 0, y || 0, z || 0); p.add(o); return o; }
   let cur = null, scene, api, typed = "", camera;
   const slotEls = {}, nameEls = {};
 
@@ -24,27 +30,29 @@
   function label(text) {
     if (cur.tex[text]) return cur.tex[text];
     const c = document.createElement("canvas"); c.width = 128; c.height = 80; const x = c.getContext("2d");
-    x.fillStyle = "#3b1a0c"; x.textAlign = "center"; x.textBaseline = "middle"; x.font = `${text.length > 4 ? 34 : 54}px "Lilita One", "Arial Black", sans-serif`; x.fillText(text, 64, 42);
+    x.fillStyle = "#3b1a0c"; x.textAlign = "center"; x.textBaseline = "middle"; x.font = `800 ${text.length > 4 ? 34 : 54}px Rubik, sans-serif`; x.fillText(text, 64, 42);
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return (cur.tex[text] = new T.MeshBasicMaterial({ map: t, transparent: true }));
   }
   const planeGeo = new T.PlaneGeometry(0.92, 0.58);
 
-  /* o: { rift, exam, at: Vector3 (centre of rails), due, breaks: [stepIndex], onBreak(i), onDone(result) } */
+  /* o: { rift, exam, at: Vector3 (centre of rails), dir: [x, z] of the gate, due, breaks: [stepIndex], onBreak(i), onDone(result) } */
   function begin(o) {
     end();
     cur = Object.assign({ st: { rows: {}, placed: {} }, sel: null, meshes: {}, phase: "build", step: 0, hints: 0, errors: 0, fails: 0, secs: 0, tex: {}, breaks: [], paid: new Set() }, o);
-    cur.rig = group(scene, o.at.x, o.at.y, o.at.z); cur.lines = group(cur.rig);
+    cur.rig = group(scene, o.at.x, o.at.y, o.at.z); cur.rig.scale.setScalar(SC); cur.rig.rotation.y = Math.atan2(-o.dir[0], -o.dir[1]); cur.rig.updateMatrixWorld(true); cur.lines = group(cur.rig);
     o.rift.rows.forEach((row, i) => {
       cur.st.rows[row.key] = { units: 0, extra: false }; cur.meshes[row.key] = { units: [], extra: null };
-      const rail = box(cur.rig, MAX + 0.6, 0.14, 1.1, "#3b3560", MAX / 2, rowY(i) - 0.6, 0); rail.userData.row = row.key;
-      box(cur.rig, 0.12, 1.1, 1.1, "#ffb648", -0.14, rowY(i), 0, 0.5);
-      const hit = new T.Mesh(FW.terrain.boxGeo, new T.MeshBasicMaterial({ visible: false })); hit.scale.set(MAX + 0.6, 1.5, 1.2); hit.position.set(MAX / 2, rowY(i), 0); hit.userData.row = row.key; cur.rig.add(hit); (cur.hits = cur.hits || []).push(hit);
+      box(cur.rig, MAX + 0.6, 0.12, 1.1, "#5b6673", MAX / 2, rowY(i) - 0.6, 0, 0.5);
+      box(cur.rig, 0.12, 1.15, 1.1, "#d9a441", -0.14, rowY(i), 0, 0.8);
+      const hit = new T.Mesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial({ visible: false })); hit.scale.set(MAX + 0.6, 1.5, 1.2); hit.position.set(MAX / 2, rowY(i), 0); hit.userData.row = row.key; hit.layers.set(1); cur.rig.add(hit); (cur.hits = cur.hits || []).push(hit);
     });
     cur.sel = o.rift.knowns[0].id;
     open();
   }
   const rowY = (i) => (cur.rift.rows.length - 1 - i) * ROW;
-  function open() { cur.open = true; cur.rig.visible = true; if (!cur.miss) say(""); $("forge").hidden = false; paint(); }
+  function open() { cur.open = true; cur.rig.visible = true; if (!cur.miss) say(cur.phase === "build" ? opener() : "Your model is still here. Now the numbers."); $("forge").hidden = false; paint(); }
+  const thing = () => { const l = cur.rift.legend[cur.rift.legend.length - 1]; return l[cur.exam ? 1 : 0].replace(/s$/, ""); };
+  function opener() { const r = cur.rift, one = r.rows.find((x) => x.units === 1); return r.rows.some((x) => cur.st.rows[x.key].units) ? "" : cur.coach ? fill(`Give {${one.key}} 1 block first. Then ask: how many times as many does {a} have?`) : ""; }
   function close() { cur.open = false; cur.rig.visible = false; $("forge").hidden = true; hideLabels(); }
   function leave() { close(); api.left(); }
   function hideLabels() { [slotEls, nameEls].forEach((m) => Object.values(m).forEach((e) => (e.hidden = true))); }
@@ -55,20 +63,19 @@
     if (!cur || cur.phase !== "build") return;
     const s = cur.st.rows[key], ms = cur.meshes[key], i = cur.rift.rows.findIndex((r) => r.key === key);
     if (d > 0) {
-      if (s.units >= MAX) return;
-      api.take(); s.units++;
-      const m = group(cur.rig, s.units - 0.5, rowY(i) + 4, 0); m.userData.ty = rowY(i);
-      box(m, 0.95, 1, 1, "#ff9a3d", 0, 0, 0, 0.18); box(m, 0.95, 0.12, 1.02, "#ffd166", 0, 0.46, 0, 0.35);
-      const p = new T.Mesh(planeGeo, label("1 unit")); p.position.z = 0.52; m.add(p); m.userData.face = p;
+      if (s.units >= MAX) { say(`${MAX} is plenty. A block is one equal share, not one ${thing()}, so you need far fewer.`, "soft"); FW.audio.soft(); return; }
+      s.units++;
+      const m = group(cur.rig, s.units - 0.5, rowY(i) + 4, 0); box(m, 0.94, 1, 1, "#f0791f", 0, 0, 0, 0.95); box(m, 0.95, 0.1, 1.02, "#ffce6b", 0, 0.46, 0, 1.3);
+      const p = new T.Mesh(planeGeo, label("1 unit")); p.position.z = 0.53; p.layers.set(1); m.add(p); m.userData.face = p;
       ms.units.push(m); api.tween(0.2, (t) => (m.position.y = rowY(i) + 4 * (1 - t * t))); FW.audio.place(s.units);
-    } else { if (!s.units) return; s.units--; cur.rig.remove(ms.units.pop()); api.give(); FW.audio.remove(); }
-    layExtra(key); tidyTags(); paint();
+    } else { if (!s.units) return; s.units--; cur.rig.remove(ms.units.pop()); FW.audio.remove(); }
+    layExtra(key); tidyTags(); if ($("fsay").className === "soft") say(""); paint();
   }
   function toggleExtra(key) {
     if (cur.phase !== "build") return;
     const s = cur.st.rows[key], ms = cur.meshes[key], i = cur.rift.rows.findIndex((r) => r.key === key);
     s.extra = !s.extra;
-    if (s.extra) { ms.extra = group(cur.rig, 0, rowY(i), 0); box(ms.extra, 0.62, 0.8, 0.9, "#29cdbb", 0, -0.08, 0, 0.3); FW.audio.place(3); } else { cur.rig.remove(ms.extra); ms.extra = null; FW.audio.remove(); }
+    if (s.extra) { ms.extra = group(cur.rig, 0, rowY(i), 0); box(ms.extra, 0.62, 0.8, 0.9, "#2fd0c4", 0, -0.08, 0, 0.9); FW.audio.place(3); } else { cur.rig.remove(ms.extra); ms.extra = null; FW.audio.remove(); }
     layExtra(key); tidyTags(); paint();
   }
   function layExtra(key) { const m = cur.meshes[key]; if (m.extra) m.extra.position.x = cur.st.rows[key].units + 0.34; }
@@ -95,10 +102,21 @@
   }
   function check() {
     if (cur.phase !== "build") return;
-    const res = V.validateBuilder(cur.rift, cur.st);
+    const res = V.validateBuilder(cur.rift, cur.st), rows = cur.rift.rows, st = cur.st.rows;
+    // Right ratio in small blocks, like 9 and 3 for 3 times as many: correct thinking, so fuse them and carry on.
+    if (res.scale > 1) return fuse(res.scale);
+    // Blocks counted out one per gem: explain once, without marking it wrong.
+    const real = rows.find((x) => x.units * cur.rift.unit + x.extra === st[x.key].units && st[x.key].units !== x.units);
+    if (real && !cur.toldShare) { cur.toldShare = true; FW.audio.soft(); say(fill(`${st[real.key].units} would be the real number of ${thing()}s. A block is an equal share. {${rows.find((x) => x.units === 1).key}} is 1 share, so how many shares is {${rows[0].key}}?`), "hint"); return; }
     if (!res.ok) { cur.errors++; cur.fails++; FW.audio.soft(); say(fill(cur.fails === 1 ? res.nudges[0] : res.problems[0]), "soft"); return; }
-    cur.phase = "steps"; cur.sel = null; FW.audio.right(); say("Your model is true! Now find the numbers.", "good"); paint();
+    cur.phase = "steps"; cur.sel = null; FW.audio.right(); say(cur.breaks.includes(0) ? "Your model is true!" : "Your model is true! Now find the numbers.", "good"); paint();
     if (cur.breaks.includes(0)) { cur.phase = "wait"; api.after(0.8, () => { cur.phase = "steps"; pause(0); }); }
+  }
+  function fuse(f) {
+    const c = cur, was = c.rift.rows.map((x) => c.st.rows[x.key].units); c.phase = "wait"; FW.audio.forge();
+    say(`${was.slice(0, 2).join(" and ")} is the right ratio! Every ${f} small blocks fuse into 1 unit.`, "good");
+    c.rift.rows.forEach((row) => { const ms = c.meshes[row.key], ex = ms.extra; ms.units.forEach((m, n) => { const x0 = m.position.x, x1 = Math.floor(n / f) + 0.5; api.after(0.5, () => api.tween(0.7, (t) => { m.position.x = x0 + (x1 - x0) * t * t; }, () => { if (n % f) c.rig.remove(m); else api.tween(0.3, (t) => m.scale.setScalar(1 + Math.sin(t * Math.PI) * 0.25)); })); }); void ex; });
+    api.after(1.7, () => { if (cur !== c) return; c.rift.rows.forEach((row) => { const ms = c.meshes[row.key]; ms.units = ms.units.filter((_, n) => n % f === 0); c.st.rows[row.key].units = ms.units.length; layExtra(row.key); }); c.phase = "build"; tidyTags(); paint(); if (c.rift.knowns.every((k) => c.st.placed[k.id])) check(); else { const k = c.rift.knowns.find((q) => !c.st.placed[q.id]); c.sel = k.id; say(`Now it reads ${c.rift.rows.map((x) => c.st.rows[x.key].units).slice(0, 2).join(" and ")}. Place the ${k.label} tag.`, "hint"); paint(); } });
   }
   function pause(i) { if (!cur) return; close(); cur.onBreak(i); }
 
@@ -117,19 +135,19 @@
       say(fill(trap ? trap.msg : cur.miss > 1 ? st.hint : "Not yet. Look at your model again."), "soft"); return;
     }
     cur.miss = 0; cur.step++;
-    if (v === cur.rift.unit && !cur.unitShown) { cur.unitShown = true; Object.values(cur.meshes).forEach((m) => m.units.forEach((b) => { b.userData.face.material = label(String(v)); api.tween(0.3, (t) => b.scale.setScalar(1 + Math.sin(t * Math.PI) * 0.18)); })); }
+    if (st.unit) { cur.unitShown = true; Object.values(cur.meshes).forEach((m) => m.units.forEach((b) => { b.userData.face.material = label(String(v)); api.tween(0.3, (t) => b.scale.setScalar(1 + Math.sin(t * Math.PI) * 0.18)); })); }
     if (cur.step >= cur.rift.steps.length) {
       cur.phase = "done"; FW.audio.forge(); say("Reforged!", "good"); paint();
       const res = { rift: cur.rift, exam: cur.exam, due: cur.due, hints: cur.hints, errors: cur.errors, seconds: Math.round(cur.secs) }, c = cur;
       api.after(0.9, () => { close(); c.onDone(res); }); return;
     }
-    FW.audio.right(); say(cur.unitShown && v === cur.rift.unit ? `Every block is worth ${v}.` : "Yes. Next.", "good"); paint();
+    FW.audio.right(); say(st.unit ? `Every block is worth ${v}.` : "Yes. Next.", "good"); paint();
     if (cur.breaks.includes(cur.step)) { cur.phase = "wait"; api.after(0.8, () => { cur.phase = "steps"; pause(cur.step); }); }
   }
   function hint() {
     const id = cur.phase === "build" ? "b" + cur.fails : "s" + cur.step;
-    if (!cur.paid.has(id)) { cur.paid.add(id); cur.hints++; }
-    if (cur.phase === "build") { const res = V.validateBuilder(cur.rift, cur.st); say(fill(res.ok ? "That looks right to me. Press Reforge!" : res.problems[0]), "hint"); }
+    if (!cur.paid.has(id)) { cur.paid.add(id); cur.hints++; paint(); }
+    if (cur.phase === "build") { const res = V.validateBuilder(cur.rift, cur.st); say(fill(res.ok ? "That looks right to me. Press Forge it!" : res.problems[0]), "hint"); }
     else if (cur.phase === "steps") say(fill(cur.rift.steps[cur.step].hint), "hint");
   }
   function say(t, cls) { const e = $("fsay"); e.textContent = t; e.className = cls || ""; }
@@ -139,6 +157,7 @@
     const r = cur.rift, build = cur.phase === "build", q = $("fq");
     q.className = cur.exam ? "paper" : "";
     q.innerHTML = (cur.exam ? "<small>Exam wording</small>" : "") + "<p>" + (cur.exam ? esc(r.word) : esc(r.hook).replace(/\b(\d+)\b/g, "<b>$1</b>")) + "</p>";
+    const help = cur.hints > 0 || cur.errors > 1; $("fboon").textContent = help ? "" : cur.errors ? "One slip is fine. The reward still stands." : cur.prize; $("fnote").textContent = `1 block = 1 equal share, not 1 ${thing()}`;
     $("fbuild").hidden = !build; $("fsteps").hidden = build;
     if (build) {
       const rows = $("frows"); rows.innerHTML = "";
@@ -164,14 +183,14 @@
     cur.lines.clear(); const st = cur.st.rows, rows = cur.rift.rows, L = "#fff6df", placed = Object.values(cur.st.placed);
     targets().forEach((t) => {
       if (cur.phase !== "build" && !placed.includes(t.id)) return;
-      const c = placed.includes(t.id) ? "#5ff0d8" : L;
-      if (t.id === "total") { const h = (rows.length - 1) * ROW + 1, x = t.x - 0.6; box(cur.lines, 0.08, h, 0.08, c, x, t.y, 0.5, 1); [1, -1].forEach((s) => box(cur.lines, 0.3, 0.08, 0.08, c, x - 0.14, t.y + (s * h) / 2, 0.5, 1)); }
-      if (t.id === "diff") { const w = st.a.units - st.b.units; [0.42, -0.42].forEach((y) => box(cur.lines, w - 0.1, 0.06, 0.06, c, t.x, t.y + y, 0.5, 1)); box(cur.lines, 0.06, 0.84, 0.06, c, t.x + w / 2 - 0.05, t.y, 0.5, 1); }
-      if (t.id.startsWith("row")) { const w = t.x * 2; box(cur.lines, w - 0.1, 0.07, 0.07, c, t.x, t.y - 0.28, 0.5, 1); }
+      const c = placed.includes(t.id) ? "#46e6dc" : L;
+      if (t.id === "total") { const h = (rows.length - 1) * ROW + 1, x = t.x - 0.6; box(cur.lines, 0.08, h, 0.08, c, x, t.y, 0.5, 0.95); [1, -1].forEach((s) => box(cur.lines, 0.3, 0.08, 0.08, c, x - 0.14, t.y + (s * h) / 2, 0.5, 0.95)); }
+      if (t.id === "diff") { const w = st.a.units - st.b.units; [0.42, -0.42].forEach((y) => box(cur.lines, w - 0.1, 0.06, 0.06, c, t.x, t.y + y, 0.5, 0.95)); box(cur.lines, 0.06, 0.84, 0.06, c, t.x + w / 2 - 0.05, t.y, 0.5, 0.95); }
+      if (t.id.startsWith("row")) { const w = t.x * 2; box(cur.lines, w - 0.1, 0.07, 0.07, c, t.x, t.y - 0.28, 0.5, 0.95); }
     });
   }
   const v3 = new T.Vector3();
-  function put(e, x, y) { v3.set(cur.at.x + x, cur.at.y + y, cur.at.z + 0.55).project(camera); e.hidden = false; e.style.transform = `translate(-50%,-50%) translate(${((v3.x + 1) / 2) * innerWidth}px,${((1 - v3.y) / 2) * innerHeight}px)`; }
+  function put(e, x, y) { cur.rig.localToWorld(v3.set(x, y, 0.55)).project(camera); e.hidden = false; e.style.transform = `translate(-50%,-50%) translate(${((v3.x + 1) / 2) * innerWidth}px,${((1 - v3.y) / 2) * innerHeight}px)`; }
   function update(dt) {
     if (!cur || !cur.open) return; cur.secs += dt;
     const seen = new Set(), cap = cur.rift.level === 1 && !cur.exam;
@@ -190,13 +209,13 @@
   }
   // Camera: fit the rails between the question card and the dock, whatever the screen shape.
   function view() {
-    const w = innerWidth, h = innerHeight, top = $("fq").getBoundingClientRect().bottom, bot = $("fdock").getBoundingClientRect().top, free = Math.max(120, bot - top), tan = Math.tan((camera.fov * Math.PI) / 360);
+    const w = innerWidth, h = innerHeight, top = $("fq").getBoundingClientRect().bottom, bot = $("fdock").getBoundingClientRect().top, free = Math.max(120, bot - top), tan = Math.tan((FOV * Math.PI) / 360);
     const used = Math.max(5, ...cur.rift.rows.map((r) => cur.st.rows[r.key].units + 1)), left = w < 700 ? 2.3 : 3.4, wide = used + left + 2.2, tall = cur.rift.rows.length * ROW + 0.7;
-    const d = Math.max(wide / (2 * tan * (w / h)), (tall * h) / free / (2 * tan)) + 0.6, cx = cur.at.x + (used + 2.2 - left) / 2, cy = cur.at.y + ((cur.rift.rows.length - 1) * ROW) / 2 + 0.2;
-    return { eye: v3a.set(cx, cy + 0.6, cur.at.z + d), look: v3b.set(cx, cy, cur.at.z), shift: h / 2 - (top + bot) / 2 };
+    const d = Math.max(wide / (2 * tan * (w / h)), (tall * h) / free / (2 * tan)) + 0.6, cx = (used + 2.2 - left) / 2, cy = ((cur.rift.rows.length - 1) * ROW) / 2 + 0.2;
+    return { eye: cur.rig.localToWorld(v3a.set(cx, cy + 0.6, d)), look: cur.rig.localToWorld(v3b.set(cx, cy, 0)), shift: h / 2 - (top + bot) / 2, fov: FOV, focus: d * SC, range: 1.3, dim: 0.72 };
   }
-  const v3a = new T.Vector3(), v3b = new T.Vector3(), ray = new T.Raycaster(), nd = new T.Vector2();
-  function tap(e) { if (!cur || !cur.open || cur.phase !== "build") return; nd.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2); ray.setFromCamera(nd, camera); const h = ray.intersectObjects(cur.hits)[0]; if (h) setUnits(h.object.userData.row, 1); }
+  const v3a = new T.Vector3(), v3b = new T.Vector3(), ray = new T.Raycaster(), nd = new T.Vector2(); ray.layers.enable(1);
+  function tap(x, y) { if (!cur || !cur.open || cur.phase !== "build") return; nd.set((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2); ray.setFromCamera(nd, camera); const h = ray.intersectObjects(cur.hits)[0]; if (h) setUnits(h.object.userData.row, 1); }
   function keydown(e) {
     if (!cur || !cur.open) return false;
     if (e.code === "Escape") { leave(); return true; }
@@ -204,13 +223,5 @@
     if (/^\d$/.test(e.key)) { press(e.key); return true; } if (e.key === "Backspace") { press("⌫"); return true; } if (e.key === "Enter") { press("OK"); return true; }
     return false;
   }
-  const blocksWorld = () => Object.values(cur.meshes).flatMap((m) => m.units.map((b) => b.getWorldPosition(new T.Vector3())));
-
-  // The same model, drawn flat for the Decode card.
-  function flatModel(r) {
-    const total = Math.max(...r.rows.map((x) => x.units + (x.extra ? 0.7 : 0)));
-    const on = (id) => r.knowns.find((k) => k.target === id), tk = on("total"), dk = on("diff");
-    return `<div class="flat"><div>` + r.rows.map((x) => { const rk = on("row:" + x.key); return `<div class="fl"><span>${esc(x.exam)}</span><div class="fb" style="--n:${total}">${"<i>" + r.unit + "</i>"}${("<i>" + r.unit + "</i>").repeat(x.units - 1)}${x.extra ? `<i class="x">${x.extra}</i>` : ""}${dk && x.key === "b" ? `<i class="gap" style="flex:0 0 calc(100% * ${r.rows[0].units - 1} / ${total})">${dk.value} more</i>` : ""}</div>${rk ? `<em>${rk.value}</em>` : ""}</div>`; }).join("") + `</div>${tk ? `<strong>${tk.value}</strong>` : ""}</div>`;
-  }
-  Object.assign(FW, { forge: { init, begin, open, end, update, view, tap, keydown, flatModel, blocksWorld, cur: () => cur, esc } });
+  Object.assign(FW, { forge: { init, begin, open, end, update, view, tap, keydown, cur: () => cur } });
 })(window);

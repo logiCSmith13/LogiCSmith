@@ -43,7 +43,7 @@
         nudge(st.placed[k.id] ? "moved" : "unplaced");
       }
     });
-    return { ok: problems.length === 0, problems, nudges };
+    return { ok: problems.length === 0, problems, nudges, scale: scaled ? st.rows[rows[0].key].units / rows[0].units : 1 };
   }
 
   // Split Chisel: whole → b parts, a shaded; each remaining part → d parts, c of each shaded.

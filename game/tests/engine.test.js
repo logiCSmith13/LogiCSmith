@@ -19,11 +19,15 @@ for (const v of C.VARIANTS) for (let lv = 1; lv <= 3; lv++) for (let i = 0; i < 
   assert.strictEqual(r.answer, want, "answer does not match the question asked: " + ctx);
   assert.strictEqual(r.steps[r.steps.length - 1].a, r.answer, ctx);
   assert(r.working[r.working.length - 1].endsWith("= " + r.answer), ctx);
+  // The step that asks for 1 unit is flagged, unique, and no earlier step shares its answer.
+  const ui = r.steps.findIndex((s) => s.unit); assert(ui >= 0 && r.steps.filter((s) => s.unit).length === 1 && r.steps[ui].a === r.unit, ctx);
+  r.steps.forEach((s, j) => assert(j === ui || s.a !== r.unit, "another step gives away the value of 1 unit: " + ctx));
   for (const s of r.steps) { assert(Number.isInteger(s.a) && s.a > 0 && s.hint, ctx); for (const t of s.traps) { traps++; assert(t.v !== s.a && t.msg, ctx); } }
   // Wrong pictures must be rejected, each with a matching nudge.
   const bad = canon(r); bad.rows.a.units++;
   const mis = canon(r); mis.placed.n = r.knowns[0].target === "total" ? "diff" : "total";
   const dbl = canon(r); Object.values(dbl.rows).forEach((x) => (x.units *= 2));
+  assert.strictEqual(V.validateBuilder(r, dbl).scale, 2, ctx); assert.strictEqual(V.validateBuilder(r, bad).scale, 1, ctx);
   for (const b of [bad, mis, dbl]) { const res = V.validateBuilder(r, b); assert(!res.ok && res.nudges.length === res.problems.length && res.nudges.every(Boolean), ctx); }
 }
 for (const h of P.ORDER) for (let lv = 1; lv <= 3; lv++) for (let i = 0; i < 300; i++) {

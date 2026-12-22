@@ -1,10 +1,11 @@
 # FRACTURA roadmap
 
-Each step ends with something playable. Every mechanic ships with its Decode card and its Ledger tag.
+Each step ends with something playable. Every mechanic ships with its exam-wording version and its Ledger tag.
 
 | Step | What gets built | How we know it worked |
 | --- | --- | --- |
-| Done | Comparison Coast in 3D, with four bridges and the Null Titan | The automated playthrough finishes the isle |
+| Done | Comparison models in 3D: the drowned ruins, with four gates and the Null Titan | The automated playthrough finishes it |
+| Done | First playtest fixes: block meaning, answer shown early, no Decode stop, two-half boss | Each fix has a check in the tests |
 | 1 | **Watch 3 to 5 students play.** Fix what confuses or bores them | They finish the isle unprompted and ask to go again |
 | 2 | Gap Gorge and Tidewell Harbour in 3D (more/less than, before and after) | Students pick the right tool without being told |
 | 3 | Splitshard Caverns, Echo Fields, Rewind Ruins and the Great Forge in 3D | All seven heuristics are in the 3D world |

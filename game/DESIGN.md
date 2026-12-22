@@ -1,7 +1,7 @@
 # FRACTURA — Reforge the Shattered Isles
 ### Game Design Document · v0.1 (LogiCSmith Games)
 
-> **Status:** Comparison Coast is playable in 3D (`index.html`). The other six isles are playable in 2D in the Training Grounds (`practice.html`). Next steps are in `ROADMAP.md`.
+> **Status:** The first region, the drowned ruins, is playable in 3D (`index.html`) and teaches comparison models. The other six isles are playable in 2D in the Training Grounds (`practice.html`). Next steps are in `ROADMAP.md`.
 
 > **One line:** A co-op sandbox puzzle-adventure where *building the world* **is** *drawing the bar model*.
 > The heuristics PSLE students forget become gear they equip; the formulas they can't recall become crafting recipes they discover.
@@ -25,10 +25,14 @@ So the mechanic we make fun must be the mechanic that is failing in the exam:
 | Explaining working | **Co-op Rifts** where each squadmate holds half the info | Fortnite squads · Keep Talking & Nobody Explodes |
 | Posing/recognising problem types | **Creator Mode** — students build Rifts for friends | Roblox Studio · Fortnite Creative |
 
-The transfer trick — the thing that makes grades move — is the **Decode card**: every time a player reforges something,
-the game flips the card and shows the exact PSLE word problem they just solved, next to their own model.
+The transfer trick — the thing that makes grades move — is the **Decode card** in the 2D Training Grounds: when a player reforges something,
+the card shows the exact PSLE word problem they just solved, next to their own model.
 "That bridge you just built? That was this exam question." Over time the scaffold fades (see §5) until the player is
 solving exam wording first and *choosing* to build the model because it's the fastest way through.
+
+**Changed after the first playtest:** the 3D game no longer stops for a Decode card. The player skipped it and said solving the
+model was enough. The bridge to exam wording is now gate 4, which is written as an exam question, and every boss after the first.
+Solving with no hints and at most one slip earns a choice of one power. Using help costs nothing except that choice.
 
 ---
 
@@ -54,6 +58,10 @@ Fortnite (seasons, squads, live events, cosmetic economy), Roblox (creator tools
 Islands hang in the sky broken into *units*. Bridges are missing segments. Golems hold uneven shares of crystals.
 Every broken thing is a comparison, a difference, a before-and-after.
 
+**The 3D look:** flooded gothic ruins at night, built from small voxels with realistic light. Wet flagstones mirror the
+braziers and the teal crystals in each gate. The camera is a distant, near-isometric view that trails the player. Click or tap to
+walk and strike, drag to turn, scroll or pinch to zoom. The city runs to the horizon, but only the stone courts can be walked on.
+
 The player is a **Forgeling**, apprentice to the Smiths (LogiCSmith brand tie-in), wearing the **Forge Gauntlet**:
 pull *Units* out of the world, stack them into bars, split them, compare them — and when the model holds, the world
 reforges in a burst of ember light.
@@ -65,8 +73,8 @@ reforge until the picture is true.
 
 ## 3. Core loop (moment-to-moment, ~3 minutes)
 
-1. **Explore** a low-poly voxel island in third person (Minecraft/Roblox visual register — chunky, bright, readable).
-2. **Find a Rift** — a broken thing. The scene *shows* the relationship visually
+1. **Explore** a ruined court and break three glowing crystals to light its anvil.
+2. **Open the anvil** — each gate is sealed by one question. The scene *shows* the relationship visually
    (a gold chest visibly overflowing vs. a silver one; "×3" glyph floating between them; "48" on the gate).
 3. **Forge Mode** (time slows like Fortnite build mode). Pull unit blocks, snap them into bars, attach known values to
    brackets and pieces. Gear abilities are the heuristics (see §4).
@@ -96,7 +104,10 @@ Each PSLE heuristic is a tool with a *feel*. Matching tool to Rift is the meta-s
 Design rules:
 - Gear is **earned in its isle** by the first tutorial Rift, then usable everywhere. Later isles mix Rifts so choosing gear matters.
 - Every Rift is tagged with heuristic, MOE strand, PSLE mark weight (1–5) and difficulty tier. The tag is what the Ledger reads.
-- **Bosses** (Null Titans) are 4–5-mark multi-heuristic questions. Each boss phase = one sub-step; the HP bar is the unknown.
+- **Bosses** (Null Titans) are 4–5-mark questions in two halves: draw the model, then find every number in one sitting.
+  The Titan falls only when a half is finished. Interrupting a question halfway confused the first playtester.
+- **A block is a share, not an object.** The first playtester tried to lay one block per gem. The dock now says so, the forge accepts
+  a right ratio drawn with extra blocks (9 and 3 fuse into 3 and 1), and 1 unit never shares its value with a block count.
 
 ---
 
@@ -104,7 +115,7 @@ Design rules:
 
 Scaffolding fades per heuristic, driven by mastery, never by calendar:
 
-*In the 3D isle today:* bridge 4 is always exam wording, clues drop away on the third round, and common wrong answers get a specific explanation.
+*In the 3D game today:* gate 4 is always exam wording, clues drop away on the third round, and common wrong answers get a specific explanation.
 
 | Rung | Mode | Trigger |
 | --- | --- | --- |
@@ -215,7 +226,7 @@ Procedural generation is a design pillar: numbers are never memorised, structure
 | # | Milestone | Proves |
 | --- | --- | --- |
 | M0 ✅ | 2D Training Grounds: 7 Rift types, Decode, Ledger | The maths engine works |
-| M1 ✅ | Comparison Coast in 3D: 4 bridges, the Null Titan, shards, skins, replay at higher tiers | The fantasy holds in 3D |
+| M1 ✅ | The drowned ruins in 3D: 4 gates, the Null Titan, powers, relics, cloaks, replay at higher tiers | The fantasy holds in 3D |
 | M2 | Accounts, server-validated solves, Ledger v1, weekly digest | Parents can see evidence |
 | M3 | Squads co-op Rifts, ping wheel, Daily Storm, streaks | Retention loop |
 | M4 | Paper Bridge + Homework Mode (Claude tutor) | Transfer to exam format |

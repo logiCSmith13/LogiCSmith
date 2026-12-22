@@ -39,16 +39,16 @@ Two important billing facts:
 
 ## 🎮 FRACTURA — the game
 
-`game/` holds **FRACTURA**, a 3D browser game for PSLE maths. Players collect unit blocks and lay them on rails to
-rebuild broken bridges. The rails are bar models. Open `game/index.html`, or run `npx serve .` and visit `/game/`.
+`game/` holds **FRACTURA**, a dark-fantasy 3D browser game for PSLE maths. Players explore drowned ruins and open sealed
+gates by laying unit blocks above an anvil. The rows of blocks are bar models. Open `game/index.html`, or run `npx serve .` and visit `/game/`.
 
 | File | Purpose |
 | --- | --- |
-| `game/index.html`, `game/world/` | The 3D isle: terrain, player, Forge Mode, boss, menus |
+| `game/index.html`, `game/world/` | The 3D game: voxel builder, renderer, ruins, characters, Forge Mode, boss, menus |
 | `game/practice.html` | Training Grounds: all seven heuristics in 2D, plus the parent Ledger |
 | `game/engine/` | The maths: question generators, bar-model checking, mastery. No drawing code |
 | `game/DESIGN.md`, `game/ROADMAP.md` | Game design, and what to build next |
-| `game/tests/` | `node game/tests/engine.test.js` (questions) `node game/tests/play.js` (plays the whole isle) and `node game/tests/practice.js` (2D puzzles) |
+| `game/tests/` | `node game/tests/engine.test.js` (questions) `node game/tests/play.js` (plays the whole 3D game), `node game/tests/touch.js` (phones and tablets) and `node game/tests/practice.js` (2D puzzles) |
 | `game/vendor/` | Three.js and two fonts, stored locally so no outside server is needed |
 
 ## Files

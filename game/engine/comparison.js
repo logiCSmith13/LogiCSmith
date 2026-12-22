@@ -1,4 +1,4 @@
-/* FRACTURA — Comparison Coast question families (bar models with "times as many").
+/* FRACTURA — Comparison question families (bar models with "times as many").
    Same schema as problems.js, plus:
      variant        total | part | diff | trio   (what the known value measures)
      steps[].traps  [{ v, msg }] a specific wrong answer and what it tells us
@@ -28,15 +28,17 @@
 
   function generate(variant, level, opts) {
     const lv = Math.max(1, Math.min(3, level || 1)), o = opts || {};
-    const u = lv === 1 ? rnd(3, 9) : lv === 2 ? rnd(6, 15) : rnd(11, 25);
     // k starts at 3 for "diff" so the gap is never a trivial single unit.
     const k = lv === 1 ? rnd(variant === "diff" ? 3 : 2, 4) : lv === 2 ? rnd(3, 5) : rnd(4, 6);
+    // 1 unit must never equal a block count. If "how many units?" and "what is 1 unit?" shared an
+    // answer, solving the first would give away the second.
+    let u; do { u = lv === 1 ? rnd(3, 9) : lv === 2 ? rnd(6, 15) : rnd(11, 25); } while (u >= k - 1 && u <= k + 2);
     return variant === "trio" ? trio(lv, u, Math.min(k, 4)) : pair(variant, lv, u, k, o);
   }
 
   function pair(variant, lv, u, k, o) {
     const P = PAIRS[o.pair] || pick(Object.values(PAIRS)), [A, B] = names(2), item = pick(ITEMS), T = P.thing;
-    const r = base(lv, lv === 1 ? 2 : 3, variant), fix = o.fix || "the Skybridge";
+    const r = base(lv, lv === 1 ? 2 : 3, variant);
     const all = (k + 1) * u, gap = (k - 1) * u, big = k * u;
     r.rows = [
       { key: "a", game: P.a.name, exam: A, emoji: P.a.emoji, units: k, extra: 0 },
@@ -47,7 +49,7 @@
     let known, count, ask, s1, s2;
 
     if (variant === "total") {
-      known = all; count = k + 1; ask = pick(["a", "more"]);
+      known = all; count = k + 1; ask = k > 2 ? pick(["a", "more"]) : "a";     // with k = 2, "how many more" is just 1 unit
       r.knowns = [{ id: "n", label: String(all), value: all, target: "total" }];
       r.hook = `${says} Together they hold ${all} ${T}.`;
       r.word = `${exam} They have ${all} ${item} altogether.`;
@@ -55,7 +57,7 @@
         [{ v: k, msg: `That is only {a}'s bar. ${all} covers both bars.` }]);
       s2 = [{ v: all / k, msg: `You shared ${all} among {a}'s blocks only. {b}'s block is part of ${all} too.` }];
     } else if (variant === "part") {
-      known = big; count = k; ask = pick(["all", "more"]);
+      known = big; count = k; ask = k > 2 ? pick(["all", "more"]) : "all";
       r.knowns = [{ id: "n", label: String(big), value: big, target: "row:a" }];
       r.hook = `${says} The ${P.a.name} holds ${big} ${T}.`;
       r.word = `${exam} ${A} has ${big} ${item}.`;
@@ -73,6 +75,7 @@
         { v: gap / (k + 1), msg: `You shared ${gap} among every block. ${gap} is only the gap.` }];
     }
     const s2step = step(`${unitsWord(count)} make ${known}. What is 1 unit?`, u, `Share ${known} equally: ${known} ÷ ${count}.`, s2);
+    s2step.unit = true;                                                 // this step, and only this one, reveals what a block is worth
     const F = {
       a: { a: big, game: `How many ${T} does the ${P.a.name} hold?`, exam: `How many ${item} does ${A} have?`, w: `${unitsWord(k)} = ${k} × ${u} = ${big}`,
         hint: `{a} has ${unitsWord(k)}. Each one is ${u}.`, traps: [{ v: u, msg: `That is 1 unit, which is {b}'s share. The question asks for {a}.` }, { v: all, msg: `That is both of them. The question asks for {a} only.` }] },
@@ -83,7 +86,7 @@
     }[ask];
     const last = step(F.game, F.a, F.hint, F.traps.concat({ v: u, msg: "That is just 1 unit. Read what the question asks for." }));
     last.qx = F.exam;
-    r.hook += ` ${F.game} Solve it to rebuild ${fix}.`;
+    r.hook += ` ${F.game}`;
     r.word += ` ${F.exam}`;
     // Scaffold fades with tier: tier 3 no longer asks "how many units?" for you.
     r.steps = lv >= 3 ? [s2step, last] : [s1, s2step, last];
@@ -124,7 +127,7 @@
         [{ v: total / n, msg: `You shared ${total}. The extra ${d} is not part of the equal units.` }]),
       last,
     ];
-    r.unit = u;
+    r.steps[2].unit = true; r.unit = u;
     r.answer = big;
     r.working = [`${unitsWord(n)} + ${d} = ${total}`, `${unitsWord(n)} = ${total} − ${d} = ${total - d}`, `1 unit = ${total - d} ÷ ${n} = ${u}`, `${unitsWord(k)} = ${k} × ${u} = ${big}`];
     r.legend = [["Sun core", A], ["Moon core", B], ["Star core", C], ["sparks", item]];

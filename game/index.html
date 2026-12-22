@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-  <title>FRACTURA: Comparison Coast</title>
-  <meta name="description" content="A 3D adventure where building the bridge is drawing the bar model. PSLE maths problem solving for ages 10 to 12." />
-  <link rel="preload" href="vendor/fonts/lilita-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <title>FRACTURA</title>
+  <meta name="description" content="A dark-fantasy adventure where drawing the bar model opens the gate. PSLE maths problem solving for ages 10 to 12." />
+  <link rel="preload" href="vendor/fonts/grenze-gotisch-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="world/world.css" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚒️</text></svg>" />
 </head>
@@ -13,16 +13,19 @@
   <canvas id="view" aria-label="Game world"></canvas>
   <div id="labels"></div>
 
+  <div id="aim" hidden></div>
+
   <div id="hud" hidden>
-    <div id="goal"><small id="goal-k"></small><b id="goal-t"></b></div>
-    <div id="purse"><span title="Unit blocks in your bag"><i class="ic unit"></i><b id="h-bag">0</b></span><span title="Forge Coins"><i class="ic coin"></i><b id="h-coin">0</b></span><span title="Hidden shards"><i class="ic shard"></i><b id="h-shard">0/4</b></span></div>
+    <div id="goal"><b id="goal-k"></b><span id="goal-t"></span></div>
+    <div id="purse"><span title="Forge Coins"><i class="ic coin"></i><b id="h-coin">0</b></span><span title="Lost relics"><i class="ic shard"></i><b id="h-shard">0/4</b></span></div>
     <button type="button" id="b-menu" aria-label="Menu">☰</button>
     <div id="bosshp" hidden></div>
-    <button type="button" id="act" hidden></button>
-    <div id="keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span><span><kbd>Space</kbd> jump</span><span><kbd>F</kbd> hammer</span><span><kbd>E</kbd> use</span><span>drag to look</span></div>
-    <div id="touch"><div id="stick"><i></i></div><button type="button" id="t-hit" aria-label="Hammer">🔨</button><button type="button" id="t-jump" aria-label="Jump">⤒</button></div>
+    <div id="power"><div id="h-boons"></div><small id="h-streak"></small></div>
+    <button type="button" id="b-roll" aria-label="Roll"><b>Roll</b><small>Space</small></button>
+    <div id="keys"><span><b>Click</b> walk, strike, use</span><span><b>Drag</b> turn</span><span><b>Scroll</b> zoom</span></div>
   </div>
-  <div id="cinder" role="status" aria-live="polite" hidden><i></i><p></p></div>
+  <div id="tip" role="status" aria-live="polite" hidden></div>
+  <div id="banner" hidden></div>
 
   <section id="forge" hidden aria-label="Forge">
     <div id="fq"></div>
@@ -31,49 +34,48 @@
       <div id="fbuild">
         <div id="frows"></div>
         <div id="fside"><div id="ftags"></div><small id="ftagnote"></small></div>
-        <button type="button" id="f-reforge" class="big">Reforge</button>
+        <button type="button" id="f-reforge" class="big">Forge it</button>
+        <small id="fnote"></small>
       </div>
       <div id="fsteps" hidden>
         <div id="fqn"><div id="fdots"></div><p id="fask"></p><output id="fval" class="empty">?</output></div>
         <div id="fpad"></div>
       </div>
-      <div id="fmore"><button type="button" id="f-hint">Hint</button><button type="button" id="f-leave">Step away</button></div>
+      <div id="fmore"><button type="button" id="f-hint">Hint</button><small id="fboon"></small><button type="button" id="f-leave">Step away</button></div>
     </div>
   </section>
 
   <section id="title" class="over">
-    <div class="brand"><h1>FRACTURA</h1><p>The Skybridges are broken. Build the picture, find the number, cross the sky.</p>
-      <button type="button" class="big" id="go">Play</button>
+    <div class="brand"><h1>Fractura</h1><p>A drowned kingdom, sealed by broken questions. Draw the model, find the number, open the gate.</p>
+      <button type="button" class="big" id="go">Enter</button>
       <nav><a href="practice.html">Training Grounds</a><a href="practice.html#ledger">Parents: see progress</a></nav>
     </div>
   </section>
 
-  <section id="decode" class="over dim" hidden>
-    <div class="sheet"><h2>Decoded</h2><p class="lead" id="d-lead"></p>
-      <div class="two"><div class="mine"><h3>What you built</h3><div id="d-model"></div><p id="d-legend"></p></div><div class="paper"><h3>The same thing in an exam</h3><p id="d-word"></p><ol id="d-work"></ol><p id="d-ans"></p></div></div>
-      <div class="foot"><p id="d-gain"></p><button type="button" class="big" id="d-go">Cross the bridge</button></div></div>
-  </section>
+  <section id="boons" class="over dim" hidden><div class="sheet"><h2>Solved without help</h2><p class="lead">Choose one power. It lasts until this tide ends.</p><div id="b-list"></div></div></section>
 
   <section id="menu" class="over dim" hidden>
     <div class="sheet small"><h2>Camp</h2>
-      <h3>Gauntlet</h3><div id="skins"></div><p class="lead" id="skin-note">Coins only come from playing. Looks never change the maths.</p>
-      <div class="row"><button type="button" id="m-sound">Sound: on</button><a href="practice.html">Training Grounds</a><a href="practice.html#ledger">Progress</a></div>
-      <div class="foot"><button type="button" class="big" id="m-close">Back to the isle</button></div></div>
+      <h3>Cloak</h3><div id="skins"></div><p class="lead" id="skin-note">Coins only come from playing. Looks never change the maths.</p>
+      <div class="row"><button type="button" id="m-sound">Sound: on</button><a href="practice.html#codex">How bar models work</a><a href="practice.html#ledger">Progress</a><small id="m-fps"></small></div>
+      <div class="foot"><button type="button" class="big" id="m-close">Back to the ruins</button></div></div>
   </section>
 
   <section id="ending" class="over dim" hidden>
-    <div class="sheet small"><h2>Comparison Coast is whole again</h2><p class="lead" id="e-text"></p><div id="e-stats"></div>
+    <div class="sheet small"><h2>The Titan is broken</h2><p class="lead" id="e-text"></p><div id="e-stats"></div>
       <div class="foot"><button type="button" class="big" id="e-go">Next tide</button><a href="practice.html">Try the other isles</a></div></div>
   </section>
-  <section id="nogl" class="over dim" hidden><div class="sheet small"><h2>This device can't show the 3D isle</h2><p class="lead">The Training Grounds have the same puzzles in 2D.</p><div class="foot"><a class="big" href="practice.html">Open Training Grounds</a></div></div></section>
+  <section id="nogl" class="over dim" hidden><div class="sheet small"><h2>This device can't show the 3D world</h2><p class="lead">The Training Grounds have the same puzzles in 2D.</p><div class="foot"><a class="big" href="practice.html">Open Training Grounds</a></div></div></section>
 
   <script src="vendor/three.global.min.js"></script>
   <script src="engine/problems.js"></script>
   <script src="engine/comparison.js"></script>
   <script src="engine/model.js"></script>
   <script src="engine/mastery.js"></script>
-  <script src="world/terrain.js"></script>
-  <script src="world/models.js"></script>
+  <script src="world/vox.js"></script>
+  <script src="world/gfx.js"></script>
+  <script src="world/realm.js"></script>
+  <script src="world/actors.js"></script>
   <script src="world/audio.js"></script>
   <script src="world/player.js"></script>
   <script src="world/forge.js"></script>
