@@ -306,7 +306,7 @@
     const total = s.history.length, clean = s.history.filter((e) => e.q === 1).length;
     const act = M.activity(14), max = Math.max(1, ...act.map((a) => a.n));
     const pts = act.map((a, i) => `${(i / 13) * 100},${60 - (a.n / max) * 55}`).join(" ");
-    const rows = P.ORDER.map((h) => {
+    const rows = P.LEDGER.map((h) => {
       const H = P.HEURISTICS[h], x = s.h[h] || { p: 0, attempts: 0, clean: 0, last: 0 };
       const exam = s.history.filter((e) => e.h === h && e.exam), examClean = exam.filter((e) => e.q === 1).length;
       return `<tr><td>${H.emoji} <b>${esc(H.name)}</b><br><span class="muted small">${esc(H.strand)}</span></td><td><div class="bar"><div style="width:${Math.round(x.p * 100)}%"></div></div>${Math.round(x.p * 100)}%</td><td>${x.attempts}</td><td>${x.attempts ? Math.round((x.clean / x.attempts) * 100) + "%" : "—"}</td><td>${exam.length ? `${examClean}/${exam.length}` : "—"}</td><td>${x.last ? new Date(x.last).toLocaleDateString() : "—"}${M.isDue(h) ? " 🔁" : ""}</td></tr>`;

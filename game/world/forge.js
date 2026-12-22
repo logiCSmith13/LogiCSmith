@@ -13,7 +13,7 @@
   function box(p, w, h, d, hex, x, y, z, k) { const m = new T.Mesh(cube(hex, k || 0.6), flat); m.scale.set(w, h, d); m.position.set(x, y, z); m.layers.set(1); p.add(m); return m; }
   function group(p, x, y, z) { const o = new T.Group(); o.position.set(x || 0, y || 0, z || 0); p.add(o); return o; }
   let cur = null, scene, api, typed = "", camera;
-  const slotEls = {}, nameEls = {};
+  const slotEls = {}, nameEls = {}, kitEls = {}; const TR = g.FracturaTrials;
 
   function init(sc, cm, a) {
     scene = sc; camera = cm; api = a;
@@ -40,6 +40,13 @@
     end();
     cur = Object.assign({ st: { rows: {}, placed: {} }, sel: null, meshes: {}, phase: "build", step: 0, hints: 0, errors: 0, fails: 0, secs: 0, tex: {}, breaks: [], paid: new Set() }, o);
     cur.rig = group(scene, o.at.x, o.at.y, o.at.z); cur.rig.scale.setScalar(SC); cur.rig.rotation.y = Math.atan2(-o.dir[0], -o.dir[1]); cur.rig.updateMatrixWorld(true); cur.lines = group(cur.rig);
+    typed = "";
+    if (o.rift.kind) {                                               // not a bar model: hand the anvil to its kit
+      const c = cur; c.hits = []; const hitGeo = new T.BoxGeometry(1, 1, 1), hitMat = new T.MeshBasicMaterial({ visible: false });
+      c.kit = FW.kits[o.rift.kind](c, { box, group, cube, flat, say, tween: api.tween, after: (t, f) => api.after(t, () => cur === c && f()), paint: () => cur === c && paint(), pop: (m) => api.tween(0.3, (t) => m.scale.setScalar(1 + Math.sin(t * Math.PI) * 0.3)),
+        hit: (p, w, h, data) => { const m = new T.Mesh(hitGeo, hitMat); m.scale.set(w, h, 1); m.position.y = 0.25; m.userData = data; m.layers.set(1); p.add(m); } });
+      return open();
+    }
     o.rift.rows.forEach((row, i) => {
       cur.st.rows[row.key] = { units: 0, extra: false }; cur.meshes[row.key] = { units: [], extra: null };
       box(cur.rig, MAX + 0.6, 0.12, 1.1, "#5b6673", MAX / 2, rowY(i) - 0.6, 0, 0.5);
@@ -50,12 +57,12 @@
     open();
   }
   const rowY = (i) => (cur.rift.rows.length - 1 - i) * ROW;
-  function open() { cur.open = true; cur.rig.visible = true; if (!cur.miss) say(cur.phase === "build" ? opener() : "Your model is still here. Now the numbers."); $("forge").hidden = false; paint(); }
+  function open() { cur.open = true; cur.rig.visible = true; if (!cur.miss) say(cur.phase === "build" ? (cur.kit ? cur.kit.intro : opener()) : "Your model is still here. Now the numbers."); $("forge").hidden = false; paint(); }
   const thing = () => { const l = cur.rift.legend[cur.rift.legend.length - 1]; return l[cur.exam ? 1 : 0].replace(/s$/, ""); };
   function opener() { const r = cur.rift, one = r.rows.find((x) => x.units === 1); return r.rows.some((x) => cur.st.rows[x.key].units) ? "" : cur.coach ? fill(`Give {${one.key}} 1 block first. Then ask: how many times as many does {a} have?`) : ""; }
   function close() { cur.open = false; cur.rig.visible = false; $("forge").hidden = true; hideLabels(); }
   function leave() { close(); api.left(); }
-  function hideLabels() { [slotEls, nameEls].forEach((m) => Object.values(m).forEach((e) => (e.hidden = true))); }
+  function hideLabels() { [slotEls, nameEls, kitEls].forEach((m) => Object.values(m).forEach((e) => (e.hidden = true))); }
   function end() { if (!cur) return; scene.remove(cur.rig); hideLabels(); $("forge").hidden = true; cur = null; }
 
   // ---- building ----
@@ -102,6 +109,10 @@
   }
   function check() {
     if (cur.phase !== "build") return;
+    if (cur.kit) {
+      const res = TR.CHECK[cur.rift.kind](cur.rift, cur.kit.state); if (!res.ok) { FW.audio.soft(); if (!res.free) { cur.errors++; cur.fails++; } say(cur.fails > 1 || !res.nudge ? res.msg : res.nudge, "soft"); paint(); return; }
+      cur.phase = "steps"; FW.audio.right(); say("That is the picture! Now find the numbers.", "good"); cur.kit.begin(); paint(); return;
+    }
     const res = V.validateBuilder(cur.rift, cur.st), rows = cur.rift.rows, st = cur.st.rows;
     // Right ratio in small blocks, like 9 and 3 for 3 times as many: correct thinking, so fuse them and carry on.
     if (res.scale > 1) return fuse(res.scale);
@@ -130,16 +141,16 @@
     if (!typed) return;
     const st = cur.rift.steps[cur.step], v = +typed; typed = "";
     if (v !== st.a) {
-      cur.errors++; cur.miss = (cur.miss || 0) + 1; FW.audio.soft(); paint();
+      cur.errors++; cur.miss = (cur.miss || 0) + 1; FW.audio.soft(); if (cur.kit && cur.kit.wrong) cur.kit.wrong(cur.step, v); paint();
       const trap = (st.traps || []).find((t) => t.v === v);
-      say(fill(trap ? trap.msg : cur.miss > 1 ? st.hint : "Not yet. Look at your model again."), "soft"); return;
+      say(fill(trap ? trap.msg : cur.miss > 1 ? st.hint : cur.kit ? "Not yet. Look at the picture again." : "Not yet. Look at your model again."), "soft"); return;
     }
-    cur.miss = 0; cur.step++;
+    cur.miss = 0; if (cur.kit) cur.kit.step(cur.step, v); cur.step++; let wait = 0.9;
     if (st.unit) { cur.unitShown = true; Object.values(cur.meshes).forEach((m) => m.units.forEach((b) => { b.userData.face.material = label(String(v)); api.tween(0.3, (t) => b.scale.setScalar(1 + Math.sin(t * Math.PI) * 0.18)); })); }
     if (cur.step >= cur.rift.steps.length) {
-      cur.phase = "done"; FW.audio.forge(); say("Reforged!", "good"); paint();
+      cur.phase = "done"; FW.audio.forge(); if (cur.kit) wait = cur.kit.finish(); say("Reforged!", "good"); paint();
       const res = { rift: cur.rift, exam: cur.exam, due: cur.due, hints: cur.hints, errors: cur.errors, seconds: Math.round(cur.secs) }, c = cur;
-      api.after(0.9, () => { close(); c.onDone(res); }); return;
+      api.after(wait, () => { if (cur !== c) return; close(); c.onDone(res); }); return;
     }
     FW.audio.right(); say(st.unit ? `Every block is worth ${v}.` : "Yes. Next.", "good"); paint();
     if (cur.breaks.includes(cur.step)) { cur.phase = "wait"; api.after(0.8, () => { cur.phase = "steps"; pause(cur.step); }); }
@@ -147,7 +158,8 @@
   function hint() {
     const id = cur.phase === "build" ? "b" + cur.fails : "s" + cur.step;
     if (!cur.paid.has(id)) { cur.paid.add(id); cur.hints++; paint(); }
-    if (cur.phase === "build") { const res = V.validateBuilder(cur.rift, cur.st); say(fill(res.ok ? "That looks right to me. Press Forge it!" : res.problems[0]), "hint"); }
+    if (cur.phase === "build" && cur.kit) { const res = TR.CHECK[cur.rift.kind](cur.rift, cur.kit.state); say(res.ok ? `That looks right. Press ${cur.kit.go || "Forge it"}.` : res.msg, "hint"); }
+    else if (cur.phase === "build") { const res = V.validateBuilder(cur.rift, cur.st); say(fill(res.ok ? "That looks right to me. Press Forge it!" : res.problems[0]), "hint"); }
     else if (cur.phase === "steps") say(fill(cur.rift.steps[cur.step].hint), "hint");
   }
   function say(t, cls) { const e = $("fsay"); e.textContent = t; e.className = cls || ""; }
@@ -156,9 +168,11 @@
   function paint() {
     const r = cur.rift, build = cur.phase === "build", q = $("fq");
     q.className = cur.exam ? "paper" : "";
-    q.innerHTML = (cur.exam ? "<small>Exam wording</small>" : "") + "<p>" + (cur.exam ? esc(r.word) : esc(r.hook).replace(/\b(\d+)\b/g, "<b>$1</b>")) + "</p>";
-    const help = cur.hints > 0 || cur.errors > 1; $("fboon").textContent = help ? "" : cur.errors ? "One slip is fine. The reward still stands." : cur.prize; $("fnote").textContent = `1 block = 1 equal share, not 1 ${thing()}`;
+    q.innerHTML = (cur.exam ? "<small>Exam wording</small>" : "") + "<p>" + (cur.exam ? esc(r.word) : esc(r.hook).replace(/\b(\d+(?:\/\d+)?)\b(?! m cubes)/g, "<b>$1</b>")) + "</p>";
+    const help = cur.hints > 0 || cur.errors > 1; $("fboon").textContent = help ? "" : cur.errors ? "One slip is fine. The reward still stands." : cur.prize; $("fnote").textContent = cur.kit ? cur.kit.note : `1 block = 1 equal share, not 1 ${thing()}`; $("f-reforge").textContent = (cur.kit && cur.kit.go) || "Forge it"; $("fside").hidden = !!cur.kit;
     $("fbuild").hidden = !build; $("fsteps").hidden = build;
+    if (build && cur.kit) { $("frows").innerHTML = ""; cur.kit.controls($("frows")); $("f-reforge").classList.toggle("wait", !cur.kit.ready()); return; }
+    $("f-reforge").classList.remove("wait");
     if (build) {
       const rows = $("frows"); rows.innerHTML = "";
       r.rows.forEach((row) => {
@@ -177,7 +191,7 @@
       $("fask").textContent = cur.phase === "done" ? "Done!" : fill(cur.exam && st.qx ? st.qx : st.q); $("fval").textContent = typed || "?"; $("fval").classList.toggle("empty", !typed);
       $("fdots").innerHTML = r.steps.map((_, i) => `<i class="${i < cur.step ? "on" : ""}"></i>`).join("");
     }
-    drawLines();
+    if (!cur.kit) drawLines();
   }
   function drawLines() {                                             // brackets, drawn as thin boxes
     cur.lines.clear(); const st = cur.st.rows, rows = cur.rift.rows, L = "#fff6df", placed = Object.values(cur.st.placed);
@@ -190,9 +204,13 @@
     });
   }
   const v3 = new T.Vector3();
-  function put(e, x, y) { cur.rig.localToWorld(v3.set(x, y, 0.55)).project(camera); e.hidden = false; e.style.transform = `translate(-50%,-50%) translate(${((v3.x + 1) / 2) * innerWidth}px,${((1 - v3.y) / 2) * innerHeight}px)`; }
+  function put(e, x, y, z) { cur.rig.localToWorld(v3.set(x, y, z === undefined ? 0.55 : z)).project(camera); e.hidden = false; e.style.transform = `translate(-50%,-50%) translate(${((v3.x + 1) / 2) * innerWidth}px,${((1 - v3.y) / 2) * innerHeight}px)`; }
   function update(dt) {
     if (!cur || !cur.open) return; cur.secs += dt;
+    if (cur.kit) {
+      const seen = new Set(); cur.kit.labels().forEach((t) => { const e = kitEls[t.id] || (kitEls[t.id] = document.createElement("div")); if (!e.isConnected) $("labels").appendChild(e); const cls = "klabel " + (t.cls || ""); if (e._h !== t.html) { e.innerHTML = t.html; e._h = t.html; } if (e.className !== cls) e.className = cls; put(e, t.x, t.y, t.z); seen.add(t.id); });
+      Object.keys(kitEls).forEach((k) => { if (!seen.has(k)) kitEls[k].hidden = true; }); return;
+    }
     const seen = new Set(), cap = cur.rift.level === 1 && !cur.exam;
     targets().forEach((t) => {
       const id = Object.keys(cur.st.placed).find((k) => cur.st.placed[k] === t.id); if (cur.phase !== "build" && !id) return;
@@ -210,12 +228,13 @@
   // Camera: fit the rails between the question card and the dock, whatever the screen shape.
   function view() {
     const w = innerWidth, h = innerHeight, top = $("fq").getBoundingClientRect().bottom, bot = $("fdock").getBoundingClientRect().top, free = Math.max(120, bot - top), tan = Math.tan((FOV * Math.PI) / 360);
+    if (cur.kit) { const b = cur.kit.bounds(), bw = Math.max(5, b.x1 - b.x0) + 1, bh = b.y1 - b.y0 + 0.5, d = Math.max(bw / (2 * tan * (w / h)), (bh * h) / free / (2 * tan)) + 1, cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2; return { eye: cur.rig.localToWorld(v3a.set(cx, cy + 0.5, d)), look: cur.rig.localToWorld(v3b.set(cx, cy, 0)), shift: h / 2 - (top + bot) / 2, fov: FOV, focus: d * SC, range: 1.8, dim: 0.72 }; }
     const used = Math.max(5, ...cur.rift.rows.map((r) => cur.st.rows[r.key].units + 1)), left = w < 700 ? 2.3 : 3.4, wide = used + left + 2.2, tall = cur.rift.rows.length * ROW + 0.7;
     const d = Math.max(wide / (2 * tan * (w / h)), (tall * h) / free / (2 * tan)) + 0.6, cx = (used + 2.2 - left) / 2, cy = ((cur.rift.rows.length - 1) * ROW) / 2 + 0.2;
     return { eye: cur.rig.localToWorld(v3a.set(cx, cy + 0.6, d)), look: cur.rig.localToWorld(v3b.set(cx, cy, 0)), shift: h / 2 - (top + bot) / 2, fov: FOV, focus: d * SC, range: 1.3, dim: 0.72 };
   }
   const v3a = new T.Vector3(), v3b = new T.Vector3(), ray = new T.Raycaster(), nd = new T.Vector2(); ray.layers.enable(1);
-  function tap(x, y) { if (!cur || !cur.open || cur.phase !== "build") return; nd.set((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2); ray.setFromCamera(nd, camera); const h = ray.intersectObjects(cur.hits)[0]; if (h) setUnits(h.object.userData.row, 1); }
+  function tap(x, y) { if (!cur || !cur.open || cur.phase !== "build") return; nd.set((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2); ray.setFromCamera(nd, camera); const h = ray.intersectObjects(cur.hits)[0]; if (h && cur.kit) { if (cur.kit.tap) cur.kit.tap(h.object.userData); } else if (h) setUnits(h.object.userData.row, 1); }
   function keydown(e) {
     if (!cur || !cur.open) return false;
     if (e.code === "Escape") { leave(); return true; }

@@ -13,24 +13,32 @@
   const ck = (i, j) => (i + 2048) * 4096 + (j + 2048), ci = (v) => Math.floor(v / S);
   const block = (x, z, r) => { for (let i = ci(x - r); i <= ci(x + r); i++) for (let j = ci(z - r); j <= ci(z + r); j++) if (Math.hypot((i + 0.5) * S - x, (j + 0.5) * S - z) <= r + 0.1) blocked.add(ck(i, j)); };
   const unblock = (x, z, r) => { for (let i = ci(x - r); i <= ci(x + r); i++) for (let j = ci(z - r); j <= ci(z + r); j++) blocked.delete(ck(i, j)); };
-  function settle() { walk = new Set(); floor.forEach((k) => { const i = Math.floor(k / 4096) - 2048, j = (k % 4096) - 2048; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (!floor.has(ck(i + a, j + b))) return; if (!blocked.has(k)) walk.add(k); }); }
+  const open1 = (i, j) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (!floor.has(ck(i + a, j + b))) return false; return !blocked.has(ck(i, j)); };
+  // Rebuild the walk grid. Pockets sealed off by scenery are dropped, so nothing can spawn or be placed where nobody can go.
+  function settle() {
+    walk = new Set(); floor.forEach((k) => { if (open1(Math.floor(k / 4096) - 2048, (k % 4096) - 2048)) walk.add(k); });
+    const seen = new Set(); walk.forEach((k0) => { if (seen.has(k0)) return; const part = [k0]; seen.add(k0); for (let q = 0; q < part.length; q++) for (const d of [4096, -4096, 1, -1]) { const n = part[q] + d; if (walk.has(n) && !seen.has(n)) { seen.add(n); part.push(n); } } if (part.length < 90) part.forEach((k) => walk.delete(k)); });
+  }
   const canWalk = (x, z) => walk.has(ck(ci(x), ci(z)));
   const clear = (x0, z0, x1, z1) => { const d = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(d / 0.2); for (let i = 0; i <= n; i++) if (!canWalk(x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n)) return false; return true; };
   function nearest(x, z, max) { if (canWalk(x, z)) return [x, z]; let best = null, bd = 1e9; const R = Math.ceil((max || 6) / S), ix = ci(x), iz = ci(z); for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) { if (!walk.has(ck(ix + a, iz + b))) continue; const px = (ix + a + 0.5) * S, pz = (iz + b + 0.5) * S, d = (px - x) ** 2 + (pz - z) ** 2; if (d < bd) { bd = d; best = [px, pz]; } } return best; }
+  const push = (h, v) => { let i = h.push(v) - 1; while (i) { const p = (i - 1) >> 1; if (h[p][2] <= v[2]) break; h[i] = h[p]; i = p; } h[i] = v; };
+  const pop = (h) => { const top = h[0], v = h.pop(); if (h.length) { let i = 0; for (;;) { let c = i * 2 + 1; if (c >= h.length) break; if (c + 1 < h.length && h[c + 1][2] < h[c][2]) c++; if (h[c][2] >= v[2]) break; h[i] = h[c]; i = c; } h[i] = v; } return top; };
   function path(x0, z0, x1, z1) {                                       // A*, then straighten the corners
     const s = nearest(x0, z0, 3), e = nearest(x1, z1, 40); if (!s || !e) return []; if (clear(s[0], s[1], e[0], e[1])) return [e];
     const ex = ci(e[0]), ez = ci(e[1]), open = [[ci(s[0]), ci(s[1]), 0]], from = new Map(), cost = new Map([[ck(ci(s[0]), ci(s[1])), 0]]); let near = null, nd = 1e9, found = null, guard = 0;
     while (open.length && guard++ < 9000) {
-      let bi = 0; for (let i = 1; i < open.length; i++) if (open[i][2] < open[bi][2]) bi = i; const [i, j] = open.splice(bi, 1)[0], k = ck(i, j), h = Math.hypot(ex - i, ez - j); if (h < nd) { nd = h; near = k; } if (i === ex && j === ez) { found = k; break; }
-      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { if (!a && !b) continue; const n = ck(i + a, j + b); if (!walk.has(n) || (a && b && (!walk.has(ck(i + a, j)) || !walk.has(ck(i, j + b))))) continue; const c = cost.get(k) + (a && b ? 1.414 : 1); if (c < (cost.has(n) ? cost.get(n) : 1e9)) { cost.set(n, c); from.set(n, k); open.push([i + a, j + b, c + Math.hypot(ex - i - a, ez - j - b)]); } }
+      const [i, j] = pop(open), k = ck(i, j), h = Math.hypot(ex - i, ez - j); if (h < nd) { nd = h; near = k; } if (i === ex && j === ez) { found = k; break; }
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { if (!a && !b) continue; const n = ck(i + a, j + b); if (!walk.has(n) || (a && b && (!walk.has(ck(i + a, j)) || !walk.has(ck(i, j + b))))) continue; const c = cost.get(k) + (a && b ? 1.414 : 1); if (c < (cost.has(n) ? cost.get(n) : 1e9)) { cost.set(n, c); from.set(n, k); push(open, [i + a, j + b, c + Math.hypot(ex - i - a, ez - j - b)]); } }
     }
     const pts = []; for (let k = found || near; k !== undefined; k = from.get(k)) pts.unshift([(Math.floor(k / 4096) - 2048 + 0.5) * S, ((k % 4096) - 2048 + 0.5) * S]); if (found) pts[pts.length - 1] = e;
-    const out = []; let a = 0; while (a < pts.length - 1) { let b = pts.length - 1; while (b > a + 1 && !clear(pts[a][0], pts[a][1], pts[b][0], pts[b][1])) b--; out.push(pts[b]); a = b; } return out;
+    const out = []; let a = 0; while (a < pts.length - 1) { let b = pts.length - 1; while (b > a + 1 && !clear(pts[a][0], pts[a][1], pts[b][0], pts[b][1])) b--; out.push(pts[b]); a = b; }
+    if (out.length && pts.length && !clear(x0, z0, out[0][0], out[0][1])) out.unshift(pts[0]); return out;      // off-centre start: step to the middle of the square first
   }
   const isleAt = (x, z) => ISLES.findIndex((I) => Math.hypot(x - I.x, z - I.z) < I.r + 1);
 
   // ---- voxel props. V.* use half-metre blocks; small props use their own finer grid ----
-  const torches = [], perches = []; let teal, tealK = 0;
+  const torches = [], perches = []; let lightT = 0, near = []; const Ug = FW.gfx.U;
   function column(v, x, z, h, broken) {
     v.box(x - 1, 0, z - 1, x + 1, 0, z + 1, C.dark); v.box(x - 1, 1, z - 1, x + 1, h, z + 1, C.pale, { skip: (a, y, b) => (Math.abs(a - x) === 1 && Math.abs(b - z) === 1) || (broken && y > h - 3 && hash(a, y, b) > 0.5) });
     if (!broken) v.box(x - 1, h + 1, z - 1, x + 1, h + 1, z + 1, C.dark); else for (let i = 0; i < 4; i++) v.set(x + Math.round((hash(x, i, z) - 0.5) * 7), 0, z + Math.round((hash(z, i, x) - 0.5) * 7), C.pale);
@@ -56,10 +64,10 @@
   function tufts(v, isle, n, seed) { const k = 1 / v.s; for (let i = 0; i < n; i++) { const a = hash(i, seed, 1) * 6.28, r = isle.r * (0.72 + hash(i, seed, 2) * 0.25), x = Math.round((isle.x + Math.cos(a) * r) * k), z = Math.round((isle.z + Math.sin(a) * r) * k); if (!floor.has(ck(ci(x * v.s), ci(z * v.s)))) continue; for (let j = 0; j < 5; j++) { const h = 1 + Math.floor(hash(i, j, seed) * 4), px = x + Math.round((hash(j, i, 3) - 0.5) * 4), pz = z + Math.round((hash(j, i, 4) - 0.5) * 4); for (let y = 0; y < h; y++) v.set(px, y, pz, C.moss, { sway: y / 6 }); } } }
 
   function court(I, n, scene) {
-    const v = new Vox(S), f = new Vox(0.2), cx = I.x / S, cz = I.z / S, R = I.r / S, arena = n === 4, [dx, dz] = I.dir, prev = n ? ISLES[n - 1].dir : [0, 0], k = S / 0.2;
+    const v = new Vox(S), ground = new Vox(S), f = new Vox(0.2), cx = I.x / S, cz = I.z / S, R = I.r / S, arena = n === 4, [dx, dz] = I.dir, prev = n ? ISLES[n - 1].dir : [0, 0], k = S / 0.2;
     for (let a = -R - 1; a <= R + 1; a++) for (let b = -R - 1; b <= R + 1; b++) {
       const d = Math.hypot(a, b), an = Math.atan2(b, a), lane = (Math.abs(a * dz + b * dx) <= 4 && a * dx + b * dz >= 0 && !arena) || (n && Math.abs(a * prev[1] + b * prev[0]) <= 4 && -(a * prev[0] + b * prev[1]) >= 0); const rim = R * (0.95 + 0.05 * Math.sin(an * 5 + n * 2)) - (hash(Math.round(an * 9), n, 3) > 0.7 ? 1.5 : 0);
-      if (d > (lane ? R + 1.5 : rim)) continue; const x = cx + a, z = cz + b, deep = d > rim - 3 || lane && d > R - 2; for (let y = -1; y >= (deep ? -5 : -1); y--) v.set(x, y, z, y === -1 ? (hash(x, 1, z) > 0.975 ? C.moss : C.flag) : C.dark); floor.add(ck(x, z));
+      if (d > (lane ? R + 1.5 : rim)) continue; const x = cx + a, z = cz + b, deep = d > rim - 3 || lane && d > R - 2; for (let y = -1; y >= (deep ? -5 : -1); y--) ground.set(x, y, z, y === -1 ? (hash(x, 1, z) > 0.975 ? C.moss : C.flag) : C.dark); floor.add(ck(x, z));
     }
     // Everything on the rim stays clear of the two gateways.
     const free = (an, m) => { const x = Math.cos(an), z = Math.sin(an); return (arena ? z > -0.45 : x * dx + z * dz < (m || 0.62)) && (!n || -(x * prev[0] + z * prev[1]) < (m || 0.8)); };
@@ -73,7 +81,7 @@
     if (n === 4) [[-7, 3], [7, 3], [-8, -4], [8, -4]].forEach(([a, b], i) => brazier(scene, I.x + a, I.z + b, true, i));
     tufts(f, I, arena ? 50 : 30, n + 40);
     if (!arena) portal(I, n, scene);
-    scene.add(v.mesh(), f.mesh(), h4.mesh());
+    const fm = f.mesh(); fm.userData.dull = true; scene.add(ground.mesh(0, 0, 0, FW.gfx.floor), v.mesh(), fm, h4.mesh());
     // Walls and arches out in the water frame the court without blocking it.
     const w = new Vox(S), q = new Vox(0.25), o = R + 6; (arena ? [[1, 0], [-1, 0]] : [[-dx || dz, -dz || dx], [dz, dx], [-dz, -dx]]).forEach(([a, b], i) => { if ((n && a === -prev[0] && b === -prev[1]) || (a === dx && b === dz)) return; const x = Math.round(cx + a * o), z = Math.round(cz + b * o); if (Math.hypot(x * S - 13.5, z * S + 13.5) < 9) return; if (i % 2 === 0) { wall(w, x - (b ? 15 : 0), z - (b ? 0 : 15), b ? 1 : 0, b ? 0 : 1, 30, 20, n + 2); for (let k2 = 0; k2 < 150; k2++) { const t = Math.floor(hash(k2, n, 1) * 58) - 28, y0 = 8 + Math.floor(hash(k2, n, 2) * 24), ix = x * 2 + (b ? t : a > 0 ? -1 : 4), iz = z * 2 + (b ? (b > 0 ? -1 : 4) : t); if (smooth(t + n * 50, 3, 9) < 0.45 || !w.has(Math.floor((ix + (b ? 0 : a)) / 2), Math.floor(y0 / 2), Math.floor((iz + (b ? b : 0)) / 2))) continue; for (let y = 0; y < 5; y++) q.set(ix + (b ? y % 2 : 0), y0 - y, iz + (b ? 0 : y % 2), C.ivy, { sway: 0.15 + y / 9 }); } } else { arch(w, x, z, 6, 15, !!b, C.pale); arch(w, x + (b ? 16 : 0), z + (b ? 0 : 16), 6, 15, !!b, C.pale); } });
     if (n === 0) { deadTree(q, q4(I.x - 5.4), q4(I.z - 5), 3); block(I.x - 5.2, I.z - 4.8, 0.8); } if (n === 3) { deadTree(q, q4(I.x + 5.4), q4(I.z + 4.6), 8); block(I.x + 5.6, I.z + 4.8, 0.8); }
@@ -115,7 +123,7 @@
     for (let i = 0; i < 10; i++) { const a = (i / 10) * 6.283, h = i % 2 ? 4 : 7; for (let y = 0; y < h; y++) v.set(Math.round(Math.cos(a) * (4.6 + y * 0.1)), 15 + y, Math.round(Math.sin(a) * (4.6 + y * 0.1)), C.gold); }
     for (let i = 0; i < 90; i++) { const x = Math.round((hash(i, 1, 1) - 0.5) * 24), z = Math.round((hash(i, 2, 1) - 0.5) * 10); for (let y = 14; y > 0; y--) if (v.has(x, y, z)) { if (!v.has(x, y + 1, z)) { v.set(x, y, z, C.moss); for (let j = 1; j < 5; j++) if (!v.has(x, y - j, z + 1) && hash(i, j, 9) > 0.3) v.set(x, y - j, z + 1, C.moss, { sway: j / 6 }); } break; } }
     const m = v.mesh(-0.5, 0, -0.5); o.add(m); const sw = new Vox(0.5); sw.box(-1, -12, 0, 1, 16, 0, [0x6d747d, 0x767d86]).box(0, -12, 0, 0, 14, 0, C.rune, { glow: 0.16 }).box(-5, 17, -1, 5, 18, 1, C.gold).box(-1, 19, -1, 1, 23, 1, C.wood).box(-1, 24, -1, 1, 25, 1, C.gold); const s = sw.mesh(-0.5, 0, 0); s.position.set(7.4, 1, 4.4); s.rotation.set(0.16, 0.2, -0.10); o.add(s);
-    o.position.set(13.5, -0.4, -13.5); o.rotation.y = -0.75; scene.add(o); king = o; perches.push(new T.Vector3(13.5, 9.6, -13.5));
+    o.position.set(13.5, -0.4, -13.5); o.rotation.y = -0.75; scene.add(o); king = o; o.userData.moves = true; perches.push(new T.Vector3(13.5, 9.6, -13.5));
   }
 
   function horizon(scene) {                                             // drowned city, fading into fog
@@ -127,14 +135,14 @@
       else if (t < 0.66) { for (let s = 0; s < 3; s++) { const ax = t < 0.54; for (let p = -4; p <= 4; p++) for (let y = -2; y <= h; y++) { if (Math.abs(p) < 4 && y < h - 1 - (p * p) / 5) continue; if (s === 2 && y > h * 0.6 + hash(p, y, i) * 3) continue; v.set(ax ? x + p + s * 8 : x, y, ax ? z : z + p + s * 8, C.pale); v.set(ax ? x + p + s * 8 : x + 1, y, ax ? z + 1 : z + p + s * 8, C.stone); } } }
       else if (t < 0.86) v.box(x, -2, z, x + 1, h, z + 1, C.pale, { skip: (p, y, q) => y > h - 3 && hash(p, y, q) > 0.5 }); else { v.box(x - 3, -2, z - 3, x + 3, 0, z + 3, C.dark, { skip: (p, y, q) => hash(p, y, q) > 0.8 }); v.box(x, 1, z, x, 4, z, C.wood); }
     }
-    sect.forEach((v) => { const m = v.mesh(); m.castShadow = false; scene.add(m); });
+    sect.forEach((v) => { const m = v.mesh(0, 0, 0, FW.gfx.far); m.castShadow = false; scene.add(m); });
     // The Forge Tree, golden on the skyline.
     const t = new Vox(3); for (let y = 0; y < 15; y++) { const r = Math.max(1, 3 - y * 0.16); t.ball(Math.round(Math.sin(y * 0.4) * 1.2), y, 0, r, 0x8a4a18); } for (let i = 0; i < 26; i++) { const a = hash(i, 31, 0) * 6.283, r = 3 + hash(i, 32, 0) * 10; t.ball(Math.round(Math.cos(a) * r), 15 + Math.round(hash(i, 33, 0) * 7 - r * 0.2), Math.round(Math.sin(a) * r * 0.6), 2 + hash(i, 34, 0) * 2.4, [0xffb347, 0xffa02c, 0xffc566], { skip: (x, y, z) => hash(x + i, y, z) > 0.72 }); }
     const m = new T.Mesh(t.geometry(), new T.MeshBasicMaterial({ vertexColors: true, color: new T.Color(0.30, 0.21, 0.13) })); m.position.set(64, -6, -165); scene.add(m);
   }
 
   // ---- living things ----
-  let colossus, crows = [], lanterns, flames, lights = [], shafts = [], mist = [], motes, rain, moon;
+  let colossus, crows = [], lanterns, flames, shafts = [], mist = [], motes, rain, moon;
   function walkers(scene) {
     colossus = { o: new T.Group(), legs: [], arms: [] }; const D = [0x2b3038, 0x31363f]; const part = (fn, x, y, z, p) => { const v = new Vox(1.4); fn(v); const m = v.mesh(-0.5, 0, -0.5); m.castShadow = false; const h = new T.Group(); h.position.set(x, y, z); h.add(m); (p || colossus.o).add(h); return h; };
     colossus.legs = [-3, 3].map((x) => part((v) => v.box(-1, -12, -1, 1, 0, 1, D).box(-1, -13, -1, 1, -12, 3, D), x, 17, 0)); part((v) => v.box(-4, 0, -2, 4, 8, 2, D).box(-6, 6, -2, 6, 9, 2, D), 0, 17, 0); colossus.arms = [-8.5, 8.5].map((x) => part((v) => v.box(-1, -11, -1, 1, 0, 1, D), x, 29, 0)); part((v) => v.ball(0, 2, 0, 2.6, D).set(-1, 2, 3, C.candle, { glow: 1 }).set(1, 2, 3, C.candle, { glow: 1 }), 0, 30, 2); scene.add(colossus.o);
@@ -153,20 +161,21 @@
     const mm = G.fxMat("void main(){ vec2 q=vUv-.5; float a=smoothstep(.5,.12,length(q)); a*=smoothstep(.38,.8,fbm(vWp.xz*.13+vec2(uTime*.07,uTime*.03))); gl_FragColor=vec4(vec3(.03,.07,.11),a*.40); }", {}, T.NormalBlending); [[13, -14, 30], [-14, -14, 26], [38, -14, 26], [0, -44, 26], [16, 14, 28], [18, -48, 30], [-20, -58, 30]].forEach(([x, z, s], i) => { const m = new T.Mesh(new T.PlaneGeometry(s, s).rotateX(-Math.PI / 2), mm); m.position.set(x, 0.5 + (i % 3) * 0.35, z); m.layers.set(1); scene.add(m); mist.push(m); });
   }
   function light(scene) {
-    scene.add(new T.HemisphereLight(0x4a6a8c, 0x15110f, 0.6)); moon = new T.DirectionalLight(0x7fa6da, 0.95); moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048); const c = moon.shadow.camera; c.left = c.bottom = -26; c.right = c.top = 26; c.near = 1; c.far = 95; moon.shadow.bias = -0.0008; moon.shadow.normalBias = 0.05; scene.add(moon, moon.target); FW.gfx.setSun(moon);
-    for (let i = 0; i < 4; i++) { const l = new T.PointLight(0xff7a28, 0, 17, 1.7); scene.add(l); lights.push({ l, t: null, k: 0 }); } teal = new T.PointLight(0x2fe0d8, 0, 13, 1.7); scene.add(teal); const h = new T.PointLight(0xffc08a, 11, 7, 1.6); scene.add(h); lights.hero = h;
+    moon = new T.DirectionalLight(0xffffff, 1); moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048); const c = moon.shadow.camera; c.left = c.bottom = -24; c.right = c.top = 24; c.near = 1; c.far = 95; scene.add(moon, moon.target); FW.gfx.setSun(moon);
   }
-  function build(scene) { light(scene); ISLES.forEach((I, n) => court(I, n, scene)); drownedKing(scene); horizon(scene); walkers(scene); air(scene); }
+  const fires = () => torches.map((t) => ({ p: t.p, up: 0.7, s: t.s * 27 })), teals = () => portals.map((p) => ({ p: p.light, s: 22 }));
+  const bake = (o) => FW.gfx.bake(o, fires(), teals());
+  function build(scene) { light(scene); ISLES.forEach((I, n) => court(I, n, scene)); drownedKing(scene); horizon(scene); walkers(scene); air(scene); bake(scene); }
 
   // ---- causeways: rows of stone that rise out of the water ----
   const rows = [];
   function causeway(i) {
     const A = ISLES[i], B = ISLES[i + 1], [dx, dz] = A.dir, L = Math.abs((B.x - A.x) * dx + (B.z - A.z) * dz), out = []; for (let s = A.r + 0.5; s < L - B.r; s += 1) out.push([A.x + dx * (s + 0.5), A.z + dz * (s + 0.5)]);
-    return out.map(([x, z], n) => { const v = new Vox(S), w = 3; for (let a = -w; a < w; a++) for (let b = -1; b < 1; b++) { if (Math.abs(a + 0.5) > 2.4 && hash(a, n, i) > 0.72) continue; for (let y = -1; y >= -4; y--) v.set(dz ? a : b, y, dz ? b : a, C.pale); } if (n % 3 === 1) [-w - 1, w].forEach((a) => v.box(dz ? a : 0, -4, dz ? 0 : a, dz ? a : 0, 1, dz ? 0 : a, C.dark).set(dz ? a : 0, 2, dz ? 0 : a, C.rune, { glow: 0.5 })); const m = v.mesh(); m.position.set(Math.round(x / S) * S, -0.01, Math.round(z / S) * S); return { m, x: m.position.x, z: m.position.z, dz }; });
+    return out.map(([x, z], n) => { const v = new Vox(S), w = 3; for (let a = -w; a < w; a++) for (let b = -1; b < 1; b++) { if (Math.abs(a + 0.5) > 2.4 && hash(a, n, i) > 0.72) continue; for (let y = -1; y >= -4; y--) v.set(dz ? a : b, y, dz ? b : a, C.pale); } if (n % 3 === 1) [-w - 1, w].forEach((a) => v.box(dz ? a : 0, -4, dz ? 0 : a, dz ? a : 0, 1, dz ? 0 : a, C.dark).set(dz ? a : 0, 2, dz ? 0 : a, C.rune, { glow: 0.5 })); const m = v.mesh(0, 0, 0, FW.gfx.floor); m.position.set(Math.round(x / S) * S, -0.01, Math.round(z / S) * S); return { m, x: m.position.x, z: m.position.z, dz }; });
   }
   function openCauseway(i, scene, api, done) {
     const list = causeway(i); const pave = () => { list.forEach((r) => { for (let a = -3; a < 3; a++) for (let b = -1; b < 1; b++) floor.add(ck(ci(r.x + (r.dz ? a : b) * S + 0.1), ci(r.z + (r.dz ? b : a) * S + 0.1))); }); settle(); };
-    list.forEach((r, n) => { scene.add(r.m); rows.push(r); if (!api) return; r.m.position.y = -5; api.after(n * 0.13, () => { api.tween(0.75, (t) => { const e = 1 - Math.pow(1 - t, 3); r.m.position.y = -5 + 4.99 * (e + Math.sin(t * Math.PI) * 0.07); }, () => { r.m.position.y = -0.01; }); api.after(0.28, () => { api.burst(new T.Vector3(r.x, 0, r.z), "#a8dcee", 12, 5); FW.audio.rise(n); api.shake(0.12); }); }); });
+    list.forEach((r, n) => { scene.add(r.m); r.m.updateMatrixWorld(true); FW.gfx.bake(r.m, fires(), teals()); r.m.matrixAutoUpdate = true; rows.push(r); if (!api) return; r.m.position.y = -5; api.after(n * 0.13, () => { api.tween(0.75, (t) => { const e = 1 - Math.pow(1 - t, 3); r.m.position.y = -5 + 4.99 * (e + Math.sin(t * Math.PI) * 0.07); }, () => { r.m.position.y = -0.01; }); api.after(0.28, () => { api.burst(new T.Vector3(r.x, 0, r.z), "#a8dcee", 12, 5); FW.audio.rise(n); api.shake(0.12); }); }); });
     if (api) api.after(list.length * 0.13 + 0.7, () => { pave(); done(); }); else pave();
   }
 
@@ -174,18 +183,18 @@
   const m4 = new T.Matrix4(), q0 = new T.Quaternion(), e0 = new T.Euler(), v0 = new T.Vector3(), s0 = new T.Vector3(), col = new T.Color(); let flash = 0, nextFlash = 22;
   function update(dt, time, focus, cam, api) {
     torches.forEach((t, i) => { for (let j = 0; j < 9; j++) { const u = (time * (0.9 + (j % 3) * 0.2) + j * 0.31 + Math.abs(t.seed)) % 1, w = (0.3 * (1 - u) + 0.05) * t.s, a = j * 2.4 + time; v0.set(t.p.x + Math.cos(a) * 0.14 * (1 - u) + Math.sin(time * 3 + j) * 0.05, t.p.y + u * 0.95 * t.s, t.p.z + Math.sin(a) * 0.14 * (1 - u)); e0.set(u * 3, a, 0); m4.compose(v0, q0.setFromEuler(e0), s0.set(w, w, w)); flames.setMatrixAt(i * 9 + j, m4); flames.setColorAt(i * 9 + j, col.setRGB(4.6 - u * 2.4, 1.75 - u * 1.4, 0.34 - u * 0.28)); } }); flames.instanceMatrix.needsUpdate = true; flames.instanceColor.needsUpdate = true;
-    const near = torches.map((t) => [t.p.distanceToSquared(focus), t]).sort((a, b) => a[0] - b[0]).slice(0, 4).map((x) => x[1]);     // four nearest fires cast real light
-    lights.forEach((L) => { if (L.t && !near.includes(L.t)) { L.k -= dt * 3; if (L.k <= 0) L.t = null; } if (!L.t) { L.k = 0; L.t = near.find((t) => !lights.some((o) => o.t === t)) || null; } if (L.t) { if (near.includes(L.t)) L.k = Math.min(1, L.k + dt * 2); L.l.position.copy(L.t.p); L.l.position.y += 0.7; L.l.intensity = L.k * L.t.s * (27 + Math.sin(time * 9 + L.t.seed) * 3 + Math.sin(time * 23 + L.t.seed * 2) * 2.5); } });
+    if ((lightT -= dt) <= 0) { lightT = 0.25; near = torches.map((t) => [t.p.distanceToSquared(focus), t]).sort((a, b) => a[0] - b[0]).slice(0, 4).map((x) => x[1]); }     // nearest four fires light moving things
+    near.forEach((t, i) => { const k = 27 * t.s * Math.max(0, 1 - Math.max(0, t.p.distanceTo(focus) - 12) / 6); Ug.uL.value[i].set(t.p.x, t.p.y + 0.7, t.p.z, k * (1 + Math.sin(time * 9 + t.seed) * 0.08)); });
     let bp = null, bd = 1e9; portals.forEach((p) => { p.k = Math.max(0, 1 - p.open * 0.75); p.veil.material.uniforms.uK.value = 1 - p.open; p.veil.visible = p.open < 0.99; p.cr.forEach((c, i) => { const h = c.userData.home, u = p.open * p.open; c.position.set(h.x * (1 + u * 0.7) + Math.sign(h.x || 1) * u * 0.7, h.y + Math.sin(time * 0.9 + i * 1.7) * 0.13 + u * (1.2 + i * 0.12), h.z); c.rotation.y = time * (0.4 + i * 0.07); }); const d = p.at.distanceToSquared(focus); if (d < bd) { bd = d; bp = p; } });
-    if (teal.position.distanceToSquared(bp.light) > 1) { tealK -= dt * 2; if (tealK <= 0) teal.position.copy(bp.light); } else tealK = Math.min(1, tealK + dt); teal.intensity = Math.max(0, tealK) * 26 * (0.45 + 0.55 * bp.k) * (1 + Math.sin(time * 1.3) * 0.08);
-    lights.hero.position.set(focus.x + Math.sin(FW.player.cam.yaw) * 1.6, 3.2, focus.z + Math.cos(FW.player.cam.yaw) * 1.6); const sx = Math.round(focus.x), sz = Math.round(focus.z); moon.target.position.set(sx, 0, sz); moon.position.set(sx - 25, 36, sz + 20); moon.target.updateMatrixWorld();
+    Ug.uTeal.value.set(bp.light.x, bp.light.y, bp.light.z, 22 * (0.45 + 0.55 * bp.k));
+    Ug.uLamp.value.set(focus.x + Math.sin(FW.player.cam.yaw) * 1.6, 3.2, focus.z + Math.cos(FW.player.cam.yaw) * 1.6, 11); const sx = Math.round(focus.x), sz = Math.round(focus.z); moon.target.position.set(sx, 0, sz); moon.position.set(sx - 25, 36, sz + 20); moon.target.updateMatrixWorld();
     const c = colossus, a = time * 0.006 + 2.5, st = time * 0.55; c.o.position.set(12 + Math.cos(a) * 92, -7 + Math.abs(Math.sin(st)) * 0.7, -36 + Math.sin(a) * 92); c.o.rotation.y = -a; c.legs[0].rotation.x = Math.sin(st) * 0.34; c.legs[1].rotation.x = -Math.sin(st) * 0.34; c.arms[0].rotation.x = -Math.sin(st) * 0.22; c.arms[1].rotation.x = Math.sin(st) * 0.22;
-    king.position.y = -0.4 + Math.sin(time * 0.35) * 0.05;
+    
     crows.forEach((b, i) => { b.t += dt; if (b.fly <= 0) { const scared = Math.hypot(b.home.x - focus.x, b.home.z - focus.z) < 3.4; b.l.rotation.z = -1.25; b.r.rotation.z = 1.25; b.o.rotation.y += Math.sin(b.t * 1.3 + i) > 0.985 ? 0.5 : 0; b.o.rotation.x = Math.max(0, Math.sin(b.t * 0.9 + i * 2) - 0.8) * 2; if (scared || Math.sin(b.t * 0.07 + i * 5) > 0.9995) { b.fly = 11; b.a = 0; if (scared && api) api.caw(); } } else { b.fly -= dt; b.a += dt; const up = Math.min(1, b.a / 2.5) * Math.min(1, b.fly / 2.5), w = b.a * 0.75 + i; v0.set(b.home.x + Math.cos(w) * 7 * up, b.home.y + up * 5 + Math.sin(b.a * 2) * 0.3, b.home.z + Math.sin(w) * 7 * up); b.o.rotation.y = -w; b.o.rotation.x = 0; b.o.position.copy(v0); const f = Math.sin(b.t * 14) * 0.8; b.l.rotation.z = f; b.r.rotation.z = -f; if (b.fly <= 0) b.o.position.copy(b.home); } });
     lanterns.forEach((l, i) => { l.a += dt * l.s; const r = l.c[2] ? l.c[2] + Math.sin(l.a * 3) * 1.5 + 4 : l.r; l.m.position.set(l.c[0] + Math.cos(l.a) * r, -0.36 + Math.sin(time * 1.1 + i) * 0.05, l.c[1] + Math.sin(l.a) * (l.c[2] ? 4 : r)); l.m.rotation.set(Math.sin(time * 0.9 + i) * 0.07, l.a, Math.cos(time * 1.2 + i) * 0.07); });
     shafts.forEach((m) => { m.rotation.set(0, Math.atan2(cam.position.x - m.position.x, cam.position.z - m.position.z), -0.34, "YXZ"); });
     nextFlash -= dt; if (nextFlash <= 0) { nextFlash = 24 + Math.random() * 30; flash = 0.55; if (api) api.thunder(); } flash = Math.max(0, flash - dt * 0.55); FW.gfx.U.uFlash.value = flash * flash;      // slow, soft glow only: no strobing
     motes.material.uniforms.uH.value = innerHeight * FW.gfx.scale();
   }
-  FW.realm = { portals, ISLES, C, build, update, path, nearest, canWalk, clear, block, unblock, settle, isleAt, openCauseway, causeway, S };
+  FW.realm = { portals, ISLES, C, build, update, path, nearest, canWalk, clear, block, unblock, settle, bake, isleAt, openCauseway, causeway, S };
 })(window);

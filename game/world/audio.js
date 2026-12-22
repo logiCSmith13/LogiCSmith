@@ -48,6 +48,7 @@
     forge: () => [262, 330, 392, 523, 659, 784].forEach((f, i) => tone(f, 0.5, { at: i * 0.07, vol: 0.2 })),
     slam: () => { noise(0.6, 0.8, 300); tone(90, 0.6, { to: 35, vol: 0.6, type: "sine" }); },
     coin: () => { tone(988, 0.07, { vol: 0.12, type: "square" }); tone(1319, 0.18, { at: 0.07, vol: 0.12, type: "square" }); },
+    chime: () => [1568, 2093, 2637].forEach((f, i) => tone(f, 0.5, { at: i * 0.12, vol: 0.05, type: "sine" })), warn: () => tone(310, 0.22, { to: 520, vol: 0.09, type: "sawtooth" }),
     hurt: () => tone(220, 0.24, { to: 110, vol: 0.25, type: "sawtooth" }),
   };
   function toggle() { on = !on; if (master) master.gain.value = on ? 0.5 : 0; try { localStorage.setItem("fractura.sound", on ? "on" : "off"); } catch (e) { /* fine */ } return on; }

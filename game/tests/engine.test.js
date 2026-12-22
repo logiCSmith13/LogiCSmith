@@ -1,6 +1,6 @@
 /* Run: node game/tests/engine.test.js */
 const path = require("path"), assert = require("assert");
-["problems", "comparison", "model", "mastery"].forEach((f) => require(path.join(__dirname, "../engine", f + ".js")));
+["problems", "comparison", "model", "trials", "mastery"].forEach((f) => require(path.join(__dirname, "../engine", f + ".js")));
 const P = globalThis.FracturaProblems, C = globalThis.FracturaComparison, V = globalThis.FracturaModel, M = globalThis.FracturaMastery;
 const canon = (r) => { const st = { rows: {}, placed: {} }; r.rows.forEach((x) => (st.rows[x.key] = { units: x.units, extra: !!x.extra })); r.knowns.forEach((k) => (st.placed[k.id] = k.target)); return st; };
 let n = 0, traps = 0;
@@ -34,6 +34,19 @@ for (const h of P.ORDER) for (let lv = 1; lv <= 3; lv++) for (let i = 0; i < 300
   const r = P.generate(h, lv); n++;
   assert(r.hook && r.word && Number.isFinite(r.answer) && r.steps.every((s) => Number.isFinite(s.a) && s.hint), h);
   if (r.mode === "builder") assert(V.validateBuilder(r, canon(r)).ok, h);
+}
+// The question families that are not bar models: solve each one again from its exam wording and compare.
+const TR = globalThis.FracturaTrials, nums = (t) => (t.match(/\d+/g) || []).map(Number);
+for (const k of TR.KINDS) for (let lv = 1; lv <= 3; lv++) for (let i = 0; i < 600; i++) {
+  const r = TR.generate(k, lv), v = r.v, w = r.word, ctx = `${k} L${lv} ${w}`; n++; let want;
+  if (k === "swap") { const q = nums(w.replace(/\d+-(seat|slice|packs)/g, "")), sols = []; for (let x = 0; x <= q[0]; x++) if (q[1] * (q[0] - x) + q[2] * x === q[3]) sols.push(x); assert.strictEqual(sols.length, 1, ctx); want = sols[0]; }
+  if (k === "tank") { const q = nums(w), full = q[0] * q[1] * q[2], in_ = (full * q[3]) / q[4]; want = v.pour ? (in_ + q[5]) / (q[0] * q[1]) : full - in_; assert(want > 0 && (!v.pour || want < v.H), ctx); }
+  if (k === "beam") { const q = nums(w); want = v.type === "iso" ? (180 - q[0]) / 2 : (v.type === "turn" ? 360 : 180) - q.reduce((a, b) => a + b, 0); assert(want > 0, ctx); }
+  if (k === "path") { const [a, b, c] = v.first, d1 = b - a, d2 = c - b; want = a; for (let m = 2, d = d1; m <= v.far; m++) { want += d; d += d2 - d1; } }
+  assert.strictEqual(r.answer, want, ctx); assert.strictEqual(r.steps[r.steps.length - 1].a, want, ctx); assert(P.HEURISTICS[r.heuristic] && r.marks && r.hook && r.working.length, ctx);
+  r.steps.forEach((s) => { assert(Number.isInteger(s.a) && s.a > 0 && s.hint && !/undefined|NaN/.test(s.q + s.hint), ctx + s.q); s.traps.forEach((t) => { assert(t.v !== s.a && t.msg && !/undefined|NaN/.test(t.msg), ctx); traps++; }); if (s.options) { const o = s.options.map((q) => q.v); assert(o.length === 3 && new Set(o).size === 3 && o.includes(s.a) && s.options.every((q) => q.v === s.a || q.msg), ctx + JSON.stringify(s.options)); } });
+  if (k === "tank") { assert(TR.CHECK.tank(r, { L: v.W, W: v.L, h: v.h }).ok, "a turned tank is the same tank"); assert(!TR.CHECK.tank(r, { L: v.L, W: v.W, h: v.H }).ok); assert(v.L <= 8 && v.W <= 8); }
+  if (k === "beam") { assert(TR.CHECK.beam(r, { rule: v.rule }).ok); assert(TR.CHECK.beam(r, { rule: null }).free); }
 }
 // Reviews pay double coins, as the map says.
 const r = C.generate("total", 1), base = { hints: 0, errors: 0, seconds: 200 };

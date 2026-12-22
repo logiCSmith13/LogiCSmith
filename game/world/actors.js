@@ -21,9 +21,16 @@
     const cm = new T.Color(K.glow).multiplyScalar(4); p.trail = new T.Mesh(new T.RingGeometry(0.9, 2.1, 20, 1, 0, 2.6), new T.MeshBasicMaterial({ color: cm, transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending })); p.trail.rotation.x = -Math.PI / 2; p.trail.position.y = 0.95; o.add(p.trail); return p;
   }
 
-  let hollowG; function hollow() {                                      // a walking zero in a torn shroud
-    if (!hollowG) { const v = new Vox(0.13); for (let x = -5; x <= 5; x++) for (let y = -6; y <= 6; y++) { const d = Math.hypot(x, y * 0.82); if (d < 5.2 && d > 2.7) v.box(x, y + 10, -1, x, y + 10, 1, [0x2c2740, 0x352f4c, 0x241f36]); } v.box(-2, 14, 2, -1, 14, 2, 0xb07cff, { glow: 0.9 }).box(1, 14, 2, 2, 14, 2, 0xb07cff, { glow: 0.9 }); for (let x = -4; x <= 4; x++) for (let y = 0; y < 5 + (hash(x, 1, 1) > 0.5 ? 1 : 0); y++) v.set(x, 4 - y, 0, [0x1d1a2a, 0x252136], { sway: y / 5 }); hollowG = v.geometry(-0.5, 0, -0.5); }
-    const m = new T.Mesh(hollowG, solid()); m.castShadow = true; const o = grp(); o.add(m); return o;
+  // Broken numbers in torn shrouds, facing +z: a walking 0, a crooked 7, a heavy 8.
+  const foeG = {}, P0 = [0x6a5da0, 0x7768b4, 0x584c8a], P7 = [0x9a6c3a, 0xad7c46, 0x82592e], P8 = [0x9a4256, 0xae4e64, 0x7e3445];
+  const ring = (v, cy, r, t, d, pal) => { for (let x = -Math.ceil(r); x <= r; x++) for (let y = -Math.ceil(r * 1.2); y <= r * 1.2; y++) { const q = Math.hypot(x, y * 0.82); if (q < r && q > r - t) v.box(x, y + cy, -d, x, y + cy, d, pal); } };
+  function hollow(kind, mat) {
+    if (!foeG[kind]) { const v = new Vox(kind === "eight" ? 0.155 : 0.13), eyes = (y, c, z) => v.box(-2, y, z, -1, y, z, c, { glow: 0.95 }).box(1, y, z, 2, y, z, c, { glow: 0.95 });
+      if (kind === "zero") { ring(v, 10, 5.2, 2.5, 1, P0); eyes(14, 0xb07cff, 2); }
+      if (kind === "seven") { v.box(-4, 11, -1, 4, 13, 1, P7).box(-4, 9, -1, -3, 10, 1, P7); for (let y = 0; y < 11; y++) { const x = Math.round(3 - (10 - y) * 0.5); v.box(x - 1, y, -1, x + 1, y, 1, P7); } eyes(12, 0xffa62e, 2); v.box(-3, 5, 0, 3, 5, 0, P7); }
+      if (kind === "eight") { ring(v, 7, 6.4, 3, 2, P8); ring(v, 17, 4.8, 2.4, 2, P8); eyes(20, 0xff4a5e, 3); [-1, 1].forEach((s) => v.box(s * 6, 9, -1, s * 9, 11, 1, P8).box(s * 8, 3, -2, s * 10, 8, 2, P8)); }
+      for (let x = -4; x <= 4; x++) for (let y = 0; y < 5 + (hash(x, 1, 1) > 0.5 ? 1 : 0); y++) if (kind !== "seven") v.set(x, 4 - y, 0, [0x2a2540, 0x332d4c], { sway: y / 5 }); foeG[kind] = v.geometry(-0.5, 0, -0.5); }
+    const m = new T.Mesh(foeG[kind], mat || solid()); m.castShadow = true; const o = grp(); o.add(m); return o;
   }
   let oreG; function ore() {
     if (!oreG) { const v = new Vox(0.14); v.ball(0, 0, 0, 3.4, C.dark, { sy: 0.6 }); [[0, 0, 9], [2, 1, 6], [-2, 1, 5], [1, -2, 6], [-1, -2, 4]].forEach(([x, z, h]) => { for (let y = 1; y < h; y++) v.box(x, y, z, x + (y < h - 2 ? 1 : 0), y, z, [0xff7a22, 0xff9a3d], { glow: 0.42 }); }); oreG = v.geometry(-0.5, 0, -0.5); }
@@ -33,7 +40,18 @@
     if (!urnG) urnG = [0, 1].map((k) => { const v = new Vox(0.12), P = k ? [0x6b4a35, 0x5d3f2c] : [0x4c5a62, 0x425058]; [2, 3, 4, 4, 3, 2, 2, 3].forEach((r, y) => v.ball(0, y, 0, r - 0.4, P, { sy: 0.05 })); for (let a = 0; a < 6; a++) v.set(Math.round(Math.cos(a) * 3.4), 3, Math.round(Math.sin(a) * 3.4), C.gold); return v.geometry(-0.5, 0, -0.5); });
     const m = new T.Mesh(urnG[i % 2], solid()); m.castShadow = true; const o = grp(); o.add(m); return o;
   }
-  function relic() { const o = grp(); part(o, 0.13, (v) => { for (let y = -4; y <= 4; y++) { const r = 2 - Math.floor(Math.abs(y) / 2); v.box(-r, y, -r, r, y, r, 0x4fd8ff, { glow: 0.5, skip: (x, _, z) => Math.abs(x) + Math.abs(z) > r }); } }); return o; }
+  // A relic floats over a pale stone, under a teal light you can see from anywhere in the court.
+  function relic() {
+    const o = grp(), gem = grp(o, 0, 1.75, 0), G = FW.gfx, fx = (geo, frag) => { const m = new T.Mesh(geo, G.fxMat(frag)); m.layers.set(1); o.add(m); return m; };
+    part(o, 0.15, (v) => v.box(-4, 0, -4, 4, 1, 4, 0xa9b4b8).box(-3, 2, -3, 3, 2, 3, 0x7f8b92).box(-2, 3, -2, 2, 5, 2, 0xa9b4b8).box(-3, 6, -3, 3, 6, 3, C.gold).box(-4, 1, 0, -4, 1, 0, 0x5fe3d8, { glow: 0.9 }).box(4, 1, 0, 4, 1, 0, 0x5fe3d8, { glow: 0.9 }).box(0, 1, 4, 0, 1, 4, 0x5fe3d8, { glow: 0.9 }));
+    part(gem, 0.13, (v) => { for (let y = -5; y <= 5; y++) { const r = 3 - Math.floor(Math.abs(y) * 0.6); if (r >= 0) v.box(-r, y, -r, r, y, r, [0x18a59b, 0x24c4b8, 0x3fe0d2], { glow: 0.3, skip: (x, _, z) => Math.abs(x) + Math.abs(z) > r }); } }, -0.5, -0.5);
+    [[0.09, 0.14, 0.4], [0.3, 0.42, 0.06]].forEach(([a, b, k]) => { const col = fx(new T.CylinderGeometry(a, b, 13, 14, 1, true), `void main(){ float a=pow(1.-vUv.y,1.3)*(.8+.2*sin(uTime*3.-vUv.y*24.)); gl_FragColor=vec4(vec3(.10,.95,.86)*a*${k.toFixed(2)},1.); }`); col.position.y = 8.6; });
+    const halo = fx(new T.PlaneGeometry(5, 5).rotateX(-Math.PI / 2), "void main(){ float l=length(vUv-.5)*2.; float w=fract(uTime*.45), r=smoothstep(.07,0.,abs(l-w))*(1.-w); gl_FragColor=vec4(vec3(.12,1.,.92)*(pow(max(1.-l,0.),2.)*.5+r*.9),1.); }"); halo.position.y = 0.06; return { o, gem };
+  }
+  // A beacon to light, for the beacon run.
+  function beacon() { const o = grp(), lit = grp(o), G = FW.gfx; part(o, 0.15, (v) => v.box(-3, 0, -3, 3, 1, 3, C.dark).box(-1, 2, -1, 1, 8, 1, C.iron).box(-3, 9, -3, 3, 10, 3, C.gold).box(-2, 10, -2, 2, 10, 2, C.dark)); part(lit, 0.15, (v) => v.box(-2, 11, -2, 2, 13, 2, C.ember, { glow: 0.9 }).box(-1, 14, -1, 1, 16, 1, 0xffc24a, { glow: 0.9 }).set(0, 17, 0, 0xffe08a, { glow: 1 })); const m = new T.Mesh(new T.CylinderGeometry(0.35, 0.6, 12, 14, 1, true), G.fxMat("void main(){ gl_FragColor=vec4(vec3(1.3,.55,.14)*pow(1.-vUv.y,2.)*.3,1.); }")); m.position.y = 6; m.layers.set(1); lit.add(m); lit.visible = false; return { o, lit }; }
+  // A rune plate to stand on.
+  function plate() { const o = grp(), glow = grp(o), dead = grp(o); part(o, 0.2, (v) => v.box(-5, 0, -5, 5, 0, 5, [0x4a5a66, 0x54646f], { skip: (x, _, z) => Math.abs(x) + Math.abs(z) > 8 }), -0.5, 0, -0.5); const rim = (c, k) => (v) => { for (let x = -5; x <= 5; x++) for (let z = -5; z <= 5; z++) { const q = Math.abs(x) + Math.abs(z); if (q <= 8 && (q === 8 || Math.abs(x) === 5 || Math.abs(z) === 5)) v.set(x, 1, z, c, { glow: k }); } }; part(glow, 0.2, rim(0x5fe3d8, 0.5)); part(dead, 0.2, rim(0x6a2f3e, 0.1)); dead.visible = false; return { o, glow, dead }; }
   function anvil() { const o = grp(), lit = grp(o); part(o, 0.15, (v) => v.box(-5, 0, -4, 5, 1, 4, C.dark).box(-3, 2, -2, 3, 4, 2, C.iron).box(-6, 5, -3, 6, 7, 3, [0x3f4651, 0x4a525e]).box(-8, 6, -1, -7, 7, 1, [0x3f4651, 0x4a525e])); part(lit, 0.15, (v) => v.box(-4, 8, -1, 4, 8, 1, C.ember, { glow: 0.8 }).box(-5, 2, -4, -5, 2, -4, C.ember, { glow: 1 }).box(5, 2, -4, 5, 2, -4, C.ember, { glow: 1 }).box(-5, 2, 4, -5, 2, 4, C.ember, { glow: 1 }).box(5, 2, 4, 5, 2, 4, C.ember, { glow: 1 })); return { o, lit }; }
   function keeper(kind, first) {
     const o = grp(), warm = first ? C.ember : 0x4fd8ff;
@@ -49,5 +67,5 @@
     t.head = grp(o, 0, 4.2, 0.6); part(t.head, S, (v) => { for (let x = -7; x <= 7; x++) for (let y = -8; y <= 8; y++) { const d = Math.hypot(x, y * 0.86); if (d < 7.1 && d > 3.6) v.box(x, y + 8, -1, x, y + 8, 2, d > 6 ? D : A); } for (let i = -6; i <= 6; i += 3) v.box(i, 15 - Math.abs(i) / 3, 0, i, 19 - Math.abs(i) / 2, 0, G); v.box(-4, 13, 3, -2, 13, 3, 0xff3b5c, { glow: 1 }).box(2, 13, 3, 4, 13, 3, 0xff3b5c, { glow: 1 }); });
     t.core = grp(t.head, 0, 8.5 * S, 0); part(t.core, 0.3, (v) => { for (let y = -4; y <= 4; y++) { const r = 4 - Math.abs(y); for (let x = -r; x <= r; x++) for (let z = -r; z <= r; z++) if (Math.abs(x) + Math.abs(z) <= r) v.set(x, y, z, [0xff1c30, 0xff3040], { glow: 0.62 }); } }, -0.5, -0.5); return t;
   }
-  Object.assign(FW, { actors: { SKINS, smith, hollow, ore, urn, relic, anvil, keeper, titan, part, grp } });
+  Object.assign(FW, { actors: { SKINS, smith, hollow, ore, urn, relic, beacon, plate, anvil, keeper, titan, part, grp } });
 })(window);

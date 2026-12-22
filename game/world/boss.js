@@ -31,7 +31,7 @@
     if (B.state !== "down") return false; const c = corePos().clone(), pl = FW.player.pl.pos; if (Math.hypot(pl.x - c.x, pl.z - c.z) > 4.2) return false;
     B.hits += api.boon("wave") ? 2 : 1; B.flinch = 1; FW.audio.hit(); FW.audio.clang(); api.shake(0.35); api.burst(c, "#ff5a7a", 30, 8); hud(); if (B.hits < B.need[B.phase - 1]) return true;
     clear(); FW.audio.slam(); if (B.phase === 2) { die(); return true; }
-    B.phase = 2; B.state = "rising"; FW.player.knock(c.x, c.z, 13); api.tween(1.5, (t) => (B.fall = 1 - t), () => { B.state = "guard"; hud(); api.resume(); }); api.banner("It rises again", "Half two: find the numbers"); hud(); return true;
+    B.phase = 2; B.state = "rising"; FW.player.knock(c.x, c.z, 13, true); api.tween(1.5, (t) => (B.fall = 1 - t), () => { B.state = "guard"; hud(); api.resume(); }); api.banner("It rises again", "Half two: find the numbers"); hud(); return true;
   }
   function die() {
     B.state = "dead"; hud(); api.shake(1.2); FW.audio.roar(); m.o.updateMatrixWorld(true); const parts = []; m.o.traverse((o) => o.isMesh && parts.push(o)); const c = corePos().clone(); for (let i = 0; i < 6; i++) api.after(i * 0.16, () => api.burst(new T.Vector3(c.x + (Math.random() - 0.5) * 7, 1 + Math.random() * 2, c.z - Math.random() * 6), i % 2 ? "#ffb04a" : "#ff5a7a", 40, 12));
@@ -46,5 +46,5 @@
     for (let i = B.rocks.length - 1; i >= 0; i--) { const r = B.rocks[i]; r.t += dt / 1.25; r.mark.scale.setScalar(Math.min(1, r.t * 1.4) * 1.7); r.mark.material.opacity = 0.18 + r.t * 0.4; r.rock.position.y = 18 * (1 - r.t * r.t); r.rock.rotation.x += dt * 4; if (r.t >= 1) { const p = r.mark.position; if (Math.hypot(p.x - pl.pos.x, p.z - pl.pos.z) < 1.8) FW.player.knock(p.x, p.z, 8); FW.audio.hit(); api.shake(0.25); api.burst(p, "#8fa3b5", 20, 7); scene.remove(r.mark, r.rock); B.rocks.splice(i, 1); } }
   }
   function hud() { api.hud(); const e = document.getElementById("bosshp"); e.hidden = B.state === "asleep" || B.state === "dead"; const f = (i) => (i < B.phase ? (i === B.phase - 1 && B.state !== "guard" && B.state !== "waking" ? 1 - Math.min(1, B.hits / B.need[i]) : i === B.phase - 1 ? 1 : 0) : 1); e.innerHTML = `<b>Null Titan</b><span><i style="--f:${f(0)}"></i><i style="--f:${f(1)}"></i></span>`; }
-  Object.assign(FW, { boss: { init, wake, stagger, strike, update, corePos, corePoint, B, home: () => home } });
+  Object.assign(FW, { boss: { init, clear, wake, stagger, strike, update, corePos, corePoint, B, home: () => home } });
 })(window);

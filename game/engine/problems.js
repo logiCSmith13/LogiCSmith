@@ -20,8 +20,11 @@
     guess_check:  { name: "Supposition (guess & check)",          gear: "Echo Scanner",   isle: "Echo Fields",        emoji: "📡", strand: "Numbers · Whole numbers",         psle: "Supposition / systematic listing" },
     backwards:    { name: "Working backwards",                    gear: "Rewind Lens",    isle: "Rewind Ruins",       emoji: "⏪", strand: "Numbers · Money",                 psle: "Working backwards" },
     recipe:       { name: "Formulas (area, perimeter, volume)",   gear: "Forge Bench",    isle: "The Great Forge",    emoji: "🔥", strand: "Measurement & Geometry",          psle: "Formula recall & application" },
+    // Taught in the 3D game only, so far.
+    patterns:     { name: "Number patterns (next and nth figure)", gear: "Rune Stones",    isle: "The Wisp Garden",    emoji: "🔢", strand: "Numbers · Patterns",              psle: "Patterns, find the nth figure", only3d: true },
+    angles:       { name: "Angles (line, triangle, full turn)",   gear: "Sun Mirror",     isle: "The Lantern Court",  emoji: "📐", strand: "Measurement & Geometry",          psle: "Finding unknown angles", only3d: true },
   };
-  const ORDER = Object.keys(HEURISTICS);
+  const LEDGER = Object.keys(HEURISTICS), ORDER = LEDGER.filter((h) => !HEURISTICS[h].only3d);     // LEDGER: everything parents see. ORDER: the 2D isles.
 
   const NAMES = ["Ali", "Ben", "Chen", "Devi", "Farah", "Hui Ling", "Kumar", "Mei", "Raj", "Siti", "Wei Jie", "Zara"];
   const ITEMS = ["stickers", "marbles", "trading cards", "seashells", "beads", "stamps", "erasers", "paper cranes"];
@@ -276,5 +279,5 @@
     return GEN[heuristic](lv);
   }
 
-  global.FracturaProblems = { HEURISTICS, ORDER, generate };
+  global.FracturaProblems = { HEURISTICS, ORDER, LEDGER, generate };
 })(typeof window !== "undefined" ? window : globalThis);

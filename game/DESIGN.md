@@ -73,16 +73,43 @@ reforge until the picture is true.
 
 ## 3. Core loop (moment-to-moment, ~3 minutes)
 
-1. **Explore** a ruined court and break three glowing crystals to light its anvil.
+1. **Do** the court's activity to wake its question. Each court has a different one (see below).
 2. **Open the anvil** — each gate is sealed by one question. The scene *shows* the relationship visually
    (a gold chest visibly overflowing vs. a silver one; "×3" glyph floating between them; "48" on the gate).
 3. **Forge Mode** (time slows like Fortnite build mode). Pull unit blocks, snap them into bars, attach known values to
    brackets and pieces. Gear abilities are the heuristics (see §4).
 4. **Reforge** — if the model is consistent the structure locks and glows; then the *numbers* phase:
    "1 unit = ?", "3 units = ?". Hints are free, cosmetics are not: hint use lowers the Flawless bonus, never blocks progress.
-5. **Decode card** — game framing ↔ exam wording, side by side, with the model working written the PSLE way.
+5. **Decode card** (2D Training Grounds only) — game framing ↔ exam wording, side by side, with the model working written the PSLE way.
    Card goes into the Codex. XP, Forge Coins, mastery tick.
 6. **Loot & cosmetics** — gauntlet skins, emotes, island décor. Earned only by solving. Never sold for time-skips.
+
+### Courts: something to do, something to work out
+Playtesters found four crystal hunts and four bar models repetitive. Each court now pairs an activity with a different kind of question.
+
+| Activity | Borrowed from | What happens |
+| --- | --- | --- |
+| Light the anvil | Minecraft | Break crystals for embers |
+| Survive the pack | Fortnite, Roblox wave games | Three waves, ending with a heavy Eight |
+| Beacon run | Roblox obbies | Light three beacons before the first burns out, three laps, each faster |
+| Hold the circle | Fortnite's storm | Stay inside a moving light while the Hollow come |
+
+| Question | Heuristic | What the hands do |
+| --- | --- | --- |
+| Bar model | Comparison | Lay equal blocks above the anvil |
+| The pit | Supposition | Swap one beast and see the legs change, then work out how many swaps |
+| Flood tank | Volume | Lay the floor, raise the water layer by layer |
+| Rune stones | Number patterns | Walk onto the next figure, then leap to a far one |
+| Light beam | Angles | Pick the rule for the shape. The answer aims the beam, and a wrong one visibly misses |
+
+Tide 1 is fixed: crystals and model, waves and pit, beacons and tank, circle and stones. Tide 2 brings in angles. From tide 3 both lists shuffle.
+
+### The Hollow
+- **Zero** hunts steadily, **Seven** crouches and lunges, **Eight** is heavy and slams a marked circle. Every attack has a windup, and a roll beats it.
+- Health, speed and recovery scale with the court and the tide. In the beacon run and the circle they keep arriving until the job is done.
+- The smith has five hearts. Losing them all resets part of the activity. Coins, relics, powers and question progress are never lost.
+- They vanish when a question opens, so thinking is never rushed. Wrong answers never cost health.
+- Every third hit in a row lands double damage.
 
 ---
 
@@ -207,6 +234,9 @@ Procedural generation is a design pillar: numbers are never memorised, structure
   tablets with nothing to install, and hosts on GitHub Pages. Godot was the earlier plan. It was dropped because its
   web builds are heavy for school devices and the maths engine would have to be rewritten.
 - **Engine** (`engine/`): question generators, validators and mastery, with no drawing code. 3D and 2D both use it.
+- **60 frames per second comes first.** Firelight on scenery is baked at load, noise is one small texture, shadows and the floor mirror
+  refresh on alternate frames, and the game sheds pixels, then mirror detail, then smoothing to hold 60. It measures the screen's own
+  limit first, because phones in Low Power Mode cap every web page at 30. The menu tells the player when that is the cause.
 - **App stores later**: wrap the same web build with Capacitor.
 - **Backend**: Supabase/Postgres for accounts and the Ledger. The server runs the same engine files to re-check every solve.
 - **Multiplayer**: Colyseus, because it is JavaScript and can share the engine.
@@ -226,7 +256,7 @@ Procedural generation is a design pillar: numbers are never memorised, structure
 | # | Milestone | Proves |
 | --- | --- | --- |
 | M0 ✅ | 2D Training Grounds: 7 Rift types, Decode, Ledger | The maths engine works |
-| M1 ✅ | The drowned ruins in 3D: 4 gates, the Null Titan, powers, relics, cloaks, replay at higher tiers | The fantasy holds in 3D |
+| M1 ✅ | The drowned ruins in 3D: 4 activities, 5 question types, 3 enemies, the Null Titan, powers, relics, cloaks, tougher tides | The fantasy holds in 3D |
 | M2 | Accounts, server-validated solves, Ledger v1, weekly digest | Parents can see evidence |
 | M3 | Squads co-op Rifts, ping wheel, Daily Storm, streaks | Retention loop |
 | M4 | Paper Bridge + Homework Mode (Claude tutor) | Transfer to exam format |

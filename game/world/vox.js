@@ -22,12 +22,12 @@
     box(x0, y0, z0, x1, y1, z1, c, o) { for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (!o || !o.skip || !o.skip(x, y, z)) this.set(x, y, z, c, o); return this; }
     cut(x0, y0, z0, x1, y1, z1) { for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) this.del(x, y, z); return this; }
     ball(cx, cy, cz, r, c, o) { const R = Math.ceil(r), sy = (o && o.sy) || 1; for (let y = -Math.ceil(R * sy); y <= R * sy; y++) for (let z = -R; z <= R; z++) for (let x = -R; x <= R; x++) if (x * x + (y * y) / (sy * sy) + z * z <= r * r + 0.4 && !(o && o.skip && o.skip(x, y, z))) this.set(cx + x, cy + y, cz + z, c, o); return this; }
-    geometry(ox, oy, oz) {
+    geometry(ox, oy, oz, cull) {
       const n = this.m.size, P = [], N = [], C = [], X = [], I = [], s = this.s; ox = ox || 0; oy = oy || 0; oz = oz || 0; let q = 0; void n;
       this.m.forEach(([x, y, z, c, gl, sw]) => {
         const base = linear(c), j = 0.84 + hash(x + 31, y, z - 17) * 0.32, p = [x, y, z];
         for (let f = 0; f < 6; f++) {
-          const { n: d, ax, u, v, pos, corners } = F[f]; if (this.has(x + d[0], y + d[1], z + d[2])) continue;
+          const { n: d, ax, u, v, pos, corners } = F[f]; if (cull && ((y + 1 + oy) * s < -0.5 || (d[1] < 0 && y + oy <= 0))) continue; if (this.has(x + d[0], y + d[1], z + d[2])) continue;
           const ao = [];
           for (let k = 0; k < 4; k++) {
             const cu = corners[k][0], cv = corners[k][1], w = [p[0], p[1], p[2]]; w[ax] += pos ? 1 : 0; w[u] += cu; w[v] += cv;
@@ -41,7 +41,7 @@
       });
       const G = new T.BufferGeometry(); G.setAttribute("position", new T.BufferAttribute(new Float32Array(P), 3)); G.setAttribute("normal", new T.BufferAttribute(new Int8Array(N), 3, true)); G.setAttribute("color", new T.BufferAttribute(new Uint16Array(C), 3, true)); G.setAttribute("fx", new T.BufferAttribute(new Uint8Array(X), 2, true)); G.setIndex(new T.BufferAttribute(q > 65535 ? new Uint32Array(I) : new Uint16Array(I), 1)); G.computeBoundingSphere(); return G;
     }
-    mesh(ox, oy, oz, mat) { const m = new T.Mesh(this.geometry(ox, oy, oz), mat || g.FW.gfx.stone); m.castShadow = m.receiveShadow = true; return m; }
+    mesh(ox, oy, oz, mat) { const m = new T.Mesh(this.geometry(ox, oy, oz, !mat || g.FW.gfx.scenery.has(mat)), mat || g.FW.gfx.stone); m.castShadow = m.receiveShadow = true; return m; }
   }
   g.FW = { Vox, hash, smooth };
 })(window);
