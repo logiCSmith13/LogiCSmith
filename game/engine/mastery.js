@@ -14,7 +14,8 @@
     return fresh();
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* ignore */ } }
-  const dayKey = (t) => new Date(t).toISOString().slice(0, 10);
+  // Local calendar day. UTC would flip the day at 8am in Singapore and break streaks.
+  const dayKey = (t) => { const d = new Date(t), p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 
   function touchStreak() {
     const today = dayKey(Date.now());
@@ -38,7 +39,7 @@
     x.p = Math.max(0, Math.min(1, x.p + LR * (quality - x.p)));
     x.attempts++; if (clean) x.clean++; x.last = Date.now();
     const xp = Math.round(rift.marks * 10 * quality) + (r.seconds < 90 ? 5 : 0) + (r.exam ? 10 : 0) + (r.due ? 10 : 0);
-    const coins = Math.round(xp / 2);
+    const coins = Math.round(xp / 2) * (r.due ? 2 : 1);   // the map promises double coins for reviews
     s.xp += xp; s.coins += coins; touchStreak();
     if (r.exam) { s.examSolves++; if (clean) s.examClean++; }
     s.history.push({ t: Date.now(), h: rift.heuristic, q: quality, exam: !!r.exam, marks: rift.marks, secs: r.seconds });
@@ -81,7 +82,8 @@
     }
     return out;
   }
+  function addCoins(n) { s.coins = Math.max(0, s.coins + n); save(); }
   function reset() { s = fresh(); save(); }
 
-  global.FracturaMastery = { state: () => s, record, levelFor, level, levelProgress, isDue, dueOrder, predictedAL, activity, reset, save };
+  global.FracturaMastery = { state: () => s, record, levelFor, level, levelProgress, isDue, dueOrder, predictedAL, activity, reset, save, addCoins };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -37,20 +37,19 @@ Two important billing facts:
    API key there and add a small amount of credit (US$5–10 goes a long way for text
    tutoring). Set a monthly spend limit in the console so there are no surprises.
 
-## 🎮 FRACTURA — the game (prototype)
+## 🎮 FRACTURA — the game
 
-`game/` holds the design and a playable vertical slice of **FRACTURA**, a PSLE maths game where
-building the world with unit blocks *is* drawing the bar model, heuristics are gear, and formulas are
-crafting recipes. Open `game/index.html` (or `https://logicsmith13.github.io/LogiCSmith/game/`).
+`game/` holds **FRACTURA**, a 3D browser game for PSLE maths. Players collect unit blocks and lay them on rails to
+rebuild broken bridges. The rails are bar models. Open `game/index.html`, or run `npx serve .` and visit `/game/`.
 
 | File | Purpose |
 | --- | --- |
-| `game/DESIGN.md` | Game design document — genre decision, core loop, heuristics-as-gear, transfer ladder, parent Ledger, seasons, safety, milestones |
-| `game/ASTRA_PROMPT.md` | The master prompt + sprint prompts to hand to ASTRA to develop the production game |
-| `game/engine/problems.js` | Procedural PSLE Rift generators (7 heuristic families × 3 tiers), each with game hook + exam word problem |
-| `game/engine/model.js` | Validators for bar models, splits and formula recipes — the contract the 3D build must keep |
-| `game/engine/mastery.js` | Mastery, spaced repetition, XP, predicted AL band (placeholder) |
-| `game/game.js`, `game/index.html`, `game/styles.css` | Playable Forge Mode: map → Rift → Decode card, Daily Storm, parent Ledger, Codex |
+| `game/index.html`, `game/world/` | The 3D isle: terrain, player, Forge Mode, boss, menus |
+| `game/practice.html` | Training Grounds: all seven heuristics in 2D, plus the parent Ledger |
+| `game/engine/` | The maths: question generators, bar-model checking, mastery. No drawing code |
+| `game/DESIGN.md`, `game/ROADMAP.md` | Game design, and what to build next |
+| `game/tests/` | `node game/tests/engine.test.js` (questions) `node game/tests/play.js` (plays the whole isle) and `node game/tests/practice.js` (2D puzzles) |
+| `game/vendor/` | Three.js and two fonts, stored locally so no outside server is needed |
 
 ## Files
 

@@ -1,0 +1,38 @@
+/* Run: node game/tests/engine.test.js */
+const path = require("path"), assert = require("assert");
+["problems", "comparison", "model", "mastery"].forEach((f) => require(path.join(__dirname, "../engine", f + ".js")));
+const P = globalThis.FracturaProblems, C = globalThis.FracturaComparison, V = globalThis.FracturaModel, M = globalThis.FracturaMastery;
+const canon = (r) => { const st = { rows: {}, placed: {} }; r.rows.forEach((x) => (st.rows[x.key] = { units: x.units, extra: !!x.extra })); r.knowns.forEach((k) => (st.placed[k.id] = k.target)); return st; };
+let n = 0, traps = 0;
+
+for (const v of C.VARIANTS) for (let lv = 1; lv <= 3; lv++) for (let i = 0; i < 800; i++) {
+  const r = C.generate(v, lv); n++;
+  const ctx = `${v} L${lv} ${r.word}`;
+  assert(V.validateBuilder(r, canon(r)).ok, "canonical model rejected: " + ctx);
+  // Solve independently of the generator: find u from the known tag on the model, then check the story.
+  const U = r.rows.map((x) => x.units), k = U[0], N = r.knowns[0].value, d = v === "trio" ? r.rows[2].extra : 0;
+  const cover = { total: U.reduce((a, b) => a + b, 0), part: k, diff: k - 1, trio: U.reduce((a, b) => a + b, 0) }[v];
+  const u = (N - d) / cover;
+  assert(Number.isInteger(u) && u > 0, "unit not whole: " + ctx);
+  const q = r.word.split(". ").pop();
+  const want = /altogether\?/.test(q) ? (k + 1) * u : /How many more/.test(q) ? (k - 1) * u : k * u;
+  assert.strictEqual(r.answer, want, "answer does not match the question asked: " + ctx);
+  assert.strictEqual(r.steps[r.steps.length - 1].a, r.answer, ctx);
+  assert(r.working[r.working.length - 1].endsWith("= " + r.answer), ctx);
+  for (const s of r.steps) { assert(Number.isInteger(s.a) && s.a > 0 && s.hint, ctx); for (const t of s.traps) { traps++; assert(t.v !== s.a && t.msg, ctx); } }
+  // Wrong pictures must be rejected, each with a matching nudge.
+  const bad = canon(r); bad.rows.a.units++;
+  const mis = canon(r); mis.placed.n = r.knowns[0].target === "total" ? "diff" : "total";
+  const dbl = canon(r); Object.values(dbl.rows).forEach((x) => (x.units *= 2));
+  for (const b of [bad, mis, dbl]) { const res = V.validateBuilder(r, b); assert(!res.ok && res.nudges.length === res.problems.length && res.nudges.every(Boolean), ctx); }
+}
+for (const h of P.ORDER) for (let lv = 1; lv <= 3; lv++) for (let i = 0; i < 300; i++) {
+  const r = P.generate(h, lv); n++;
+  assert(r.hook && r.word && Number.isFinite(r.answer) && r.steps.every((s) => Number.isFinite(s.a) && s.hint), h);
+  if (r.mode === "builder") assert(V.validateBuilder(r, canon(r)).ok, h);
+}
+// Reviews pay double coins, as the map says.
+const r = C.generate("total", 1), base = { hints: 0, errors: 0, seconds: 200 };
+const one = M.record(r, base), two = M.record(r, Object.assign({ due: true }, base));
+assert.strictEqual(two.coins, Math.round(two.xp / 2) * 2); assert(two.coins > one.coins);
+console.log(`ENGINE_OK ${n} questions, ${traps} mistake traps checked`);

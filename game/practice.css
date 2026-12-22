@@ -25,6 +25,7 @@ main { max-width: 1040px; margin: 0 auto; padding: 18px 16px 60px; }
 .hud-pill, .pill { background: var(--panel2); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-size: 0.85rem; font-weight: 600; }
 .hud-nav { display: flex; gap: 6px; }
 .hud-nav button { background: transparent; color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; font-size: 0.85rem; }
+.hud-link { color: var(--cyan); text-decoration: none; border: 1px solid var(--cyan); border-radius: 10px; padding: 6px 10px; font-size: 0.85rem; }
 .hud-nav button:hover { border-color: var(--cyan); }
 
 /* Buttons */

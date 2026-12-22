@@ -1,7 +1,7 @@
-/* FRACTURA — playable vertical slice of Forge Mode (DOM-based).
+/* FRACTURA — Training Grounds: 2D versions of all seven Rift types.
    Screens: title → map → rift → decode; plus ledger (parents) and codex.
-   The 3D production build replaces the rendering here but must keep the
-   same engine contract (engine/*.js). */
+   The 3D isle in world/ shares the same engine contract (engine/*.js)
+   and the same save, so progress in either one shows in the Ledger. */
 (function (global) {
   "use strict";
   const P = global.FracturaProblems, M = global.FracturaMastery, V = global.FracturaModel;
@@ -320,7 +320,7 @@
       </div>
       <div class="stat"><div class="l">Rifts per day, last 14 days</div><svg class="spark" viewBox="0 0 100 64" preserveAspectRatio="none"><polyline fill="none" stroke="#00e5d4" stroke-width="1.5" points="${pts}"/></svg></div>
       <table class="ltable"><tr><th>Heuristic</th><th>Mastery</th><th>Rifts</th><th>Independent</th><th>Exam-format clean</th><th>Last</th></tr>${rows}</table>
-      <div class="note"><b>How to read this.</b> ${esc(al.note)} Mastery moves with how independently each Rift was solved. 🔁 marks a heuristic that is due for review — the game pays double there. In production the band is calibrated against the weekly Paper Bridge exam sim; the prototype only shows the direction of travel.</div>
+      <div class="note"><b>How to read this.</b> ${esc(al.note)} Mastery moves with how independently each Rift was solved. 🔁 marks a heuristic that is due for review — the game pays double coins there. In production the band is calibrated against the weekly Paper Bridge exam sim; the prototype only shows the direction of travel.</div>
       <p style="margin-top:14px"><button class="btn-ghost small" id="btn-reset">Reset this device's save</button></p>`;
     $("#btn-reset").onclick = () => { if (confirm("Erase all progress on this device?")) { M.reset(); renderLedger(); renderHud(); } };
   }
@@ -341,7 +341,8 @@
     $("#btn-abandon").onclick = () => { S.queue = null; show("map"); };
     $("#btn-next").onclick = () => (S.queue ? nextInQueue() : startRift(S.rift.heuristic));
     if (M.state().history.length) $("#btn-start").textContent = "▶ Continue";
-    show("title");
+    const want = location.hash.slice(1);   // the 3D isle links straight to #ledger, #codex or #map
+    show(["map", "ledger", "codex"].includes(want) ? want : "title");
   }
   document.addEventListener("DOMContentLoaded", init);
   global.Fractura = { S, startRift, show };

@@ -2,114 +2,82 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FRACTURA — Reforge the Shattered Isles</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>FRACTURA: Comparison Coast</title>
+  <meta name="description" content="A 3D adventure where building the bridge is drawing the bar model. PSLE maths problem solving for ages 10 to 12." />
+  <link rel="preload" href="vendor/fonts/lilita-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="world/world.css" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚒️</text></svg>" />
 </head>
 <body>
-  <header class="hud">
-    <div class="hud-brand"><span class="hud-logo">⚒️</span> FRACTURA <span class="hud-tag">prototype</span></div>
-    <div class="hud-stats">
-      <div class="hud-level"><span id="hud-level">Lv 1</span><div class="xpbar"><div id="hud-xp"></div></div></div>
-      <div class="hud-pill" title="Forge Coins">🪙 <span id="hud-coins">0</span></div>
-      <div class="hud-pill" title="Streak">🔥 <span id="hud-streak">0</span></div>
+  <canvas id="view" aria-label="Game world"></canvas>
+  <div id="labels"></div>
+
+  <div id="hud" hidden>
+    <div id="goal"><small id="goal-k"></small><b id="goal-t"></b></div>
+    <div id="purse"><span title="Unit blocks in your bag"><i class="ic unit"></i><b id="h-bag">0</b></span><span title="Forge Coins"><i class="ic coin"></i><b id="h-coin">0</b></span><span title="Hidden shards"><i class="ic shard"></i><b id="h-shard">0/4</b></span></div>
+    <button type="button" id="b-menu" aria-label="Menu">☰</button>
+    <div id="bosshp" hidden></div>
+    <button type="button" id="act" hidden></button>
+    <div id="keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span><span><kbd>Space</kbd> jump</span><span><kbd>F</kbd> hammer</span><span><kbd>E</kbd> use</span><span>drag to look</span></div>
+    <div id="touch"><div id="stick"><i></i></div><button type="button" id="t-hit" aria-label="Hammer">🔨</button><button type="button" id="t-jump" aria-label="Jump">⤒</button></div>
+  </div>
+  <div id="cinder" role="status" aria-live="polite" hidden><i></i><p></p></div>
+
+  <section id="forge" hidden aria-label="Forge">
+    <div id="fq"></div>
+    <div id="fdock">
+      <p id="fsay" role="status" aria-live="polite"></p>
+      <div id="fbuild">
+        <div id="frows"></div>
+        <div id="fside"><div id="ftags"></div><small id="ftagnote"></small></div>
+        <button type="button" id="f-reforge" class="big">Reforge</button>
+      </div>
+      <div id="fsteps" hidden>
+        <div id="fqn"><div id="fdots"></div><p id="fask"></p><output id="fval" class="empty">?</output></div>
+        <div id="fpad"></div>
+      </div>
+      <div id="fmore"><button type="button" id="f-hint">Hint</button><button type="button" id="f-leave">Step away</button></div>
     </div>
-    <nav class="hud-nav">
-      <button data-go="map">🗺️ Map</button>
-      <button data-go="codex">📜 Codex</button>
-      <button data-go="ledger">📊 Ledger</button>
-    </nav>
-  </header>
+  </section>
 
-  <main>
-    <!-- Title -->
-    <section class="screen" id="screen-title">
-      <div class="hero">
-        <div class="hero-emblem">⚒️</div>
-        <h1>FRACTURA</h1>
-        <p class="hero-sub">Reforge the Shattered Isles</p>
-        <p class="hero-pitch">The world was shattered into <b>units</b>. Build them back — and discover that every bridge you rebuild is a PSLE question you can now solve.</p>
-        <div class="hero-actions">
-          <button class="btn-primary big" id="btn-start">▶ Enter Fractura</button>
-          <button class="btn-ghost" id="btn-parent">Parent? See the Forge Ledger</button>
-        </div>
-        <div class="hero-cards">
-          <div class="hcard"><b>🧱 Build = bar model</b>Stack unit blocks into bars. That IS the model drawing.</div>
-          <div class="hcard"><b>🧰 Gear = heuristics</b>Time Shard, Rewind Lens, Echo Scanner, Split Chisel…</div>
-          <div class="hcard"><b>🔥 Recipes = formulas</b>Craft area and volume on the Forge Bench.</div>
-          <div class="hcard"><b>🃏 Decode</b>Every solve flips a card: the exact exam question you just beat.</div>
-        </div>
-      </div>
-    </section>
+  <section id="title" class="over">
+    <div class="brand"><h1>FRACTURA</h1><p>The Skybridges are broken. Build the picture, find the number, cross the sky.</p>
+      <button type="button" class="big" id="go">Play</button>
+      <nav><a href="practice.html">Training Grounds</a><a href="practice.html#ledger">Parents: see progress</a></nav>
+    </div>
+  </section>
 
-    <!-- Map -->
-    <section class="screen" id="screen-map" hidden>
-      <div class="map-head">
-        <div>
-          <h2>The Shattered Isles</h2>
-          <p class="muted">Pick an isle. Each Rift is freshly generated — the numbers change, the thinking stays.</p>
-        </div>
-        <div class="map-actions">
-          <span class="pill" id="al-pill"></span>
-          <button class="btn-primary" id="btn-storm">⛈️ Daily Storm (5 Rifts)</button>
-        </div>
-      </div>
-      <div class="isles" id="isles"></div>
-    </section>
+  <section id="decode" class="over dim" hidden>
+    <div class="sheet"><h2>Decoded</h2><p class="lead" id="d-lead"></p>
+      <div class="two"><div class="mine"><h3>What you built</h3><div id="d-model"></div><p id="d-legend"></p></div><div class="paper"><h3>The same thing in an exam</h3><p id="d-word"></p><ol id="d-work"></ol><p id="d-ans"></p></div></div>
+      <div class="foot"><p id="d-gain"></p><button type="button" class="big" id="d-go">Cross the bridge</button></div></div>
+  </section>
 
-    <!-- Rift -->
-    <section class="screen" id="screen-rift" hidden>
-      <div class="rift-head">
-        <div>
-          <div class="rift-isle" id="rift-isle"></div>
-          <div class="rift-gear muted" id="rift-gear"></div>
-        </div>
-        <span class="badge exam" id="rift-badge" hidden>📜 BLUEPRINT-FIRST · exam wording</span>
-        <button class="btn-ghost small" id="btn-abandon">✕ Leave Rift</button>
-      </div>
-      <p class="brief" id="rift-brief"></p>
-      <div class="forge" id="rift-area"></div>
-      <div class="feedback" id="feedback" aria-live="polite"></div>
-      <div class="steps" id="steps" hidden></div>
-    </section>
+  <section id="menu" class="over dim" hidden>
+    <div class="sheet small"><h2>Camp</h2>
+      <h3>Gauntlet</h3><div id="skins"></div><p class="lead" id="skin-note">Coins only come from playing. Looks never change the maths.</p>
+      <div class="row"><button type="button" id="m-sound">Sound: on</button><a href="practice.html">Training Grounds</a><a href="practice.html#ledger">Progress</a></div>
+      <div class="foot"><button type="button" class="big" id="m-close">Back to the isle</button></div></div>
+  </section>
 
-    <!-- Decode -->
-    <section class="screen" id="screen-decode" hidden>
-      <h2>🃏 Decode</h2>
-      <p class="muted">You just solved this. Same picture, two languages.</p>
-      <div class="decode">
-        <div class="dcard game"><div class="dcard-title">In Fractura</div><div id="decode-game"></div></div>
-        <div class="dcard exam"><div class="dcard-title">In the PSLE paper</div><div id="decode-exam"></div></div>
-      </div>
-      <div class="reward" id="decode-reward"></div>
-      <div class="decode-actions">
-        <button class="btn-primary big" id="btn-next">Next Rift ➜</button>
-        <button class="btn-ghost" data-go="map">Back to the map</button>
-      </div>
-    </section>
+  <section id="ending" class="over dim" hidden>
+    <div class="sheet small"><h2>Comparison Coast is whole again</h2><p class="lead" id="e-text"></p><div id="e-stats"></div>
+      <div class="foot"><button type="button" class="big" id="e-go">Next tide</button><a href="practice.html">Try the other isles</a></div></div>
+  </section>
+  <section id="nogl" class="over dim" hidden><div class="sheet small"><h2>This device can't show the 3D isle</h2><p class="lead">The Training Grounds have the same puzzles in 2D.</p><div class="foot"><a class="big" href="practice.html">Open Training Grounds</a></div></div></section>
 
-    <!-- Ledger (parent view) -->
-    <section class="screen" id="screen-ledger" hidden>
-      <h2>📊 Forge Ledger</h2>
-      <p class="muted">For parents and tutors. Independence means solved with no hints and no wrong tries.</p>
-      <div id="ledger"></div>
-    </section>
-
-    <!-- Codex -->
-    <section class="screen" id="screen-codex" hidden>
-      <h2>📜 Codex of Decoded Rifts</h2>
-      <p class="muted">Every card here is a real exam-style question you have already beaten.</p>
-      <div id="codex"></div>
-    </section>
-  </main>
-
+  <script src="vendor/three.global.min.js"></script>
   <script src="engine/problems.js"></script>
+  <script src="engine/comparison.js"></script>
   <script src="engine/model.js"></script>
   <script src="engine/mastery.js"></script>
-  <script src="game.js"></script>
+  <script src="world/terrain.js"></script>
+  <script src="world/models.js"></script>
+  <script src="world/audio.js"></script>
+  <script src="world/player.js"></script>
+  <script src="world/forge.js"></script>
+  <script src="world/boss.js"></script>
+  <script src="world/main.js"></script>
 </body>
 </html>

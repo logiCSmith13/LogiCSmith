@@ -1,0 +1,216 @@
+/* FRACTURA 3D — Forge Mode. The player lays unit blocks on rails: that IS the bar model.
+   Maths rules live in engine/model.js and engine/comparison.js; this file only draws them. */
+(function (g) {
+  "use strict";
+  const T = g.THREE, FW = g.FW, { box, group, mat } = FW.models, V = g.FracturaModel;
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const ROW = 1.95, MAX = 8;
+  let cur = null, scene, api, typed = "", camera;
+  const slotEls = {}, nameEls = {};
+
+  function init(sc, cm, a) {
+    scene = sc; camera = cm; api = a;
+    const pad = $("fpad");
+    ["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "OK"].forEach((k) => {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = k; b.className = k === "OK" ? "ok" : ""; b.setAttribute("aria-label", k === "⌫" ? "Delete" : k === "OK" ? "Check answer" : k);
+      b.onclick = () => press(k); pad.appendChild(b);
+    });
+    $("f-reforge").onclick = check; $("f-hint").onclick = hint; $("f-leave").onclick = () => leave();
+  }
+  const nameOf = (row) => (cur.exam ? row.exam : row.game);
+  // "{a}" → "Ali" in exam wording, "the Sun core" in game wording, with a capital at the start of a sentence.
+  const fill = (str) => String(str).replace(/(^|[.?!] )?\{(\w)\}/g, (m, start, k) => { const row = cur.rift.rows.find((r) => r.key === k); return (start || "") + (cur.exam ? "" : start === undefined ? "the " : "The ") + nameOf(row); });
+  function label(text) {
+    if (cur.tex[text]) return cur.tex[text];
+    const c = document.createElement("canvas"); c.width = 128; c.height = 80; const x = c.getContext("2d");
+    x.fillStyle = "#3b1a0c"; x.textAlign = "center"; x.textBaseline = "middle"; x.font = `${text.length > 4 ? 34 : 54}px "Lilita One", "Arial Black", sans-serif`; x.fillText(text, 64, 42);
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return (cur.tex[text] = new T.MeshBasicMaterial({ map: t, transparent: true }));
+  }
+  const planeGeo = new T.PlaneGeometry(0.92, 0.58);
+
+  /* o: { rift, exam, at: Vector3 (centre of rails), due, breaks: [stepIndex], onBreak(i), onDone(result) } */
+  function begin(o) {
+    end();
+    cur = Object.assign({ st: { rows: {}, placed: {} }, sel: null, meshes: {}, phase: "build", step: 0, hints: 0, errors: 0, fails: 0, secs: 0, tex: {}, breaks: [], paid: new Set() }, o);
+    cur.rig = group(scene, o.at.x, o.at.y, o.at.z); cur.lines = group(cur.rig);
+    o.rift.rows.forEach((row, i) => {
+      cur.st.rows[row.key] = { units: 0, extra: false }; cur.meshes[row.key] = { units: [], extra: null };
+      const rail = box(cur.rig, MAX + 0.6, 0.14, 1.1, "#3b3560", MAX / 2, rowY(i) - 0.6, 0); rail.userData.row = row.key;
+      box(cur.rig, 0.12, 1.1, 1.1, "#ffb648", -0.14, rowY(i), 0, 0.5);
+      const hit = new T.Mesh(FW.terrain.boxGeo, new T.MeshBasicMaterial({ visible: false })); hit.scale.set(MAX + 0.6, 1.5, 1.2); hit.position.set(MAX / 2, rowY(i), 0); hit.userData.row = row.key; cur.rig.add(hit); (cur.hits = cur.hits || []).push(hit);
+    });
+    cur.sel = o.rift.knowns[0].id;
+    open();
+  }
+  const rowY = (i) => (cur.rift.rows.length - 1 - i) * ROW;
+  function open() { cur.open = true; cur.rig.visible = true; if (!cur.miss) say(""); $("forge").hidden = false; paint(); }
+  function close() { cur.open = false; cur.rig.visible = false; $("forge").hidden = true; hideLabels(); }
+  function leave() { close(); api.left(); }
+  function hideLabels() { [slotEls, nameEls].forEach((m) => Object.values(m).forEach((e) => (e.hidden = true))); }
+  function end() { if (!cur) return; scene.remove(cur.rig); hideLabels(); $("forge").hidden = true; cur = null; }
+
+  // ---- building ----
+  function setUnits(key, d) {
+    if (!cur || cur.phase !== "build") return;
+    const s = cur.st.rows[key], ms = cur.meshes[key], i = cur.rift.rows.findIndex((r) => r.key === key);
+    if (d > 0) {
+      if (s.units >= MAX) return;
+      api.take(); s.units++;
+      const m = group(cur.rig, s.units - 0.5, rowY(i) + 4, 0); m.userData.ty = rowY(i);
+      box(m, 0.95, 1, 1, "#ff9a3d", 0, 0, 0, 0.18); box(m, 0.95, 0.12, 1.02, "#ffd166", 0, 0.46, 0, 0.35);
+      const p = new T.Mesh(planeGeo, label("1 unit")); p.position.z = 0.52; m.add(p); m.userData.face = p;
+      ms.units.push(m); api.tween(0.2, (t) => (m.position.y = rowY(i) + 4 * (1 - t * t))); FW.audio.place(s.units);
+    } else { if (!s.units) return; s.units--; cur.rig.remove(ms.units.pop()); api.give(); FW.audio.remove(); }
+    layExtra(key); tidyTags(); paint();
+  }
+  function toggleExtra(key) {
+    if (cur.phase !== "build") return;
+    const s = cur.st.rows[key], ms = cur.meshes[key], i = cur.rift.rows.findIndex((r) => r.key === key);
+    s.extra = !s.extra;
+    if (s.extra) { ms.extra = group(cur.rig, 0, rowY(i), 0); box(ms.extra, 0.62, 0.8, 0.9, "#29cdbb", 0, -0.08, 0, 0.3); FW.audio.place(3); } else { cur.rig.remove(ms.extra); ms.extra = null; FW.audio.remove(); }
+    layExtra(key); tidyTags(); paint();
+  }
+  function layExtra(key) { const m = cur.meshes[key]; if (m.extra) m.extra.position.x = cur.st.rows[key].units + 0.34; }
+
+  // ---- number tags and the places they can go ----
+  function targets() {
+    const rows = cur.rift.rows, st = cur.st.rows, out = [];
+    if (!rows.every((r) => st[r.key].units > 0)) return out;
+    const len = (r) => st[r.key].units + (st[r.key].extra ? 0.68 : 0), longest = Math.max(...rows.map(len));
+    out.push({ id: "total", cap: "altogether", x: longest + 1.25, y: ((rows.length - 1) * ROW) / 2 });
+    if (cur.rift.variant !== "trio") {
+      rows.forEach((r, i) => out.push({ id: "row:" + r.key, cap: "this bar", x: len(r) / 2, y: rowY(i) + 0.92 }));
+      const a = st.a.units, b = st.b.units; if (a > b) out.push({ id: "diff", cap: "the gap", x: (a + b) / 2, y: rowY(1) });
+    } else rows.forEach((r, i) => { if (st[r.key].extra) out.push({ id: "extra:" + r.key, cap: "extra", x: st[r.key].units + 1.45, y: rowY(i) }); });
+    return out;
+  }
+  function tidyTags() { const ok = new Set(targets().map((t) => t.id)); Object.keys(cur.st.placed).forEach((id) => { if (!ok.has(cur.st.placed[id])) { delete cur.st.placed[id]; cur.sel = cur.sel || id; } }); }
+  function drop(target) {
+    if (cur.phase !== "build") return;
+    const placed = cur.st.placed, here = Object.keys(placed).find((k) => placed[k] === target);
+    if (cur.sel) { if (here) delete placed[here]; placed[cur.sel] = target; const next = cur.rift.knowns.find((k) => !placed[k.id]); cur.sel = next ? next.id : null; FW.audio.place(6); }
+    else if (here) { delete placed[here]; cur.sel = here; FW.audio.remove(); }
+    paint();
+  }
+  function check() {
+    if (cur.phase !== "build") return;
+    const res = V.validateBuilder(cur.rift, cur.st);
+    if (!res.ok) { cur.errors++; cur.fails++; FW.audio.soft(); say(fill(cur.fails === 1 ? res.nudges[0] : res.problems[0]), "soft"); return; }
+    cur.phase = "steps"; cur.sel = null; FW.audio.right(); say("Your model is true! Now find the numbers.", "good"); paint();
+    if (cur.breaks.includes(0)) { cur.phase = "wait"; api.after(0.8, () => { cur.phase = "steps"; pause(0); }); }
+  }
+  function pause(i) { if (!cur) return; close(); cur.onBreak(i); }
+
+  // ---- numbers ----
+  function press(k) {
+    if (!cur || !cur.open || cur.phase !== "steps") return;
+    if (k === "⌫") typed = typed.slice(0, -1); else if (k === "OK") return answer(); else if (typed.length < 5) typed += k;
+    FW.audio.tick(); $("fval").textContent = typed || "?"; $("fval").classList.toggle("empty", !typed);
+  }
+  function answer() {
+    if (!typed) return;
+    const st = cur.rift.steps[cur.step], v = +typed; typed = "";
+    if (v !== st.a) {
+      cur.errors++; cur.miss = (cur.miss || 0) + 1; FW.audio.soft(); paint();
+      const trap = (st.traps || []).find((t) => t.v === v);
+      say(fill(trap ? trap.msg : cur.miss > 1 ? st.hint : "Not yet. Look at your model again."), "soft"); return;
+    }
+    cur.miss = 0; cur.step++;
+    if (v === cur.rift.unit && !cur.unitShown) { cur.unitShown = true; Object.values(cur.meshes).forEach((m) => m.units.forEach((b) => { b.userData.face.material = label(String(v)); api.tween(0.3, (t) => b.scale.setScalar(1 + Math.sin(t * Math.PI) * 0.18)); })); }
+    if (cur.step >= cur.rift.steps.length) {
+      cur.phase = "done"; FW.audio.forge(); say("Reforged!", "good"); paint();
+      const res = { rift: cur.rift, exam: cur.exam, due: cur.due, hints: cur.hints, errors: cur.errors, seconds: Math.round(cur.secs) }, c = cur;
+      api.after(0.9, () => { close(); c.onDone(res); }); return;
+    }
+    FW.audio.right(); say(cur.unitShown && v === cur.rift.unit ? `Every block is worth ${v}.` : "Yes. Next.", "good"); paint();
+    if (cur.breaks.includes(cur.step)) { cur.phase = "wait"; api.after(0.8, () => { cur.phase = "steps"; pause(cur.step); }); }
+  }
+  function hint() {
+    const id = cur.phase === "build" ? "b" + cur.fails : "s" + cur.step;
+    if (!cur.paid.has(id)) { cur.paid.add(id); cur.hints++; }
+    if (cur.phase === "build") { const res = V.validateBuilder(cur.rift, cur.st); say(fill(res.ok ? "That looks right to me. Press Reforge!" : res.problems[0]), "hint"); }
+    else if (cur.phase === "steps") say(fill(cur.rift.steps[cur.step].hint), "hint");
+  }
+  function say(t, cls) { const e = $("fsay"); e.textContent = t; e.className = cls || ""; }
+
+  // ---- painting ----
+  function paint() {
+    const r = cur.rift, build = cur.phase === "build", q = $("fq");
+    q.className = cur.exam ? "paper" : "";
+    q.innerHTML = (cur.exam ? "<small>Exam wording</small>" : "") + "<p>" + (cur.exam ? esc(r.word) : esc(r.hook).replace(/\b(\d+)\b/g, "<b>$1</b>")) + "</p>";
+    $("fbuild").hidden = !build; $("fsteps").hidden = build;
+    if (build) {
+      const rows = $("frows"); rows.innerHTML = "";
+      r.rows.forEach((row) => {
+        const d = document.createElement("div"), n = esc(nameOf(row)); d.className = "frow"; d.dataset.row = row.key;
+        d.innerHTML = `<span>${cur.exam ? "" : row.emoji + " "}${n}</span><button type="button" data-d="-1" aria-label="Remove a block from ${n}">−</button><output>${cur.st.rows[row.key].units}</output><button type="button" data-d="1" aria-label="Add a block to ${n}">+</button>` + (r.variant === "trio" ? `<button type="button" class="ex${cur.st.rows[row.key].extra ? " on" : ""}" aria-label="Extra piece on ${n}">+ bit more</button>` : "");
+        d.querySelectorAll("[data-d]").forEach((b) => (b.onclick = () => setUnits(row.key, +b.dataset.d)));
+        const ex = d.querySelector(".ex"); if (ex) ex.onclick = () => toggleExtra(row.key);
+        rows.appendChild(d);
+      });
+      const tags = $("ftags"); tags.innerHTML = "";
+      const ready = targets().length > 0;
+      r.knowns.forEach((k) => { if (cur.st.placed[k.id]) return; const b = document.createElement("button"); b.type = "button"; b.className = "ntag" + (cur.sel === k.id ? " on" : ""); b.textContent = k.label; b.onclick = () => { cur.sel = cur.sel === k.id ? null : k.id; paint(); }; tags.appendChild(b); });
+      $("ftagnote").textContent = r.knowns.every((k) => cur.st.placed[k.id]) ? "All tags placed." : !ready ? "Build a bar for each one first." : cur.sel ? "Tap the ? on your model that this number counts." : "Pick a number tag.";
+    } else {
+      const st = r.steps[Math.min(cur.step, r.steps.length - 1)];
+      $("fask").textContent = cur.phase === "done" ? "Done!" : fill(cur.exam && st.qx ? st.qx : st.q); $("fval").textContent = typed || "?"; $("fval").classList.toggle("empty", !typed);
+      $("fdots").innerHTML = r.steps.map((_, i) => `<i class="${i < cur.step ? "on" : ""}"></i>`).join("");
+    }
+    drawLines();
+  }
+  function drawLines() {                                             // brackets, drawn as thin boxes
+    cur.lines.clear(); const st = cur.st.rows, rows = cur.rift.rows, L = "#fff6df", placed = Object.values(cur.st.placed);
+    targets().forEach((t) => {
+      if (cur.phase !== "build" && !placed.includes(t.id)) return;
+      const c = placed.includes(t.id) ? "#5ff0d8" : L;
+      if (t.id === "total") { const h = (rows.length - 1) * ROW + 1, x = t.x - 0.6; box(cur.lines, 0.08, h, 0.08, c, x, t.y, 0.5, 1); [1, -1].forEach((s) => box(cur.lines, 0.3, 0.08, 0.08, c, x - 0.14, t.y + (s * h) / 2, 0.5, 1)); }
+      if (t.id === "diff") { const w = st.a.units - st.b.units; [0.42, -0.42].forEach((y) => box(cur.lines, w - 0.1, 0.06, 0.06, c, t.x, t.y + y, 0.5, 1)); box(cur.lines, 0.06, 0.84, 0.06, c, t.x + w / 2 - 0.05, t.y, 0.5, 1); }
+      if (t.id.startsWith("row")) { const w = t.x * 2; box(cur.lines, w - 0.1, 0.07, 0.07, c, t.x, t.y - 0.28, 0.5, 1); }
+    });
+  }
+  const v3 = new T.Vector3();
+  function put(e, x, y) { v3.set(cur.at.x + x, cur.at.y + y, cur.at.z + 0.55).project(camera); e.hidden = false; e.style.transform = `translate(-50%,-50%) translate(${((v3.x + 1) / 2) * innerWidth}px,${((1 - v3.y) / 2) * innerHeight}px)`; }
+  function update(dt) {
+    if (!cur || !cur.open) return; cur.secs += dt;
+    const seen = new Set(), cap = cur.rift.level === 1 && !cur.exam;
+    targets().forEach((t) => {
+      const id = Object.keys(cur.st.placed).find((k) => cur.st.placed[k] === t.id); if (cur.phase !== "build" && !id) return;
+      const e = slotEls[t.id] || (slotEls[t.id] = Object.assign(document.createElement("button"), { type: "button", className: "slot" }));
+      if (!e.isConnected) $("labels").appendChild(e);
+      e.onclick = () => drop(t.id); e.dataset.slot = t.id;
+      const txt = id ? cur.rift.knowns.find((k) => k.id === id).label : "?", html = `<b>${esc(txt)}</b>${cap && !id ? `<small>${t.cap}</small>` : ""}`;
+      if (e._h !== html) { e.innerHTML = html; e._h = html; e.setAttribute("aria-label", (id ? txt + " on " : "Place tag on ") + t.cap); }
+      e.classList.toggle("full", !!id); e.classList.toggle("want", !id && !!cur.sel); put(e, t.x, t.y); seen.add(t.id);
+    });
+    Object.keys(slotEls).forEach((k) => { if (!seen.has(k)) slotEls[k].hidden = true; });
+    cur.rift.rows.forEach((row, i) => { const e = nameEls[row.key] || (nameEls[row.key] = Object.assign(document.createElement("div"), { className: "rname" })); if (!e.isConnected) $("labels").appendChild(e); const n = nameOf(row); if (e._h !== n) { e.textContent = n; e._h = n; } put(e, -0.28, rowY(i)); });
+    ["c"].forEach((k) => { if (!cur.rift.rows.some((r) => r.key === k) && nameEls[k]) nameEls[k].hidden = true; });
+  }
+  // Camera: fit the rails between the question card and the dock, whatever the screen shape.
+  function view() {
+    const w = innerWidth, h = innerHeight, top = $("fq").getBoundingClientRect().bottom, bot = $("fdock").getBoundingClientRect().top, free = Math.max(120, bot - top), tan = Math.tan((camera.fov * Math.PI) / 360);
+    const used = Math.max(5, ...cur.rift.rows.map((r) => cur.st.rows[r.key].units + 1)), left = w < 700 ? 2.3 : 3.4, wide = used + left + 2.2, tall = cur.rift.rows.length * ROW + 0.7;
+    const d = Math.max(wide / (2 * tan * (w / h)), (tall * h) / free / (2 * tan)) + 0.6, cx = cur.at.x + (used + 2.2 - left) / 2, cy = cur.at.y + ((cur.rift.rows.length - 1) * ROW) / 2 + 0.2;
+    return { eye: v3a.set(cx, cy + 0.6, cur.at.z + d), look: v3b.set(cx, cy, cur.at.z), shift: h / 2 - (top + bot) / 2 };
+  }
+  const v3a = new T.Vector3(), v3b = new T.Vector3(), ray = new T.Raycaster(), nd = new T.Vector2();
+  function tap(e) { if (!cur || !cur.open || cur.phase !== "build") return; nd.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2); ray.setFromCamera(nd, camera); const h = ray.intersectObjects(cur.hits)[0]; if (h) setUnits(h.object.userData.row, 1); }
+  function keydown(e) {
+    if (!cur || !cur.open) return false;
+    if (e.code === "Escape") { leave(); return true; }
+    if (cur.phase === "build") return false;
+    if (/^\d$/.test(e.key)) { press(e.key); return true; } if (e.key === "Backspace") { press("⌫"); return true; } if (e.key === "Enter") { press("OK"); return true; }
+    return false;
+  }
+  const blocksWorld = () => Object.values(cur.meshes).flatMap((m) => m.units.map((b) => b.getWorldPosition(new T.Vector3())));
+
+  // The same model, drawn flat for the Decode card.
+  function flatModel(r) {
+    const total = Math.max(...r.rows.map((x) => x.units + (x.extra ? 0.7 : 0)));
+    const on = (id) => r.knowns.find((k) => k.target === id), tk = on("total"), dk = on("diff");
+    return `<div class="flat"><div>` + r.rows.map((x) => { const rk = on("row:" + x.key); return `<div class="fl"><span>${esc(x.exam)}</span><div class="fb" style="--n:${total}">${"<i>" + r.unit + "</i>"}${("<i>" + r.unit + "</i>").repeat(x.units - 1)}${x.extra ? `<i class="x">${x.extra}</i>` : ""}${dk && x.key === "b" ? `<i class="gap" style="flex:0 0 calc(100% * ${r.rows[0].units - 1} / ${total})">${dk.value} more</i>` : ""}</div>${rk ? `<em>${rk.value}</em>` : ""}</div>`; }).join("") + `</div>${tk ? `<strong>${tk.value}</strong>` : ""}</div>`;
+  }
+  Object.assign(FW, { forge: { init, begin, open, end, update, view, tap, keydown, flatModel, blocksWorld, cur: () => cur, esc } });
+})(window);

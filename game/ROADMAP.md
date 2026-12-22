@@ -1,0 +1,22 @@
+# FRACTURA roadmap
+
+Each step ends with something playable. Every mechanic ships with its Decode card and its Ledger tag.
+
+| Step | What gets built | How we know it worked |
+| --- | --- | --- |
+| Done | Comparison Coast in 3D, with four bridges and the Null Titan | The automated playthrough finishes the isle |
+| 1 | **Watch 3 to 5 students play.** Fix what confuses or bores them | They finish the isle unprompted and ask to go again |
+| 2 | Gap Gorge and Tidewell Harbour in 3D (more/less than, before and after) | Students pick the right tool without being told |
+| 3 | Splitshard Caverns, Echo Fields, Rewind Ruins and the Great Forge in 3D | All seven heuristics are in the 3D world |
+| 4 | Accounts, server-checked solves, weekly parent email | Parents open it without a reminder |
+| 5 | Paper Bridge: a weekly mini paper, marked with the LogiCSmith tutor | Scores can be compared with in-game mastery |
+| 6 | 8-week pilot with a before-and-after test and a comparison group | Evidence on whether grades move |
+| 7 | Co-op, seasons, Creator Mode | Players come back for each other |
+
+Step 6 comes before any promise to parents about grades. The predicted AL band stays labelled as an estimate until then.
+
+## Rules that do not change
+- If a feature could be replaced by a multiple-choice popup, redesign it.
+- Wrong answers never cost anything the player owns.
+- Hints are always available, and parents can see how many were used.
+- No ads, loot boxes, pay-to-skip or open chat. Nicknames only.

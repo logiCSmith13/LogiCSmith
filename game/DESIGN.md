@@ -1,6 +1,8 @@
 # FRACTURA — Reforge the Shattered Isles
 ### Game Design Document · v0.1 (LogiCSmith Games)
 
+> **Status:** Comparison Coast is playable in 3D (`index.html`). The other six isles are playable in 2D in the Training Grounds (`practice.html`). Next steps are in `ROADMAP.md`.
+
 > **One line:** A co-op sandbox puzzle-adventure where *building the world* **is** *drawing the bar model*.
 > The heuristics PSLE students forget become gear they equip; the formulas they can't recall become crafting recipes they discover.
 
@@ -25,7 +27,7 @@ So the mechanic we make fun must be the mechanic that is failing in the exam:
 
 The transfer trick — the thing that makes grades move — is the **Decode card**: every time a player reforges something,
 the game flips the card and shows the exact PSLE word problem they just solved, next to their own model.
-"That bridge you just built? That was 2019 PSLE Q14." Over time the scaffold fades (see §5) until the player is
+"That bridge you just built? That was this exam question." Over time the scaffold fades (see §5) until the player is
 solving exam wording first and *choosing* to build the model because it's the fastest way through.
 
 ---
@@ -89,7 +91,7 @@ Each PSLE heuristic is a tool with a *feel*. Matching tool to Rift is the meta-s
 | **Echo Scanner** | Supposition / guess & check / systematic listing | Dial a guess, hear the echo ("too low"), the scan log *is* the G&C table | Echo Fields |
 | **Rewind Lens** | Working backwards | Scrub a scene's timeline in reverse; each undo is an inverse operation | Rewind Ruins |
 | **Pattern Loom** | Patterns, make-a-table, simplify the problem | A grid that grows a sequence row by row | Loom Heights (S2) |
-| **Forge Bench** | Formulas — area, perimeter, volume, circles, angles, speed, average | Crafting grid: correct ingredients → blueprint learned | The Great Forge |
+| **Forge Bench** | Formulas — area, perimeter, volume, circles, angles, average | Crafting grid: correct ingredients → blueprint learned | The Great Forge |
 
 Design rules:
 - Gear is **earned in its isle** by the first tutorial Rift, then usable everywhere. Later isles mix Rifts so choosing gear matters.
@@ -101,6 +103,8 @@ Design rules:
 ## 5. The transfer ladder (why grades will move)
 
 Scaffolding fades per heuristic, driven by mastery, never by calendar:
+
+*In the 3D isle today:* bridge 4 is always exam wording, clues drop away on the third round, and common wrong answers get a specific explanation.
 
 | Rung | Mode | Trigger |
 | --- | --- | --- |
@@ -117,7 +121,7 @@ dim isles show a 🔁 marker and pay double coins. That is Anki, wearing a helme
 ## 6. Progression & retention (Fortnite / Roblox layer)
 
 - **Seasons** aligned to Singapore school terms (10 weeks). Each season = a curriculum arc + story arc + new isle + new gear.
-  Season 1 (P5/P6 core heuristics) → Season 2 (patterns, speed, percentage, angles) → Season 3 (PSLE full mix, Boss Rush).
+  Season 1 (P5/P6 core heuristics) → Season 2 (patterns, percentage, ratio, average) → Season 3 (PSLE full mix, Boss Rush).
 - **Forge Pass**: free track + premium track (cosmetics only). Progress is XP from solving — you cannot buy tiers.
 - **Daily Storm**: 5 mixed Rifts, due-for-review isles first. **Streaks** with a one-day "Ember Shield" repair.
 - **Squads (2–4)**: co-op Rifts where information is split across players (one sees the "×3", one sees the "48").
@@ -188,12 +192,13 @@ Procedural generation is a design pillar: numbers are never memorised, structure
 ---
 
 ## 11. Technical direction
-- **Prototype (this repo, `game/`)**: vanilla JS, no build step, runs on GitHub Pages. The engine layer
-  (`engine/problems.js`, `engine/model.js`, `engine/mastery.js`) is engine-agnostic and is the reusable asset.
-- **Production**: Godot 4 (free, exports to web + iOS + Android, GDScript is beginner-readable) *or* Unity if
-  the team already has it. Multiplayer: authoritative lightweight server (Nakama or Colyseus). Backend: Supabase/Postgres
-  for accounts, Ledger, Rift telemetry. Rift generators and validators are ported 1:1 from the JS engine and
-  shared between client and server (server re-validates every solve → cheat-proof Ledger).
+- **Client**: Three.js in the browser, plain scripts, no build step. It runs from a link on school laptops and
+  tablets with nothing to install, and hosts on GitHub Pages. Godot was the earlier plan. It was dropped because its
+  web builds are heavy for school devices and the maths engine would have to be rewritten.
+- **Engine** (`engine/`): question generators, validators and mastery, with no drawing code. 3D and 2D both use it.
+- **App stores later**: wrap the same web build with Capacitor.
+- **Backend**: Supabase/Postgres for accounts and the Ledger. The server runs the same engine files to re-check every solve.
+- **Multiplayer**: Colyseus, because it is JavaScript and can share the engine.
 - **AI**: the LogiCSmith Claude tutor (already in this repo) powers Homework Mode hints and Paper Bridge marking
   via the existing worker proxy — same "guide, don't give" prompt.
 
@@ -209,9 +214,15 @@ Procedural generation is a design pillar: numbers are never memorised, structure
 ## 13. Milestones
 | # | Milestone | Proves |
 | --- | --- | --- |
-| M0 | **Forge Mode vertical slice** (this prototype, 7 Rift types, Decode, Ledger) | The core verb is fun and exam-shaped |
-| M1 | One 3D isle (Comparison Coast) in Godot/Unity, gauntlet building, 12 Rifts, first boss | The fantasy holds in 3D |
+| M0 ✅ | 2D Training Grounds: 7 Rift types, Decode, Ledger | The maths engine works |
+| M1 ✅ | Comparison Coast in 3D: 4 bridges, the Null Titan, shards, skins, replay at higher tiers | The fantasy holds in 3D |
 | M2 | Accounts, server-validated solves, Ledger v1, weekly digest | Parents can see evidence |
 | M3 | Squads co-op Rifts, ping wheel, Daily Storm, streaks | Retention loop |
 | M4 | Paper Bridge + Homework Mode (Claude tutor) | Transfer to exam format |
 | M5 | Creator Mode, Forge League, Season 1 launch, tuition-centre pilot | Growth + proof study |
+
+---
+
+## 14. Syllabus note
+Speed is no longer in the primary syllabus from the 2026 PSLE, according to school briefings and tuition sources.
+Check the SEAB 0008 syllabus document before adding any new topic.
