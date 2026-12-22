@@ -32,7 +32,7 @@ solving exam wording first and *choosing* to build the model because it's the fa
 
 **Changed after the first playtest:** the 3D game no longer stops for a Decode card. The player skipped it and said solving the
 model was enough. The bridge to exam wording is now gate 4, which is written as an exam question, and every boss after the first.
-Solving with no hints and at most one slip earns a choice of one power. Using help costs nothing except that choice.
+Every gate gives a power. Solving with no hints and at most one slip widens the choice from two to three and pays bonus coins.
 
 ---
 
@@ -59,8 +59,8 @@ Islands hang in the sky broken into *units*. Bridges are missing segments. Golem
 Every broken thing is a comparison, a difference, a before-and-after.
 
 **The 3D look:** flooded gothic ruins at night, built from small voxels with realistic light. Wet flagstones mirror the
-braziers and the teal crystals in each gate. The camera is a distant, near-isometric view that trails the player. Click or tap to
-walk and strike, drag to turn, scroll or pinch to zoom. The city runs to the horizon, but only the stone courts can be walked on.
+braziers and the teal crystals in each gate. The camera is a distant, near-isometric view that trails the player. Left click to
+walk and strike, right click for a heavy blow, hold and drag to turn, scroll or pinch to zoom. A quick click never turns the view. The city runs to the horizon, but only the stone courts can be walked on.
 
 The player is a **Forgeling**, apprentice to the Smiths (LogiCSmith brand tie-in), wearing the **Forge Gauntlet**:
 pull *Units* out of the world, stack them into bars, split them, compare them — and when the model holds, the world
@@ -101,15 +101,25 @@ Playtesters found four crystal hunts and four bar models repetitive. Each court 
 | Flood tank | Volume | Lay the floor, raise the water layer by layer |
 | Rune stones | Number patterns | Walk onto the next figure, then leap to a far one |
 | Light beam | Angles | Pick the rule for the shape. The answer aims the beam, and a wrong one visibly misses |
+| The king's vault (on foot) | Fraction of a remainder | Smash 1/3 of the jars, then 1/4 of what is left. Each jar is 1 unit, so the real total follows |
+| The queen's garden (on foot) | Area and perimeter | Walk out a rectangle from a post until fence and area both fit, then find the path around it |
 
-Tide 1 is fixed: crystals and model, waves and pit, beacons and tank, circle and stones. Tide 2 brings in angles. From tide 3 both lists shuffle.
+Rune stones were the playtester's favourite, so three of the seven kinds are now answered with the body, not a keypad.
+**Your working** is written up on the left, one line per solved step, the way a student would set it out on paper.
+
+Tide 1 is fixed: crystals and model, waves and pit, beacons and vault, circle and stones. Tide 2 brings angles, the garden and the tank. From tide 3 both lists shuffle, always with two questions at the anvil and two on foot.
 
 ### The Hollow
 - **Zero** hunts steadily, **Seven** crouches and lunges, **Eight** is heavy and slams a marked circle. Every attack has a windup, and a roll beats it.
-- Health, speed and recovery scale with the court and the tide. In the beacon run and the circle they keep arriving until the job is done.
+- The first courts are gentle: few, slow, half a heart a hit. Numbers, health, damage, speed and recovery climb with the court and the tide. In the beacon run and the circle they keep arriving until the job is done.
 - The smith has five hearts. Losing them all resets part of the activity. Coins, relics, powers and question progress are never lost.
 - They vanish when a question opens, so thinking is never rushed. Wrong answers never cost health.
-- Every third hit in a row lands double damage.
+- Every third hit in a row lands heavier, and sets off the weapon's own trick.
+
+### Growing stronger (Camp, B key)
+- **Coins** come from solving, fighting and urns. They buy five weapons (faster, flame sweep, chain lightning, dark swords) and five armours (20% to 60% less damage, extra hearts).
+- **Relics** are hidden one to a court, four a tide. They unlock moves in order: Whirl 3, Fire burst 8, Chain lightning 14, Dark swords 20. The full set takes at least 12 tides, so it cannot be finished in a day.
+- None of it touches the maths. One blow always breaks exactly one jar, whatever is in hand.
 
 ---
 

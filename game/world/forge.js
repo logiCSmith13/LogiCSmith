@@ -44,7 +44,7 @@
     if (o.rift.kind) {                                               // not a bar model: hand the anvil to its kit
       const c = cur; c.hits = []; const hitGeo = new T.BoxGeometry(1, 1, 1), hitMat = new T.MeshBasicMaterial({ visible: false });
       c.kit = FW.kits[o.rift.kind](c, { box, group, cube, flat, say, tween: api.tween, after: (t, f) => api.after(t, () => cur === c && f()), paint: () => cur === c && paint(), pop: (m) => api.tween(0.3, (t) => m.scale.setScalar(1 + Math.sin(t * Math.PI) * 0.3)),
-        hit: (p, w, h, data) => { const m = new T.Mesh(hitGeo, hitMat); m.scale.set(w, h, 1); m.position.y = 0.25; m.userData = data; m.layers.set(1); p.add(m); } });
+        hit: (p, w, h, data) => { const m = new T.Mesh(hitGeo, hitMat); m.scale.set(w, h, 1); m.position.y = 0.25; m.userData = data; m.layers.set(1); p.add(m); c.hits.push(m); } });
       return open();
     }
     o.rift.rows.forEach((row, i) => {
@@ -60,10 +60,10 @@
   function open() { cur.open = true; cur.rig.visible = true; if (!cur.miss) say(cur.phase === "build" ? (cur.kit ? cur.kit.intro : opener()) : "Your model is still here. Now the numbers."); $("forge").hidden = false; paint(); }
   const thing = () => { const l = cur.rift.legend[cur.rift.legend.length - 1]; return l[cur.exam ? 1 : 0].replace(/s$/, ""); };
   function opener() { const r = cur.rift, one = r.rows.find((x) => x.units === 1); return r.rows.some((x) => cur.st.rows[x.key].units) ? "" : cur.coach ? fill(`Give {${one.key}} 1 block first. Then ask: how many times as many does {a} have?`) : ""; }
-  function close() { cur.open = false; cur.rig.visible = false; $("forge").hidden = true; hideLabels(); }
+  function close() { cur.open = false; FW.onfoot.work(null); cur.rig.visible = false; $("forge").hidden = true; hideLabels(); }
   function leave() { close(); api.left(); }
   function hideLabels() { [slotEls, nameEls, kitEls].forEach((m) => Object.values(m).forEach((e) => (e.hidden = true))); }
-  function end() { if (!cur) return; scene.remove(cur.rig); hideLabels(); $("forge").hidden = true; cur = null; }
+  function end() { if (!cur) return; scene.remove(cur.rig); hideLabels(); $("forge").hidden = true; FW.onfoot.work(null); cur = null; }
 
   // ---- building ----
   function setUnits(key, d) {
@@ -169,8 +169,8 @@
     const r = cur.rift, build = cur.phase === "build", q = $("fq");
     q.className = cur.exam ? "paper" : "";
     q.innerHTML = (cur.exam ? "<small>Exam wording</small>" : "") + "<p>" + (cur.exam ? esc(r.word) : esc(r.hook).replace(/\b(\d+(?:\/\d+)?)\b(?! m cubes)/g, "<b>$1</b>")) + "</p>";
-    const help = cur.hints > 0 || cur.errors > 1; $("fboon").textContent = help ? "" : cur.errors ? "One slip is fine. The reward still stands." : cur.prize; $("fnote").textContent = cur.kit ? cur.kit.note : `1 block = 1 equal share, not 1 ${thing()}`; $("f-reforge").textContent = (cur.kit && cur.kit.go) || "Forge it"; $("fside").hidden = !!cur.kit;
-    $("fbuild").hidden = !build; $("fsteps").hidden = build;
+    const help = cur.hints > 0 || cur.errors > 1; $("fboon").textContent = cur.boss ? (help ? "" : cur.prize) : help ? "You still earn a power for solving it." : cur.errors ? "One slip is fine. The bonus still stands." : cur.prize; $("fnote").textContent = cur.kit ? (cur.exam && r.examNote) || cur.kit.note : `1 block = 1 equal share, not 1 ${thing()}`; $("f-reforge").textContent = (cur.kit && cur.kit.go) || "Forge it"; $("fside").hidden = !!cur.kit;
+    $("fbuild").hidden = !build; $("fsteps").hidden = build; if (build) FW.onfoot.work(null); else FW.onfoot.work(r, cur.step, (s) => esc(fill(cur.exam && s.qx ? s.qx : s.q)), cur.phase === "done");
     if (build && cur.kit) { $("frows").innerHTML = ""; cur.kit.controls($("frows")); $("f-reforge").classList.toggle("wait", !cur.kit.ready()); return; }
     $("f-reforge").classList.remove("wait");
     if (build) {
@@ -227,11 +227,11 @@
   }
   // Camera: fit the rails between the question card and the dock, whatever the screen shape.
   function view() {
-    const w = innerWidth, h = innerHeight, top = $("fq").getBoundingClientRect().bottom, bot = $("fdock").getBoundingClientRect().top, free = Math.max(120, bot - top), tan = Math.tan((FOV * Math.PI) / 360);
-    if (cur.kit) { const b = cur.kit.bounds(), bw = Math.max(5, b.x1 - b.x0) + 1, bh = b.y1 - b.y0 + 0.5, d = Math.max(bw / (2 * tan * (w / h)), (bh * h) / free / (2 * tan)) + 1, cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2; return { eye: cur.rig.localToWorld(v3a.set(cx, cy + 0.5, d)), look: cur.rig.localToWorld(v3b.set(cx, cy, 0)), shift: h / 2 - (top + bot) / 2, fov: FOV, focus: d * SC, range: 1.8, dim: 0.72 }; }
+    const left0 = FW.onfoot.side(), w = innerWidth - left0, h = innerHeight, sideways = -left0 / 2, top = FW.onfoot.under($("fq")), bot = $("fdock").getBoundingClientRect().top, free = Math.max(120, bot - top), tan = Math.tan((FOV * Math.PI) / 360);
+    if (cur.kit) { const b = cur.kit.bounds(), bw = Math.max(5, b.x1 - b.x0) + 1, bh = b.y1 - b.y0 + 0.5, d = Math.max(bw / (2 * tan * (w / h)), (bh * h) / free / (2 * tan)) + 1, cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2; return { eye: cur.rig.localToWorld(v3a.set(cx, cy + 0.5, d)), look: cur.rig.localToWorld(v3b.set(cx, cy, 0)), shift: h / 2 - (top + bot) / 2, sideways, fov: FOV, focus: d * SC, range: 1.8, dim: 0.72 }; }
     const used = Math.max(5, ...cur.rift.rows.map((r) => cur.st.rows[r.key].units + 1)), left = w < 700 ? 2.3 : 3.4, wide = used + left + 2.2, tall = cur.rift.rows.length * ROW + 0.7;
     const d = Math.max(wide / (2 * tan * (w / h)), (tall * h) / free / (2 * tan)) + 0.6, cx = (used + 2.2 - left) / 2, cy = ((cur.rift.rows.length - 1) * ROW) / 2 + 0.2;
-    return { eye: cur.rig.localToWorld(v3a.set(cx, cy + 0.6, d)), look: cur.rig.localToWorld(v3b.set(cx, cy, 0)), shift: h / 2 - (top + bot) / 2, fov: FOV, focus: d * SC, range: 1.3, dim: 0.72 };
+    return { eye: cur.rig.localToWorld(v3a.set(cx, cy + 0.6, d)), look: cur.rig.localToWorld(v3b.set(cx, cy, 0)), shift: h / 2 - (top + bot) / 2, sideways, fov: FOV, focus: d * SC, range: 1.3, dim: 0.72 };
   }
   const v3a = new T.Vector3(), v3b = new T.Vector3(), ray = new T.Raycaster(), nd = new T.Vector2(); ray.layers.enable(1);
   function tap(x, y) { if (!cur || !cur.open || cur.phase !== "build") return; nd.set((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2); ray.setFromCamera(nd, camera); const h = ray.intersectObjects(cur.hits)[0]; if (h && cur.kit) { if (cur.kit.tap) cur.kit.tap(h.object.userData); } else if (h) setUnits(h.object.userData.row, 1); }

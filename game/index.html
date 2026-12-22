@@ -19,20 +19,23 @@
 
   <div id="hud" hidden>
     <div id="goal"><b id="goal-k"></b><span id="goal-t"></span><div id="goal-bar" hidden></div><div id="hearts" aria-label="Health"></div></div>
-    <div id="purse"><span title="Forge Coins"><i class="ic coin"></i><b id="h-coin">0</b></span><span title="Lost relics"><i class="ic shard"></i><b id="h-shard">0/4</b></span></div>
-    <button type="button" id="b-menu" aria-label="Menu">☰</button>
+    <div id="purse"><span title="Forge Coins"><i class="ic coin"></i><b id="h-coin">0</b></span><span title="Relics"><i class="ic shard"></i><b id="h-shard">0</b></span></div>
+    <button type="button" id="b-menu" aria-label="Camp and menu">☰</button>
     <div id="bosshp" hidden></div>
     <div id="power"><div id="h-boons"></div><small id="h-streak"></small></div>
+    <div id="skills"></div>
     <button type="button" id="b-roll" aria-label="Roll"><b>Roll</b><small>Space</small></button>
-    <div id="keys"><span><b>Click</b> walk, strike, use</span><span><b>Drag</b> turn</span><span><b>Scroll</b> zoom</span></div>
+    <div id="keys"><span><b>Left click</b> walk, strike</span><span><b>Right click</b> heavy</span><span><b>Hold and drag</b> turn</span><span><b>Scroll</b> zoom</span></div>
   </div>
   <div id="tip" role="status" aria-live="polite" hidden></div>
   <div id="banner" hidden></div>
 
   <section id="rune" hidden aria-label="Rune crossing">
-    <p id="r-word"></p><div id="r-figs"></div><p id="r-ask"></p>
-    <div id="r-row"><p id="r-say" role="status" aria-live="polite"></p><button type="button" id="r-hint">Hint</button></div>
+    <p id="r-word"></p><small id="r-step"></small><p id="r-ask"></p><div id="r-figs"></div>
+    <div id="r-row"><p id="r-say" role="status" aria-live="polite"></p><button type="button" id="r-set" hidden>Set the fence</button><button type="button" id="r-hint">Hint</button></div>
   </section>
+
+  <aside id="work" hidden aria-label="Your working"></aside>
 
   <section id="forge" hidden aria-label="Forge">
     <div id="fq"></div>
@@ -59,12 +62,14 @@
     </div>
   </section>
 
-  <section id="boons" class="over dim" hidden><div class="sheet"><h2>Solved without help</h2><p class="lead">Choose one power. It lasts until this tide ends.</p><div id="b-list"></div></div></section>
+  <section id="boons" class="over dim" hidden><div class="sheet"><h2 id="b-head"></h2><p class="lead" id="b-lead"></p><div id="b-list"></div></div></section>
 
   <section id="menu" class="over dim" hidden>
-    <div class="sheet small"><h2>Camp</h2>
-      <h3>Cloak</h3><div id="skins"></div><p class="lead" id="skin-note">Coins only come from playing. Looks never change the maths.</p>
-      <div class="row"><button type="button" id="m-sound">Sound: on</button><a href="practice.html#codex">How bar models work</a><a href="practice.html#ledger">Progress</a></div><p class="lead" id="m-fps"></p>
+    <div class="sheet camp"><div id="camp-top"><h2>Camp</h2><span id="purse2"></span></div>
+      <div id="tabs" role="tablist"><button type="button" role="tab" data-tab="weapons">Weapons</button><button type="button" role="tab" data-tab="armour">Armour</button><button type="button" role="tab" data-tab="moves">Moves</button><button type="button" role="tab" data-tab="cloaks">Cloaks</button><button type="button" role="tab" data-tab="settings">Settings</button></div>
+      <p class="lead" id="shop-note" role="status" aria-live="polite"></p><div id="shop"></div>
+      <div id="settings" hidden><h3>Picture</h3><div id="m-pic"></div><p class="lead" id="m-fps"></p>
+        <div class="row"><button type="button" id="m-sound">Sound: on</button><a href="practice.html#codex">How bar models work</a><a href="practice.html#ledger">Progress</a></div></div>
       <div class="foot"><button type="button" class="big" id="m-close">Back to the ruins</button></div></div>
   </section>
 
@@ -87,8 +92,10 @@
   <script src="world/audio.js"></script>
   <script src="world/player.js"></script>
   <script src="world/foes.js"></script>
+  <script src="world/moves.js"></script>
   <script src="world/kits.js"></script>
   <script src="world/forge.js"></script>
+  <script src="world/onfoot.js"></script>
   <script src="world/quests.js"></script>
   <script src="world/boss.js"></script>
   <script src="world/main.js"></script>

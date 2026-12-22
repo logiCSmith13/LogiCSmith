@@ -38,6 +38,7 @@
   const sfx = {
     roll: () => noise(0.22, 0.2, 700), step: () => noise(0.05, 0.05, 900 + Math.random() * 500), clang: () => { tone(1180, 0.5, { vol: 0.12 }); tone(1770, 0.35, { vol: 0.06 }); }, rise: (n) => { noise(0.25, 0.25, 320); tone(98 * Math.pow(2, (n || 0) / 12), 0.3, { vol: 0.14 }); },
     pulse: () => tone(140, 0.4, { to: 60, vol: 0.3, type: "sine" }), roar: () => { noise(1.4, 0.6, 220); tone(70, 1.4, { to: 38, vol: 0.5, type: "sawtooth" }); }, caw: () => { tone(620, 0.12, { to: 430, vol: 0.05, type: "sawtooth" }); tone(600, 0.14, { at: 0.18, to: 400, vol: 0.04, type: "sawtooth" }); }, thunder: () => { noise(2.6, 0.28, 130); },
+    fire: () => { noise(0.7, 0.5, 700); tone(120, 0.5, { to: 50, vol: 0.25, type: "sawtooth" }); }, zap: () => { noise(0.25, 0.35, 5200); tone(1400, 0.22, { to: 180, vol: 0.12, type: "sawtooth" }); }, blades: () => [880, 740, 988].forEach((f, i) => tone(f, 0.3, { at: i * 0.07, to: f * 1.6, vol: 0.06, type: "sawtooth" })),
     swing: () => noise(0.14, 0.16, 1800),
     hit: () => { noise(0.12, 0.4, 900); tone(170, 0.14, { to: 80, vol: 0.4, type: "square" }); },
     mine: () => [523, 659, 784].forEach((f, i) => tone(f, 0.16, { at: i * 0.05, vol: 0.2 })),

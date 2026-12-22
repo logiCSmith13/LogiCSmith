@@ -1,11 +1,12 @@
 /* FRACTURA 3D — the Hollow: broken numbers that hunt the smith.
      zero   steady hunter, short windup        seven  fast, crouches then lunges       eight  heavy, slams the ground
+   Early courts are gentle: few, slow, one or two hits. Health, damage, speed and pace all climb with `power`.
    Everything they do is announced by a windup, so a roll always beats it. They have bodies: they never walk
    through stone, crystals, statues, the player or each other. */
 (function (g) {
   "use strict";
   const T = g.THREE, FW = g.FW, R = FW.realm;
-  const KINDS = { zero: { hp: (p) => 1 + Math.ceil(p / 2), speed: 3.2, body: 0.42, up: 1.3, tall: 2.3, color: "#a78bff", coins: 2 }, seven: { hp: (p) => 1 + Math.floor(p / 3), speed: 4.1, body: 0.4, up: 1, tall: 1.9, color: "#ffb04a", coins: 3 }, eight: { hp: (p) => 4 + p, speed: 2.5, body: 0.75, up: 1.7, tall: 3.5, color: "#ff5a7a", coins: 8 } };
+  const KINDS = { zero: { hp: (p) => 1 + p * 0.5, dmg: 0.5, speed: 2.7, body: 0.42, up: 1.3, tall: 2.3, color: "#a78bff", coins: 2 }, seven: { hp: (p) => 1 + p * 0.35, dmg: 0.5, speed: 3.6, body: 0.4, up: 1, tall: 1.9, color: "#ffb04a", coins: 3 }, eight: { hp: (p) => 3.5 + p * 1.1, dmg: 1, speed: 2.3, body: 0.75, up: 1.7, tall: 3.5, color: "#ff5a7a", coins: 8 } };
   const list = [], disk = new T.CircleGeometry(1, 32).rotateX(-Math.PI / 2), plate = new T.PlaneGeometry(1, 1); let scene, api, cam;
   const flat = (hex, o) => new T.MeshBasicMaterial({ color: new T.Color(hex), transparent: true, opacity: o === undefined ? 1 : o, depthWrite: false });
   function init(sc, cm, a) { scene = sc; cam = cm; api = a; }
@@ -27,9 +28,9 @@
     o.position.set(n.x, quiet ? 0 : -2, n.z); scene.add(o, bar); list.push(n); if (!quiet) api.burst(new T.Vector3(n.x, 0.2, n.z), K.color, 22, 6); return n;
   }
   function gone(n) { n.live = false; scene.remove(n.o, n.bar); if (n.mark) scene.remove(n.mark); n.mark = null; n.mat.dispose(); list.splice(list.indexOf(n), 1); }
-  function hurt(n, dmg, x, z) {
-    if (!n.live || n.rise < 0.6) return false; n.hp -= dmg; n.mat.uniforms.uHit.value = 1; n.seen = true; const d = Math.hypot(n.x - x, n.z - z) || 1, k = (n.kind === "eight" ? (dmg > 1 ? 4 : 1.5) : 8) * (dmg > 1 ? 1.4 : 1); n.kx = ((n.x - x) / d) * k; n.kz = ((n.z - z) / d) * k;
-    if (n.kind !== "eight" || dmg > 1) { n.st = "stagger"; n.t = 0.3; if (n.mark) { scene.remove(n.mark); n.mark = null; } } if (n.hp <= 0) { api.burst(new T.Vector3(n.x, 1, n.z), n.K.color, n.kind === "eight" ? 60 : 28, 7); gone(n); api.died(n); } return true;
+  function hurt(n, dmg, x, z, big) {                                    // big: shoves and staggers. "burn": damage only
+    if (!n.live || n.rise < 0.6) return false; n.hp -= dmg; n.mat.uniforms.uHit.value = big === "burn" ? 0.4 : 1; n.seen = true; const d = Math.hypot(n.x - x, n.z - z) || 1, k = (n.kind === "eight" ? (big ? 4 : 1.5) : 8) * (big ? 1.4 : 1); if (big !== "burn") { n.kx = ((n.x - x) / d) * k; n.kz = ((n.z - z) / d) * k; }
+    if (big !== "burn" && (n.kind !== "eight" || big)) { n.st = "stagger"; n.t = 0.3; if (n.mark) { scene.remove(n.mark); n.mark = null; } } if (n.hp <= 0.02) { api.burst(new T.Vector3(n.x, 1, n.z), n.K.color, n.kind === "eight" ? 60 : 28, 7); gone(n); api.died(n); } return true;
   }
   function scatter(i) { list.slice().forEach((n) => { if (i === undefined || n.i === i) { api.burst(new T.Vector3(n.x, 1, n.z), n.K.color, 18, 5); gone(n); } }); }
   // ---- minds ----
@@ -42,18 +43,18 @@
   function update(dt, pl, active) {
     const px = pl.pos.x, pz = pl.pos.z;
     list.slice().forEach((n) => {
-      if (!n.live) return; const K = n.K, p = n.power, dx = px - n.x, dz = pz - n.z, d = Math.hypot(dx, dz) || 1, sp = Math.min(5.4, K.speed * (1 + p * 0.07)); n.time += dt; n.squeeze -= dt; n.t -= dt; const hit = n.mat.uniforms.uHit; hit.value = Math.max(0, hit.value - dt * 6); let lean = 0, lift = 0;
+      if (!n.live) return; const K = n.K, p = n.power, dx = px - n.x, dz = pz - n.z, d = Math.hypot(dx, dz) || 1, sp = Math.min(5.4, K.speed * (1 + p * 0.09)), sting = K.dmg * (1 + p * 0.15); n.time += dt; n.squeeze -= dt; n.t -= dt; const hit = n.mat.uniforms.uHit; hit.value = Math.max(0, hit.value - dt * 6); let lean = 0, lift = 0;
       if (n.rise < 1) n.rise = Math.min(1, n.rise + dt * 1.5);
       else if (Math.hypot(n.kx, n.kz) > 0.3) { step(n, n.kx * dt, n.kz * dt); const f = Math.exp(-dt * 7); n.kx *= f; n.kz *= f; }
       if (n.rise >= 1 && active) switch (n.st) {
         case "roam": if (n.seen || d < 7 + p) { n.seen = true; n.st = "hunt"; n.side = -n.side; break; } if (n.t <= 0) { n.t = 1.5 + Math.random() * 2; n.goal = [n.x + (Math.random() - 0.5) * 6, n.z + (Math.random() - 0.5) * 6]; } if (n.goal) chase(n, n.goal[0], n.goal[1], 1, dt); break;
-        case "hunt": { const near = K === KINDS.zero ? 1.25 : K === KINDS.seven ? 5 : 2.2; if (pl.down) break; if (d < near && (d < 1.4 || R.clear(n.x, n.z, px, pz))) { n.st = "wind"; n.t = { zero: 0.34, seven: 0.5, eight: 0.85 }[n.kind]; n.w = n.t; n.a = Math.atan2(dx, dz); if (n.kind === "eight") { n.mark = new T.Mesh(disk, flat("#ff3b30", 0.3)); n.mark.position.set(n.x, 0.07, n.z); n.mark.layers.set(1); scene.add(n.mark); } if (n.kind !== "zero") api.sound("warn"); break; }
+        case "hunt": { const near = K === KINDS.zero ? 1.25 : K === KINDS.seven ? 5 : 2.2; if (pl.down) break; if (d < near && (d < 1.4 || R.clear(n.x, n.z, px, pz))) { n.st = "wind"; n.t = { zero: 0.34, seven: 0.5, eight: 0.85 }[n.kind] + Math.max(0, 0.3 - p * 0.1); n.w = n.t; n.a = Math.atan2(dx, dz); if (n.kind === "eight") { n.mark = new T.Mesh(disk, flat("#ff3b30", 0.3)); n.mark.position.set(n.x, 0.07, n.z); n.mark.layers.set(1); scene.add(n.mark); } if (n.kind !== "zero") api.sound("warn"); break; }
           // From a distance they fan out to come at the smith from both sides.
           const fan = d > 3.5 ? n.side * Math.min(2.4, d * 0.3) : 0; chase(n, px + (dz / d) * fan, pz - (dx / d) * fan, sp, dt); break; }
         case "wind": { const k = 1 - n.t / n.w; lean = -0.45 * k; if (n.kind === "seven") { lift = -0.25 * k; if (k < 0.6) turn(n, Math.atan2(dx, dz), dt, 12); } if (n.kind === "eight") { lift = k * 0.9; if (n.mark) n.mark.scale.setScalar(0.4 + 2.5 * k); } else hit.value = Math.max(hit.value, k * 0.35);
           if (n.t > 0) break; if (n.kind === "seven") { n.st = "lunge"; n.t = 0.4; n.squeeze = 0.45; n.lx = Math.sin(n.a); n.lz = Math.cos(n.a); break; }
-          const reach = n.kind === "eight" ? 2.9 : 1.5; if (n.kind === "eight") { api.slam(n); if (n.mark) { scene.remove(n.mark); n.mark = null; } } if (d < reach) FW.player.knock(n.x, n.z, n.kind === "eight" ? 11 : 6.5); rest(n); break; }
-        case "lunge": lean = 0.7; for (let i = 0; i < 3; i++) if (!step(n, n.lx * 4 * dt, n.lz * 4 * dt)) { n.t = 0; break; } if (Math.hypot(px - n.x, pz - n.z) < 0.95 && FW.player.knock(n.x, n.z, 8)) n.t = 0; if (n.t <= 0) rest(n); break;
+          const reach = n.kind === "eight" ? 2.9 : 1.5; if (n.kind === "eight") { api.slam(n); if (n.mark) { scene.remove(n.mark); n.mark = null; } } if (d < reach) FW.player.knock(n.x, n.z, n.kind === "eight" ? 11 : 6.5, false, sting); rest(n); break; }
+        case "lunge": lean = 0.7; for (let i = 0; i < 3; i++) if (!step(n, n.lx * 4 * dt, n.lz * 4 * dt)) { n.t = 0; break; } if (Math.hypot(px - n.x, pz - n.z) < 0.95 && FW.player.knock(n.x, n.z, 8, false, sting)) n.t = 0; if (n.t <= 0) rest(n); break;
         case "stagger": lean = -0.3; if (n.t <= 0) n.st = "hunt"; break;
         case "rest": { const a = Math.atan2(-dx, -dz) + n.side * 0.7 * dt * 3, r = Math.max(2.4, Math.min(4, d)); chase(n, px + Math.sin(a) * r, pz + Math.cos(a) * r, sp * 0.55, dt); turn(n, Math.atan2(dx, dz), dt, 9); if (n.t <= 0) n.st = "hunt"; break; }      // circle, never retreat
       }
@@ -62,6 +63,6 @@
     });
     apart(px, pz, pl.pos);
   }
-  function rest(n) { n.st = "rest"; n.t = Math.max(0.6, { zero: 1.5, seven: 1.3, eight: 1.6 }[n.kind] - n.power * 0.1); }
+  function rest(n) { n.st = "rest"; n.t = Math.max(0.6, { zero: 1.9, seven: 1.7, eight: 1.9 }[n.kind] - n.power * 0.14); }
   Object.assign(FW, { foes: { KINDS, list, init, spawn, hurt, scatter, update, free, count: (i) => list.filter((n) => n.i === i).length } });
 })(window);

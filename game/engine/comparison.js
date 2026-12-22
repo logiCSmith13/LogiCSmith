@@ -2,6 +2,7 @@
    Same schema as problems.js, plus:
      variant        total | part | diff | trio   (what the known value measures)
      steps[].traps  [{ v, msg }] a specific wrong answer and what it tells us
+     steps[].w      the line of working a student would write for that step
    The structure stays fixed per variant, the numbers are always new. */
 (function (global) {
   "use strict";
@@ -74,8 +75,9 @@
       s2 = [{ v: gap / k, msg: `You shared ${gap} among all of {a}'s blocks. The gap is one block shorter.` },
         { v: gap / (k + 1), msg: `You shared ${gap} among every block. ${gap} is only the gap.` }];
     }
+    s1.w = `${unitsWord(count)} = ${known}`;
     const s2step = step(`${unitsWord(count)} make ${known}. What is 1 unit?`, u, `Share ${known} equally: ${known} ÷ ${count}.`, s2);
-    s2step.unit = true;                                                 // this step, and only this one, reveals what a block is worth
+    s2step.w = `1 unit = ${known} ÷ ${count} = ${u}`; s2step.unit = true;                                                 // this step, and only this one, reveals what a block is worth
     const F = {
       a: { a: big, game: `How many ${T} does the ${P.a.name} hold?`, exam: `How many ${item} does ${A} have?`, w: `${unitsWord(k)} = ${k} × ${u} = ${big}`,
         hint: `{a} has ${unitsWord(k)}. Each one is ${u}.`, traps: [{ v: u, msg: `That is 1 unit, which is {b}'s share. The question asks for {a}.` }, { v: all, msg: `That is both of them. The question asks for {a} only.` }] },
@@ -85,7 +87,7 @@
         hint: `Count the blocks in both bars: ${k} + 1. Each one is ${u}.`, traps: [{ v: big, msg: `That is {a} alone. Altogether means both bars.` }] },
     }[ask];
     const last = step(F.game, F.a, F.hint, F.traps.concat({ v: u, msg: "That is just 1 unit. Read what the question asks for." }));
-    last.qx = F.exam;
+    last.qx = F.exam; last.w = F.w;
     r.hook += ` ${F.game}`;
     r.word += ` ${F.exam}`;
     // Scaffold fades with tier: tier 3 no longer asks "how many units?" for you.
@@ -128,6 +130,7 @@
       last,
     ];
     r.steps[2].unit = true; r.unit = u;
+    [`${total} − ${d} = ${total - d}`, `${unitsWord(n)} = ${total - d}`, `1 unit = ${total - d} ÷ ${n} = ${u}`, `${unitsWord(k)} = ${k} × ${u} = ${big}`].forEach((w, i) => (r.steps[i].w = w));
     r.answer = big;
     r.working = [`${unitsWord(n)} + ${d} = ${total}`, `${unitsWord(n)} = ${total} − ${d} = ${total - d}`, `1 unit = ${total - d} ÷ ${n} = ${u}`, `${unitsWord(k)} = ${k} × ${u} = ${big}`];
     r.legend = [["Sun core", A], ["Moon core", B], ["Star core", C], ["sparks", item]];

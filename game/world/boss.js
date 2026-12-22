@@ -8,7 +8,7 @@
   const B = { state: "asleep", phase: 1, hits: 0, need: [4, 6], rings: [], rocks: [], t: 0, fall: 0, rise: 0 };
   let scene, api, m, home; const ringGeo = new T.TorusGeometry(1, 0.032, 6, 72), diskGeo = new T.CircleGeometry(1, 28).rotateX(-Math.PI / 2);
   const hot = (o) => new T.MeshBasicMaterial({ color: new T.Color(3.4, 0.22, 0.16), transparent: true, opacity: o, depthWrite: false, blending: T.AdditiveBlending });
-  function init(sc, a) { scene = sc; api = a; const I = FW.realm.ISLES[4]; home = new T.Vector3(I.x, 0, I.z - I.r - 2.4); m = FW.actors.titan(); scene.add(m.o); B.m = m; pose(); }
+  function init(sc, a) { scene = sc; api = a; const more = Math.min(8, (a.tide - 1) * 2); B.need = [4 + more, 6 + more]; B.dmg = 0.75 + Math.min(1.25, (a.tide - 1) * 0.2); const I = FW.realm.ISLES[4]; home = new T.Vector3(I.x, 0, I.z - I.r - 2.4); m = FW.actors.titan(); scene.add(m.o); B.m = m; pose(); }
   function pose() {
     const f = B.fall, e = f * f * (3 - 2 * f), r = B.rise, sway = Math.sin(B.t * 0.9), flinch = Math.max(0, B.flinch || 0);
     m.o.position.set(home.x + (1 - r) * Math.sin(B.t * 30) * 0.05 * (r > 0 ? 1 : 0), -13 + r * 11.5 + e * 1.2, home.z + e * 2.6); m.o.rotation.set(e * 1.18 + sway * 0.02 * (1 - e), 0, sway * 0.02 * (1 - e)); m.o.visible = r > 0.001;
@@ -27,9 +27,9 @@
   }
   const cp = new T.Vector3(), corePos = () => { m.o.updateMatrixWorld(true); return m.core.getWorldPosition(cp); };
   const corePoint = () => (B.state === "down" ? corePos() : null);
-  function strike() {
-    if (B.state !== "down") return false; const c = corePos().clone(), pl = FW.player.pl.pos; if (Math.hypot(pl.x - c.x, pl.z - c.z) > 4.2) return false;
-    B.hits += api.boon("wave") ? 2 : 1; B.flinch = 1; FW.audio.hit(); FW.audio.clang(); api.shake(0.35); api.burst(c, "#ff5a7a", 30, 8); hud(); if (B.hits < B.need[B.phase - 1]) return true;
+  function strike(n, reach) {                                           // n: how many plain hits this one is worth
+    if (B.state !== "down") return false; const c = corePos().clone(), pl = FW.player.pl.pos; if (Math.hypot(pl.x - c.x, pl.z - c.z) > (reach || 4.2)) return false;
+    B.hits += (n || 1) * (api.boon("wave") ? 2 : 1); B.flinch = 1; FW.audio.hit(); FW.audio.clang(); api.shake(0.35); api.burst(c, "#ff5a7a", 30, 8); hud(); if (B.hits < B.need[B.phase - 1]) return true;
     clear(); FW.audio.slam(); if (B.phase === 2) { die(); return true; }
     B.phase = 2; B.state = "rising"; FW.player.knock(c.x, c.z, 13, true); api.tween(1.5, (t) => (B.fall = 1 - t), () => { B.state = "guard"; hud(); api.resume(); }); api.banner("It rises again", "Half two: find the numbers"); hud(); return true;
   }
@@ -41,9 +41,9 @@
   function update(dt, pl) {
     if (B.state === "dead") return; B.t += dt; pose(); if (B.state !== "down" || !api.playing()) return;
     if ((B.ringT -= dt) <= 0) { const c = corePos(); B.ringT = B.phase === 1 ? 3 : 2.3; const mesh = new T.Mesh(ringGeo, hot(0.9)); mesh.rotation.x = Math.PI / 2; mesh.position.set(c.x, 0.3, c.z); scene.add(mesh); B.rings.push({ mesh, r: 1, hit: false }); FW.audio.pulse(); }
-    for (let i = B.rings.length - 1; i >= 0; i--) { const r = B.rings[i], was = r.r; r.r += dt * 6; r.mesh.scale.set(r.r, r.r, 5); r.mesh.material.opacity = 0.9 * (1 - r.r / 19); const d = Math.hypot(pl.pos.x - r.mesh.position.x, pl.pos.z - r.mesh.position.z); if (!r.hit && d >= was - 0.25 && d <= r.r + 0.25 && d > 1.5) { if (pl.roll > 0) { r.hit = true; api.dodged(); } else if (d <= r.r) { r.hit = true; FW.player.knock(r.mesh.position.x, r.mesh.position.z, 9); } } if (r.r > 18) { scene.remove(r.mesh); B.rings.splice(i, 1); } }
+    for (let i = B.rings.length - 1; i >= 0; i--) { const r = B.rings[i], was = r.r; r.r += dt * 6; r.mesh.scale.set(r.r, r.r, 5); r.mesh.material.opacity = 0.9 * (1 - r.r / 19); const d = Math.hypot(pl.pos.x - r.mesh.position.x, pl.pos.z - r.mesh.position.z); if (!r.hit && d >= was - 0.25 && d <= r.r + 0.25 && d > 1.5) { if (pl.roll > 0) { r.hit = true; api.dodged(); } else if (d <= r.r) { r.hit = true; FW.player.knock(r.mesh.position.x, r.mesh.position.z, 9, false, B.dmg); } } if (r.r > 18) { scene.remove(r.mesh); B.rings.splice(i, 1); } }
     if (B.phase === 2 && (B.rockT -= dt) <= 0) { B.rockT = 1.7; const p = FW.realm.nearest(pl.pos.x + (Math.random() - 0.5) * 3, pl.pos.z + (Math.random() - 0.5) * 3, 6) || [pl.pos.x, pl.pos.z], mark = new T.Mesh(diskGeo, hot(0.25)), v = new FW.Vox(0.4); v.ball(0, 0, 0, 2, FW.realm.C.stone); const rock = v.mesh(-0.5, -0.5, -0.5, FW.gfx.solid); mark.position.set(p[0], 0.08, p[1]); mark.scale.setScalar(0.1); rock.position.set(p[0], 18, p[1]); scene.add(mark, rock); B.rocks.push({ mark, rock, t: 0 }); }
-    for (let i = B.rocks.length - 1; i >= 0; i--) { const r = B.rocks[i]; r.t += dt / 1.25; r.mark.scale.setScalar(Math.min(1, r.t * 1.4) * 1.7); r.mark.material.opacity = 0.18 + r.t * 0.4; r.rock.position.y = 18 * (1 - r.t * r.t); r.rock.rotation.x += dt * 4; if (r.t >= 1) { const p = r.mark.position; if (Math.hypot(p.x - pl.pos.x, p.z - pl.pos.z) < 1.8) FW.player.knock(p.x, p.z, 8); FW.audio.hit(); api.shake(0.25); api.burst(p, "#8fa3b5", 20, 7); scene.remove(r.mark, r.rock); B.rocks.splice(i, 1); } }
+    for (let i = B.rocks.length - 1; i >= 0; i--) { const r = B.rocks[i]; r.t += dt / 1.25; r.mark.scale.setScalar(Math.min(1, r.t * 1.4) * 1.7); r.mark.material.opacity = 0.18 + r.t * 0.4; r.rock.position.y = 18 * (1 - r.t * r.t); r.rock.rotation.x += dt * 4; if (r.t >= 1) { const p = r.mark.position; if (Math.hypot(p.x - pl.pos.x, p.z - pl.pos.z) < 1.8) FW.player.knock(p.x, p.z, 8, false, B.dmg); FW.audio.hit(); api.shake(0.25); api.burst(p, "#8fa3b5", 20, 7); scene.remove(r.mark, r.rock); B.rocks.splice(i, 1); } }
   }
   function hud() { api.hud(); const e = document.getElementById("bosshp"); e.hidden = B.state === "asleep" || B.state === "dead"; const f = (i) => (i < B.phase ? (i === B.phase - 1 && B.state !== "guard" && B.state !== "waking" ? 1 - Math.min(1, B.hits / B.need[i]) : i === B.phase - 1 ? 1 : 0) : 1); e.innerHTML = `<b>Null Titan</b><span><i style="--f:${f(0)}"></i><i style="--f:${f(1)}"></i></span>`; }
   Object.assign(FW, { boss: { init, clear, wake, stagger, strike, update, corePos, corePoint, B, home: () => home } });

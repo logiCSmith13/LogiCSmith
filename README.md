@@ -40,7 +40,7 @@ Two important billing facts:
 ## 🎮 FRACTURA — the game
 
 `game/` holds **FRACTURA**, a dark-fantasy 3D browser game for PSLE maths. Players explore drowned ruins and open sealed
-gates by fighting, racing and building their way to each question: bar models, supposition, volume, patterns and angles. Open `game/index.html`, or run `npx serve .` and visit `/game/`.
+gates by fighting, racing and building their way to each question: bar models, supposition, volume, patterns, angles, fractions of a remainder, area and perimeter. Open `game/index.html`, or run `npx serve .` and visit `/game/`.
 
 | File | Purpose |
 | --- | --- |

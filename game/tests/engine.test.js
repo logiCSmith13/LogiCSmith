@@ -3,6 +3,7 @@ const path = require("path"), assert = require("assert");
 ["problems", "comparison", "model", "trials", "mastery"].forEach((f) => require(path.join(__dirname, "../engine", f + ".js")));
 const P = globalThis.FracturaProblems, C = globalThis.FracturaComparison, V = globalThis.FracturaModel, M = globalThis.FracturaMastery;
 const canon = (r) => { const st = { rows: {}, placed: {} }; r.rows.forEach((x) => (st.rows[x.key] = { units: x.units, extra: !!x.extra })); r.knowns.forEach((k) => (st.placed[k.id] = k.target)); return st; };
+const shown = (r, ctx) => r.steps.forEach((s) => assert(typeof s.w === "string" && !/undefined|NaN|\.\d/.test(s.w) && new RegExp(`(^|\\D)${s.a}(\\D|$)`).test(s.w), "working line must show the step's answer: " + ctx + s.w));
 let n = 0, traps = 0;
 
 for (const v of C.VARIANTS) for (let lv = 1; lv <= 3; lv++) for (let i = 0; i < 800; i++) {
@@ -22,6 +23,7 @@ for (const v of C.VARIANTS) for (let lv = 1; lv <= 3; lv++) for (let i = 0; i < 
   // The step that asks for 1 unit is flagged, unique, and no earlier step shares its answer.
   const ui = r.steps.findIndex((s) => s.unit); assert(ui >= 0 && r.steps.filter((s) => s.unit).length === 1 && r.steps[ui].a === r.unit, ctx);
   r.steps.forEach((s, j) => assert(j === ui || s.a !== r.unit, "another step gives away the value of 1 unit: " + ctx));
+  shown(r, ctx);
   for (const s of r.steps) { assert(Number.isInteger(s.a) && s.a > 0 && s.hint, ctx); for (const t of s.traps) { traps++; assert(t.v !== s.a && t.msg, ctx); } }
   // Wrong pictures must be rejected, each with a matching nudge.
   const bad = canon(r); bad.rows.a.units++;
@@ -43,6 +45,9 @@ for (const k of TR.KINDS) for (let lv = 1; lv <= 3; lv++) for (let i = 0; i < 60
   if (k === "tank") { const q = nums(w), full = q[0] * q[1] * q[2], in_ = (full * q[3]) / q[4]; want = v.pour ? (in_ + q[5]) / (q[0] * q[1]) : full - in_; assert(want > 0 && (!v.pour || want < v.H), ctx); }
   if (k === "beam") { const q = nums(w); want = v.type === "iso" ? (180 - q[0]) / 2 : (v.type === "turn" ? 360 : 180) - q.reduce((a, b) => a + b, 0); assert(want > 0, ctx); }
   if (k === "path") { const [a, b, c] = v.first, d1 = b - a, d2 = c - b; want = a; for (let m = 2, d = d1; m <= v.far; m++) { want += d; d += d2 - d1; } }
+  if (k === "smash") { const q = nums(w), sols = []; for (let x = 1; x < 400; x++) if (Math.abs(x * (1 - q[0] / q[1]) * (1 - q[2] / q[3]) - q[4]) < 1e-9) sols.push(x); assert.strictEqual(sols.length, 1, ctx); want = sols[0]; assert(v.N <= 15 && r.steps[0].mode === "smash" && r.steps[1].from === v.left, ctx); }
+  if (k === "pen") { const q = nums(w), sols = []; for (let x = 1; x < 20; x++) for (let y = x; y < 20; y++) if (2 * (x + y) === q[0] && x * y === q[1]) sols.push((x + 2) * (y + 2) - x * y); assert.strictEqual(sols.length, 1, ctx); want = sols[0]; assert(TR.CHECK.pen(r, { x: v.W, z: v.L }).ok && !TR.CHECK.pen(r, { x: v.L, z: v.W + 1 }).ok && !TR.CHECK.pen(r, { x: v.L + 1, z: v.W - 1 }).ok, ctx); }
+  shown(r, ctx); r.steps.forEach((s) => assert(!TR.ON_FOOT.includes(k) || s.mode || s.options, ctx));
   assert.strictEqual(r.answer, want, ctx); assert.strictEqual(r.steps[r.steps.length - 1].a, want, ctx); assert(P.HEURISTICS[r.heuristic] && r.marks && r.hook && r.working.length, ctx);
   r.steps.forEach((s) => { assert(Number.isInteger(s.a) && s.a > 0 && s.hint && !/undefined|NaN/.test(s.q + s.hint), ctx + s.q); s.traps.forEach((t) => { assert(t.v !== s.a && t.msg && !/undefined|NaN/.test(t.msg), ctx); traps++; }); if (s.options) { const o = s.options.map((q) => q.v); assert(o.length === 3 && new Set(o).size === 3 && o.includes(s.a) && s.options.every((q) => q.v === s.a || q.msg), ctx + JSON.stringify(s.options)); } });
   if (k === "tank") { assert(TR.CHECK.tank(r, { L: v.W, W: v.L, h: v.h }).ok, "a turned tank is the same tank"); assert(!TR.CHECK.tank(r, { L: v.L, W: v.W, h: v.H }).ok); assert(v.L <= 8 && v.W <= 8); }
