@@ -1,0 +1,57 @@
+/* FRACTURA 3D — anvil puzzles for the families in engine/p6.js. Same shape as kits2.js: build the picture first, then the numbers. */
+(function (g) {
+  "use strict";
+  const T = g.THREE, FW = g.FW, { stepper } = FW.kits, { kit, brick, cap, ORANGE, TEAL, BLUE, CREAM, SLATE, GOLD } = FW.kitbox, RAD = Math.PI / 180;
+  const tight = () => innerWidth < 700 || innerHeight < 520;                // a phone: short labels only
+  // A slice of a round plate, from one angle to the next, with a darker rim. r0 leaves a hole, for a ring.
+  function slice(p, r, from, size, hex, z, deep, r0) {
+    const s = new T.Shape(), a = from * RAD, b = (from + size) * RAD; if (r0) { s.absarc(0, 0, r, a, b, false); s.absarc(0, 0, r0, b, a, true); } else { s.moveTo(0, 0); s.lineTo(Math.cos(a) * r, Math.sin(a) * r); s.absarc(0, 0, r, a, b, false); s.lineTo(0, 0); }
+    const geo = new T.ExtrudeGeometry(s, { depth: deep || 0.3, bevelEnabled: false, curveSegments: Math.max(4, Math.round(size / 6)) }), c = new T.Color(hex), m = new T.Mesh(geo, [new T.MeshBasicMaterial({ color: c.clone().multiplyScalar(0.92) }), new T.MeshBasicMaterial({ color: c.clone().multiplyScalar(0.5) })]); m.position.z = z || 0; m.layers.set(1); p.add(m); return m;
+  }
+  const line = (h, p, x0, y0, x1, y1, hex, z, w) => { const o = h.group(p, x0, y0, z || 0.4), L = Math.hypot(x1 - x0, y1 - y0); o.rotation.z = Math.atan2(y1 - y0, x1 - x0); h.box(o, L, w || 0.09, w || 0.09, hex, L / 2, 0, 0, 1); };
+
+  // ---- ratio: one bar for each side, in equal units ----
+  function ratio(cur, h) {
+    const s = { a: 0, b: 0 }, Y = [1.5, 0];
+    return kit(cur, h, s, { draw(K) { const v = K.v, st = K.stage, n = [s.a, s.b], min = Math.min(v.a, v.b); [0, 1].forEach((i) => { h.box(K.root, 0.1, 1.05, 1, GOLD, -0.1, Y[i], 0, 0.8); for (let x = 0; x < n[i]; x++) { brick(h, K.root, x, Y[i], i ? TEAL : null); if (st > 2 && (st > 90 ? i === v.i : !v.diff || x >= min)) K.lab(`u${i}${x}`, v.u, x + 0.5, Y[i], "mini", 0.6); } K.lab("n" + i, cap(K.nm(i)), tight() ? 1.1 : -0.35, tight() ? Y[i] + 0.72 : Y[i], "side", 0.4); if (st > 90 && i === v.i) K.lab("e", `${n[i]} × ${v.u} = ${n[i] * v.u}`, Math.max(n[i] / 2, tight() ? 4 : 0), Y[i] + (i ? -0.8 : 0.8), "good"); });
+        K.w = Math.max(4, v.a, v.b, n[0], n[1]); if (st && st < 90) { if (v.diff) { const i = v.a > v.b ? 0 : 1; line(h, K.root, min, Y[i] + 0.6, n[i], Y[i] + 0.6, CREAM); K.lab("t", st > 1 ? `${v.n} units = ${v.N}` : `${v.N} more`, (min + n[i]) / 2, Y[i] + (i ? -0.85 : 0.95), "good"); } else K.lab("t", st > 1 ? `${v.n} units = ${v.N}` : `${v.N} altogether`, K.w / 2, -0.95, "good"); } },
+      api: (K, set) => ({ note: "Every block is 1 unit", intro: "Give each side its units.", ready: () => s.a + s.b > 0, bounds: () => ({ x0: tight() ? -0.4 : -2.6, x1: K.w + 0.4, y0: -1.3, y1: 2.6 }), controls(el) { stepper(el, "a", cap(K.nm(0)), s.a, (d) => set("a", d, 10)); stepper(el, "b", cap(K.nm(1)), s.b, (d) => set("b", d, 10)); } }) });
+  }
+
+  // ---- average: level towers, then the real ones ----
+  function average(cur, h) {
+    const v = cur.rift.v, s = { n: 1, m: v.L[0] }, U = 3.6 / Math.max(...v.L, v.last, v.m), W = 1.5, tower = (K, i, n, hex) => { h.box(K.root, 1.1, Math.max(0.05, n * U), 0.9, hex, i * W, (n * U) / 2, 0, 0.85); h.box(K.root, 1.14, 0.09, 0.94, CREAM, i * W, n * U, 0, 0.9); };
+    return kit(cur, h, s, { draw(K) { const st = K.stage, n = st ? v.n : s.n, real = st > 2; for (let i = 0; i < n; i++) { const known = i < v.n - 1, val = real ? (known ? v.L[i] : v.last) : st ? v.m : s.m; if (real && !known && st < 90) { h.box(K.root, 1.1, 0.08, 0.9, SLATE, i * W, 0, 0, 0.9); K.lab("q", "?", i * W, 0.8, "want"); } else { tower(K, i, val, real ? (known ? BLUE : GOLD) : ORANGE); K.lab("v" + i, val, i * W, val * U + 0.4, real && !known ? "good" : "mini"); } }
+        h.box(K.root, n * W + 0.3, 0.12, 1.2, SLATE, ((n - 1) * W) / 2, -0.08, 0, 0.7); K.n = Math.max(n, 3); if (st > 1) K.lab("t", st > 90 ? `${v.all} − ${v.sum} = ${v.last}` : real ? `${v.all} altogether. First ${v.n - 1}: ${v.sum}` : `${v.n} × ${v.m} = ${v.all}`, ((n - 1) * W) / 2, -0.7, "good"); if (real) { for (let i = 0; i < n * 5; i++) h.box(K.root, W / 9, 0.06, 0.06, TEAL, (i * W) / 5 - W / 2 + 0.15, v.m * U, 0.6, 1.1); K.lab("a", tight() ? v.m : `Average ${v.m}`, (n - 1) * W + (tight() ? 0.9 : 1.35), v.m * U, "mini"); } },
+      api: (K, set) => ({ note: "Average: the same total, shared equally", intro: `Make the ${K.nm(0)} all level.`, ready: () => s.n > 1, bounds: () => ({ x0: -1.1, x1: (K.n - 1) * W + (tight() ? 1.2 : 2.2), y0: -1.05, y1: 4.5 }), controls(el) { stepper(el, "n", `How many ${K.nm(0)}`, s.n, (d) => (s.n + d < 1 ? 0 : set("n", d, 6))); stepper(el, "m", cap(cur.exam ? v.unit[1] : v.unit[0]) + " in each", s.m, (d) => (s.m + d < 1 ? 0 : set("m", d, v.m + 9, "That is too high. Look at the average again."))); } }) });
+  }
+
+  // ---- circles: a radius, and how many quarters ----
+  function circle(cur, h) {
+    const s = { r: 0, q: 0 }, L = (r) => 1.15 + r * 0.32;
+    return kit(cur, h, s, { draw(K) { const v = K.v, st = K.stage, r = st ? v.r / 7 : s.r, q = st ? v.q : s.q, R = r ? L(r) : 1.5; K.R = R; if (st > (v.area ? 2 : 1) && q < 4) slice(K.root, R, q * 90, 360 - q * 90, "#2c3a44", -0.1, 0.2); for (let i = 0; i < q; i++) slice(K.root, R - 0.02, i * 90 + (q > 1 ? 0.7 : 0), 90 - (q > 1 ? 1.4 : 0), v.area ? (i % 2 ? "#3d8fcf" : "#2f78b4") : "#24465c", 0, 0.3); if (!q) slice(K.root, R, 0, 360, "#26323b", -0.1, 0.1);
+        if (q && !v.area && st) slice(K.root, R + 0.1, 0, q * 90, st > 1 ? TEAL : GOLD, 0.05, 0.4, R - 0.06); if (st > 2 && !v.area && q < 4) { line(h, K.root, 0, 0, R, 0, GOLD, 0.4, 0.15); const a = q * 90 * RAD; line(h, K.root, 0, 0, Math.cos(a) * R, Math.sin(a) * R, GOLD, 0.4, 0.15); }
+        if (r && !(st > 2 && !v.area)) line(h, K.root, 0, 0, R, 0, CREAM, 0.42); h.box(K.root, 0.2, 0.2, 0.2, CREAM, 0, 0, 0.42, 1); if (r) K.lab("r", `${r * 7} cm`, R / 2, -0.42); if (v.area && st > (q === 4 ? 2 : 1) && st < 90) { const b = q === 4 ? 0 : 0; [[0, 0, R, 0], [R, 0, R, R], [R, R, 0, R], [0, R, 0, 0]].forEach((e) => line(h, K.root, e[0], e[1] + b, e[2], e[3] + b, ORANGE, 0.5, 0.07)); K.lab("s", `${v.r} × ${v.r} = ${v.sq}`, R * 0.55, R * 0.45, "mini", 0.5); }
+        const u = v.area ? "cm²" : "cm", top = R + 0.6; if (st > 90) K.lab("t", v.area ? `${v.ans} ${u}` : `${v.part} + ${v.d} = ${v.ans} cm`, 0, top, "good"); else if (st > (v.area && q < 4 ? 2 : v.area ? 9 : 1)) K.lab("t", !v.area && st > 2 ? `Curved part = ${v.part} cm` : `Whole circle = ${v.full} ${u}`, 0, top, "good"); },
+      api: (K, set) => ({ note: "The radius goes from the middle to the edge", intro: "Set the radius. Then add quarters to make the shape.", ready: () => s.r + s.q > 0, bounds: () => ({ x0: -K.R - 0.7, x1: K.R + 0.7, y0: -K.R - 0.4, y1: K.R + 1.1 }), controls(el) { stepper(el, "r", "Radius (cm)", s.r * 7, (d) => set("r", d, 8)); stepper(el, "q", "Quarters", s.q, (d) => set("q", d, 4, "4 quarters make the whole circle.")); } }) });
+  }
+
+  // ---- algebra: a balance. Whatever you do to one side, do to the other ----
+  function algebra(cur, h) {
+    const s = { a: 0, b: 0 }, X = tight() ? 2.5 : 3.1, P = tight() ? 3 : 4, PW = tight() ? 4.1 : 4.3; const sack = (K, x, y, t, id) => { h.box(K.root, 0.8, 0.8, 0.7, ORANGE, x, y + 0.4, 0, 0.85); h.box(K.root, 0.34, 0.2, 0.34, "#ffce6b", x, y + 0.88, 0, 1); K.lab(id, t, x, y + 0.42, "mini", 0.5); }, coin = (K, x, y) => { h.box(K.root, 0.32, 0.32, 0.32, GOLD, x, y + 0.16, 0, 1.05); };
+    return kit(cur, h, s, { draw(K) { const v = K.v, st = K.stage, end = st > 90, a = end ? v.k : s.a, b = st > 1 ? 0 : s.b; K.top = Math.max(3.2, Math.ceil(a / P) * 1.02 + 1.1); if (end) { for (let i = 0; i < a; i++) sack(K, (i % 5) * 0.95 - (Math.min(a, 5) - 1) * 0.475, i < 5 ? 0 : 1.2, v.w, "w" + i); h.box(K.root, 5.4, 0.14, 1, SLATE, 0, -0.07, 0, 0.8); K.lab("t", `${v.k} × ${v.w} = ${v.k * v.w}`, 0, a > 5 ? 2.8 : 1.6, "good"); return; }
+        h.box(K.root, 0.3, 2.3, 0.3, SLATE, 0, -1.35, -0.3, 0.9); h.box(K.root, 2, 0.2, 1, SLATE, 0, -2.5, -0.3, 0.7); h.box(K.root, 2 * X + 0.4, 0.2, 0.3, GOLD, 0, -0.25, -0.3, 0.7); h.box(K.root, 0.5, 0.5, 0.4, GOLD, 0, -0.25, -0.2, 0.9); [-X, X].forEach((x) => h.box(K.root, PW, 0.14, 1.2, CREAM, x, -0.07, 0, 0.55));
+        const cols = Math.min(P, Math.max(1, a)); for (let i = 0; i < a; i++) sack(K, -X + (i % P) * 0.95 - (cols - 1) * 0.475 - (b ? 0.42 : 0), Math.floor(i / P) * 1.02, st > 2 ? v.w : "w", "w" + i); const x0 = -X + (a ? cols * 0.475 - 0.1 : -0.2); for (let i = 0; i < b; i++) coin(K, x0 + 0.1 + Math.floor(i / 6) * 0.38, (i % 6) * 0.36); const N = st > 1 ? v.W : v.N; h.box(K.root, 1.7, 1.3, 0.9, BLUE, X, 0.65, 0, 0.8); h.box(K.root, 0.6, 0.24, 0.4, "#8cc4f5", X, 1.42, 0, 0.9); K.lab("N", N, X, 0.68, "", 0.6);
+        const eq = [a ? `${a > 1 ? a : ""}w` : "", b ? b : ""].filter(Boolean).join(" + "); K.lab("t", st > 2 ? `w = ${v.w}` : `${eq || "…"} = ${N}`, 0, K.top - 0.35, st ? "good" : ""); },
+      api: (K, set) => ({ note: "Both sides must stay equal", intro: "Fill the left side to match the words.", ready: () => s.a + s.b > 0, bounds: () => (K.stage > 90 ? { x0: -3, x1: 3, y0: -0.6, y1: 3.3 } : { x0: -X - PW / 2 - 0.2, x1: X + PW / 2 + 0.2, y0: tight() ? -1.2 : -2.7, y1: K.top }), controls(el) { stepper(el, "a", `${cap(K.nm(0))} (w each)`, s.a, (d) => set("a", d, 8)); stepper(el, "b", cur.exam ? "Other dollars" : `Loose ${K.nm(1)}`, s.b, (d) => set("b", d, 18)); } }) });
+  }
+
+  // ---- pie charts: 12 equal slices ----
+  function pie(cur, h) {
+    const s = { a: 0, b: 0 }, R = 2.7;
+    return kit(cur, h, s, { draw(K) { const v = K.v, st = K.stage, at = (i) => 90 - (i + 0.5) * 30, C = [ORANGE, BLUE, GOLD]; for (let i = 0; i < 12; i++) { const k = i < s.a ? 0 : i < s.a + s.b ? 1 : 2, on = k < 2 || st > 1, m = slice(K.root, R, at(i) - 14.3, 28.6, on ? C[k] : SLATE, 0, 0.34), w = st > 1 && k === 2 ? 0.22 : 0; m.position.x = Math.cos(at(i) * RAD) * w; m.position.y = Math.sin(at(i) * RAD) * w; if (st > 2 && (innerHeight >= 520 || i === (st > 90 ? 11 : 0) || (st > 90 && k === 2))) K.lab("u" + i, v.u, Math.cos(at(i) * RAD) * (R * 0.72 + w), Math.sin(at(i) * RAD) * (R * 0.72 + w), "mini", 0.5); }
+        const name = (id, from, n, t, cls) => { if (!n) return; const a = (90 - (from + n / 2) * 30) * RAD, c = Math.cos(a); K.lab(id, t, c * (R + (tight() ? 0.35 : 0.95)), Math.sin(a) * (R + 0.5), cls || "", 0.4); }; name("a", 0, s.a, cap(K.nm(0))); name("b", s.a, s.b, cap(K.nm(1))); if (st) name("c", s.a + s.b, 12 - s.a - s.b, st > 1 ? `${cap(K.nm(2))}: ${v.c}` : `${cap(K.nm(2))}: ?`, st > 1 ? "good" : "want"); K.lab("t", st > 90 ? `${v.c} × ${v.u} = ${v.c * v.u}` : st > 2 ? `1 slice = ${v.u}` : `Whole chart = ${v.N}`, 0, -R - 0.95, st > 90 ? "good" : ""); },
+      api: (K) => { const set = (k, d) => { const q = s[k] + d; if (q < 0) return; if (s.a + s.b + d > 12) { h.say("The chart has only 12 slices.", "soft"); FW.audio.soft(); return; } s[k] = q; d > 0 ? FW.audio.place(q) : FW.audio.remove(); K.draw(); h.paint(); }; return { note: "12 equal slices", intro: "Fill the slices for the two groups you know.", ready: () => s.a + s.b > 0, bounds: () => ({ x0: -R - (tight() ? 0.9 : 1.9), x1: R + (tight() ? 0.9 : 1.9), y0: -R - 1.3, y1: R + 0.9 }), controls(el) { stepper(el, "a", `${cap(K.nm(0))}: ${K.v.fa} of 12`, s.a, (d) => set("a", d)); stepper(el, "b", `${cap(K.nm(1))}: ${K.v.fb} of 12`, s.b, (d) => set("b", d)); } }; } });
+  }
+  Object.assign(FW.kits, { ratio, average, circle, algebra, pie });
+})(window);

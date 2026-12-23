@@ -32,12 +32,19 @@
     data:         { name: "Tables and line graphs",               gear: "Watch Log",      isle: "The Watchtower",     emoji: "📈", strand: "Statistics",                      psle: "Reading tables and graphs", only3d: true, grades: [4] },
     symmetry:     { name: "Symmetry",                             gear: "Seal Mirror",    isle: "The Mirror Room",    emoji: "🦋", strand: "Measurement & Geometry",          psle: "Line symmetry", only3d: true, grades: [4] },
     // From Primary 5.
-    percentage:   { name: "Percentage",                           gear: "Merchant Seal",  isle: "The Toll House",     emoji: "💯", strand: "Numbers · Percentage",            psle: "Percentage of a whole, discount", only3d: true, grades: [5] },
-    rate:         { name: "Rate",                                 gear: "Water Wheel",    isle: "The Mill",           emoji: "🚰", strand: "Numbers · Rate",                  psle: "Finding rate, total or time", only3d: true, grades: [5] },
+    percentage:   { name: "Percentage",                           gear: "Merchant Seal",  isle: "The Toll House",     emoji: "💯", strand: "Numbers · Percentage",            psle: "Percentage of a whole, discount", only3d: true, grades: [5, 6] },
+    rate:         { name: "Rate",                                 gear: "Water Wheel",    isle: "The Mill",           emoji: "🚰", strand: "Numbers · Rate",                  psle: "Finding rate, total or time", only3d: true, grades: [5, 6] },
     triangle:     { name: "Area of a triangle",                   gear: "Sail Needle",    isle: "The Harbour",        emoji: "⛵", strand: "Measurement & Geometry",          psle: "Area of a triangle", only3d: true, grades: [5] },
     fractions:    { name: "Fraction of a fraction",               gear: "Seed Plough",    isle: "The Queen's Field",  emoji: "🌾", strand: "Numbers · Fractions",             psle: "Multiplying fractions", only3d: true, grades: [5] },
     order:        { name: "Order of operations",                  gear: "Gate Cipher",    isle: "The Cipher Gate",    emoji: "🔣", strand: "Numbers · Whole numbers",         psle: "Order of operations, brackets", only3d: true, grades: [5] },
     units:        { name: "Decimals and units",                   gear: "Measuring Rod",  isle: "The Store Room",     emoji: "🫙", strand: "Numbers · Decimals",              psle: "Converting units, word problems", only3d: true, grades: [5] },
+    // From Primary 6.
+    ratio:        { name: "Ratio",                                gear: "Twin Weights",   isle: "The Weigh House",    emoji: "⚗️", strand: "Numbers · Ratio",                 psle: "Ratio, total or difference known", only3d: true, grades: [6] },
+    average:      { name: "Average",                              gear: "Level Stone",    isle: "The Even Towers",    emoji: "🗼", strand: "Statistics",                      psle: "Average, total and missing value", only3d: true, grades: [6] },
+    circles:      { name: "Circles",                              gear: "Glass Ring",     isle: "The Rose Window",    emoji: "⭕", strand: "Measurement & Geometry",          psle: "Area and circumference, parts of a circle", only3d: true, grades: [6] },
+    algebra:      { name: "Algebra",                              gear: "Balance Beam",   isle: "The Silent Scales",  emoji: "🧮", strand: "Algebra",                         psle: "Simple equations, evaluating expressions", only3d: true, grades: [6] },
+    pie:          { name: "Pie charts",                           gear: "Sun Dial",       isle: "The Round Table",    emoji: "🥧", strand: "Statistics",                      psle: "Reading pie charts", only3d: true, grades: [6] },
+    dividing:     { name: "Dividing by a fraction",               gear: "Pouring Cup",    isle: "The Oil Cellar",     emoji: "🧪", strand: "Numbers · Fractions",             psle: "Dividing by a proper fraction", only3d: true, grades: [6] },
     shapes:       { name: "Shapes (cut into rectangles)",         gear: "Mason's Blade",  isle: "The Throne Floor",   emoji: "🔷", strand: "Measurement & Geometry",          psle: "Area of composite figures", only3d: true, grades: [4] },
   };
   const LEDGER = Object.keys(HEURISTICS), ORDER = LEDGER.filter((h) => !HEURISTICS[h].only3d);     // LEDGER: everything parents see. ORDER: the 2D isles.

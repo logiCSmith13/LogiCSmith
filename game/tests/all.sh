@@ -3,9 +3,9 @@
 cd "$(dirname "$0")" || exit 1; T=$(mktemp -d); node engine.test.js || exit 1
 part() { n=$1; shift; s=$(date +%s); "$@" > "$T/$n" 2>&1; echo $? > "$T/$n.rc"; echo "$n $(($(date +%s) - s))s" >> "$T/times"; }
 play() { part "$1" env ONLY="$1" node play.js "$2"; }
-(play l5 "$1"; play p5 "$1"; part foes node foes.js; play s4 "$1"; part story node story.js) &
-(play l4 "$1"; play p4 "$1"; part powers node powers.js "$1"; play s5 "$1") &
-(play l3 "$1"; play p3 "$1"; part rush node rush.js "$1"; play names "$1") &
-(play l2 "$1"; play p2 "$1"; part port env ONLY=port node touch.js "$1"; part practice node practice.js; part saves node saves.js; part attack node attack.js) &
-(play boss "$1"; play p1 "$1"; play gates "$1"; play late "$1"; part land env ONLY=land node touch.js "$1"; part tap env ONLY=tap node touch.js "$1") &
-wait; for n in gates late boss l2 l3 l4 l5 s4 s5 p1 p2 p3 p4 p5 names story powers foes rush practice saves attack tap port land; do cat "$T/$n"; done; tr '\n' ' ' < "$T/times"; echo; [ "$(cat "$T"/*.rc | sort -u)" = 0 ] && echo ALL_OK
+(play l5 "$1"; play p5 "$1"; play q1 "$1"; play l6 "$1"; part foes node foes.js; play s4 "$1"; part story node story.js; part release node release.js; part build node build.js) &
+(play l4 "$1"; play p4 "$1"; play q2 "$1"; play l7 "$1"; part powers node powers.js "$1"; play s5 "$1"; play s7 "$1"; part practice node practice.js; part saves node saves.js; part attack node attack.js) &
+(play l3 "$1"; play p3 "$1"; play q3 "$1"; play p6 "$1"; play q6 "$1"; part rush node rush.js "$1"; play names "$1") &
+(play l2 "$1"; play p2 "$1"; play q4 "$1"; play p7 "$1"; part port env ONLY=port node touch.js "$1") &
+(play boss "$1"; play p1 "$1"; play q5 "$1"; play q7 "$1"; play gates "$1"; play late "$1"; part land env ONLY=land node touch.js "$1"; part tap env ONLY=tap node touch.js "$1") &
+wait; for n in gates late boss l2 l3 l4 l5 s4 s5 s7 p1 p2 p3 p4 p5 l6 l7 p6 p7 q1 q2 q3 q4 q5 q6 q7 release build names story powers foes rush practice saves attack tap port land; do cat "$T/$n"; done; tr '\n' ' ' < "$T/times"; echo; [ "$(cat "$T"/*.rc | sort -u)" = 0 ] && echo ALL_OK

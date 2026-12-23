@@ -30,7 +30,7 @@
 
   // Broken numbers in torn shrouds, facing +z: a walking 0, a crooked 7, a heavy 8.
   const foeG = {}, [P0, P7, P8] = FW.theme.foes || [[0x6a5da0, 0x7768b4, 0x584c8a], [0x9a6c3a, 0xad7c46, 0x82592e], [0x9a4256, 0xae4e64, 0x7e3445]];
-  const P1 = [0x4a8a9a, 0x57a0b0, 0x3d7684], P4 = [0x6c7784, 0x7c8896, 0x5c6672], P9 = [0x8a3f8c, 0x9e4ea0, 0x743474];
+  const P1 = [0x4a8a9a, 0x57a0b0, 0x3d7684], P4 = [0x6c7784, 0x7c8896, 0x5c6672], P9 = [0x8a3f8c, 0x9e4ea0, 0x743474], P6 = [0xb08a34, 0xc49c44, 0x967428], P3 = [0x4a8a3c, 0x5a9e4a, 0x3c7430];
   const ring = (v, cy, r, t, d, pal) => { for (let x = -Math.ceil(r); x <= r; x++) for (let y = -Math.ceil(r * 1.2); y <= r * 1.2; y++) { const q = Math.hypot(x, y * 0.82); if (q < r && q > r - t) v.box(x, y + cy, -d, x, y + cy, d, pal); } };
   function hollow(kind, mat) {
     if (!foeG[kind]) { const v = new Vox(kind === "eight" ? 0.155 : kind === "four" ? 0.14 : 0.13), eyes = (y, c, z) => v.box(-2, y, z, -1, y, z, c, { glow: 0.95 }).box(1, y, z, 2, y, z, c, { glow: 0.95 });
@@ -40,7 +40,9 @@
       if (kind === "one") { v.box(-1, 2, -1, 1, 17, 1, P1).box(-3, 14, -1, -2, 15, 1, P1).box(-3, 2, -1, 3, 3, 1, P1).ball(0, 21, 0, 1.6, 0x5fe0ff, { glow: 0.9 }); eyes(15, 0x9ff2ff, 2); }
       if (kind === "four") { v.box(2, 0, -1, 4, 18, 1, P4).box(-6, 6, -1, 6, 8, 1, P4); for (let y = 8; y <= 18; y++) { const x = Math.round(-5 + (y - 8) * 0.62); v.box(x, y, -1, x + 2, y, 1, P4); } v.box(1, 14, 2, 1, 14, 2, 0xffc24a, { glow: 1 }).box(4, 14, 2, 4, 14, 2, 0xffc24a, { glow: 1 }); }
       if (kind === "nine") { ring(v, 14, 4.8, 2.3, 1, P9); for (let y = 0; y < 13; y++) { const x = Math.round(4 - Math.pow((12 - y) / 12, 2) * 5); v.box(x - 1, y, -1, x + 1, y, 1, P9); } eyes(17, 0xff6af0, 2); }
-      if (kind !== "four" && kind !== "nine") for (let x = -4; x <= 4; x++) for (let y = 0; y < 5 + (hash(x, 1, 1) > 0.5 ? 1 : 0); y++) if (kind !== "seven") v.set(x, 4 - y, 0, [0x2a2540, 0x332d4c], { sway: y / 5 }); foeG[kind] = v.geometry(-0.5, 0, -0.5); }
+      if (kind === "six") { ring(v, 7, 5, 2.3, 1, P6); for (let y = 6; y < 20; y++) { const x = Math.round(-4 + Math.pow((y - 6) / 13, 2) * 6); v.box(x - 1, y, -1, x + 1, y, 1, P6); } eyes(9, 0xfff0a0, 2); [-1, 1].forEach((k) => { for (let i = 0; i < 4; i++) v.set(k * (6 + i), 7 + (i >> 1), 0, [0xe8eef4, 0xccd6e0]).set(k * (6 + i), 8 + (i >> 1), 0, 0xffe08a, { glow: 0.5 }); }); }
+      if (kind === "three") { [".####.", "##..##", "....##", "....##", "..###.", "....##", "....##", "##..##", ".####."].forEach((row, n) => [...row].forEach((c, k) => c === "#" && v.box(k * 2 - 6, 18 - n * 2, -1, k * 2 - 5, 19 - n * 2, 1, P3))); eyes(17, 0xc8ff8a, 2); v.box(-1, 10, 2, 2, 10, 2, 0xc8ff8a, { glow: 0.6 }); }
+      if (kind !== "four" && kind !== "nine" && kind !== "six" && kind !== "three") for (let x = -4; x <= 4; x++) for (let y = 0; y < 5 + (hash(x, 1, 1) > 0.5 ? 1 : 0); y++) if (kind !== "seven") v.set(x, 4 - y, 0, [0x2a2540, 0x332d4c], { sway: y / 5 }); foeG[kind] = v.geometry(-0.5, 0, -0.5); }
     const m = new T.Mesh(foeG[kind], mat || solid()); m.castShadow = true; const o = grp(); o.add(m); return o;
   }
   // The shield a 4 hides behind, and the crowns that mark tougher ranks.

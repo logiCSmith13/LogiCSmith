@@ -10,7 +10,7 @@
   const ring = (r, hex, k) => { const m = new T.Mesh(new T.RingGeometry(r - 0.12, r, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: new T.Color(hex).multiplyScalar(k || 2), transparent: true, opacity: 0.9, depthWrite: false, blending: T.AdditiveBlending })); m.layers.set(1); m.position.y = 0.07; return m; };
   function init(a) { api = a; scene = a.scene; FW.onfoot.init(a); }
   const far = (i) => { const I = R.ISLES[i]; let best = null, bd = -1; for (let k = 0; k < 10; k++) { const a = Math.random() * 6.283, d = 2 + Math.random() * (I.r - 4), p = R.nearest(I.x + Math.cos(a) * d, I.z + Math.sin(a) * d, 5); if (!p) continue; const q = Math.min(7, Math.hypot(p[0] - pl.pos.x, p[1] - pl.pos.z)) + Math.random(); if (q > bd) { bd = q; best = p; } } return best; };
-  const summon = (i, kind) => { const p = far(i); if (p) { const f = F().spawn(kind.kind || kind, p[0], p[1], i, api.power(i), false, kind.rank); if (f) f.seen = true; } };
+  const summon = (i, kind) => { const p = far(i); if (p) { const f = F().spawn(kind.kind || kind, p[0], p[1], i, api.power(i), false, kind.rank, kind.small); if (f) f.seen = true; } };
 
   function add(i, kind) {
     const q = { i, kind, state: "idle", f: 0, t: 0, items: [], wave: 0 }; Q[i] = q;
@@ -29,7 +29,7 @@
     if (START[q.kind]) { api.banner(...START[q.kind]); FW.audio.warn(); } if (q.kind === "relay") { let d = 0, a = [pl.pos.x, pl.pos.z]; q.items.forEach((o, n) => { if (n) d += Math.hypot(o.x - a[0], o.z - a[1]); a = [o.x, o.z]; }); q.lap = 1; q.run = d; q.limit = Math.max(16, d / 2.5 + 8); } if (q.kind === "storm") { q.g.visible = true; q.g.position.set(q.x, 0, q.z); q.move = 7; } api.hud();
   }
   function win(q) { q.state = "done"; q.f = 1; F().scatter(q.i); if (q.g) q.g.visible = false; api.lit(q.i); api.hud(); }
-  function reset(q) { if (!q || q.state !== "run") return; if (q.kind === "horde" && q.wave) { const k = F().list.filter((n) => n.i === q.i && n.live).map((n) => ({ kind: n.kind, rank: n.rank })); q.keep = k.length && FW.moves.bite() === 1 ? k : null; } F().scatter(q.i); q.back = 3; if (q.kind === "horde") { q.wave = Math.max(0, q.wave - 1); q.left = 0; q.t = 1.5; } if (q.kind === "storm") q.f = Math.max(0, q.f - 0.3); if (q.kind === "relay") douse(q); }
+  function reset(q) { if (!q || q.state !== "run") return; if (q.kind === "horde" && q.wave) { const k = F().list.filter((n) => n.i === q.i && n.live).map(F().again); q.keep = k.length && FW.moves.bite() === 1 ? k : null; } F().scatter(q.i); q.back = 3; if (q.kind === "horde") { q.wave = Math.max(0, q.wave - 1); q.left = 0; q.t = 1.5; } if (q.kind === "storm") q.f = Math.max(0, q.f - 0.3); if (q.kind === "relay") douse(q); }
   function douse(q) { q.clock = 0; q.items.forEach((o) => { if (o.on) api.burst(v.set(o.x, 1.8, o.z), "#6f7d88", 12, 3); o.on = false; o.b.lit.visible = false; }); }
   function light(q, o) { if (o.on || q.resting || q.state !== "run") return; o.on = true; o.b.lit.visible = true; FW.audio.place(4 + q.items.filter((x) => x.on).length * 2); api.burst(v.set(o.x, 1.9, o.z), "#ff9a3d", 26, 5); if (!q.clock) q.clock = q.limit; if (q.items.every((x) => x.on)) {
       FW.audio.clang(); api.shake(0.2); lampOn(q, q.lap - 1, o); const last = q.lap === 3; q.clock = 0; q.resting = true; if (last) { api.after(1, () => win(q)); return; } api.banner(`Round ${q.lap} of 3 done`, "Light them again", 2.4); q.lap++;
