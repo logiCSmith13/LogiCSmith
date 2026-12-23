@@ -2,18 +2,18 @@
      one line on screen at a time, twelve words or so, over a moving picture; a tap brings the next line, Skip ends it.
      intro    waking up, the first time level 1 is played
      last     what a guardian says as it falls (boss.js moves the body)
-     reveal   after the fall: a ring of 18 seals, one more of them dark, and one more piece of the truth
-   The whole story, floors 1 to 18, is in STORY.md. To add a floor, add its entry to FLOOR and a sign for the ring. */
+     reveal   after the fall: a ring of 19 seals, one more of them dark, and one more piece of the truth
+   The whole story, floors 1 to 19, is in STORY.md. From floor 6 the words and the sign are in the floor's own file. */
 (function (g) {
   "use strict";
-  const T = g.THREE, FW = g.FW, SEALS = 18, $ = (id) => document.getElementById(id), LV = FW.level, V3 = (a) => new T.Vector3(a[0], a[1], a[2]);
+  const T = g.THREE, FW = g.FW, SEALS = 19, $ = (id) => document.getElementById(id), LV = FW.level, V3 = (a) => new T.Vector3(a[0], a[1], a[2]);
   const FLOOR = [
-    { wakes: "Nobody leaves my fire.", last: "You think I rule here? I am locked in. Same as you.", sign: "lock", tell: ["This castle is a prison. 18 seals hold 18 ancient beings.", "One seal just broke.", "Above you, something heavy drags its chains."] },
+    { wakes: "Nobody leaves my fire.", last: "You think I rule here? I am locked in. Same as you.", sign: "lock", tell: ["This castle is a prison. 19 seals hold 19 ancient beings.", "One seal just broke.", "Above you, something heavy drags its chains."] },
     { wakes: "The last one who came here was delicious.", last: "At last. No more chains.", sign: "crown", tell: ["Every chain carries the same mark. A black crown.", "A king locked the dragon in. But why?", "Water drips down the stairs. It tastes of salt."] },
     { wakes: "Everything sinks down here.", last: "He drowned my city. Do not say his name.", sign: "statue", tell: ["A drowned statue shows the king.", "Somebody has smashed its face.", "Far above, huge wings beat against the wind."] },
     { wakes: "Turn back. I will not say it twice.", last: "I was not guarding the castle. I was warning you.", sign: "castle", tell: ["From this cliff you can see the whole castle. It has no way out.", "One window is lit. It is at the very top.", "The gate swings open. From the inside."] },
     { wakes: "Every hero ends up in my army.", last: "I only raised the dead because he asked me to.", sign: "king", tell: ["The souls fly free. One stops beside you and whispers.", { who: "A lost soul", say: "He is watching you." }, "Upstairs, music starts to play."] },
-  ][LV - 1];
+  ][LV - 1] || FW.theme.story;
   let api, ring = null, run = null;
   const words = (s) => s.split(" ").length, long = (s) => 1.5 + words(s) * 0.34;
 
@@ -68,7 +68,7 @@
       const gem = box(0.15, (v) => { for (let x = -2; x <= 2; x++) for (let y = -3; y <= 3; y++) if (Math.abs(x) * 1.4 + Math.abs(y) <= 3.4) v.box(x, y, 1, x, y, Math.abs(x) + Math.abs(y) < 2 ? 2 : 1, dead ? [0x17151c, 0x1e1b24] : c, dead ? undefined : { glow: 0.75 }); if (dead) v.set(1, 1, 2, 0x0c0b10).set(0, 0, 2, 0x0c0b10).set(-1, -1, 2, 0x0c0b10); }, -0.5, -0.5, 0); s.add(gem); o.add(s); ring.seals.push({ s, gem, c });
     }
     const glow = new T.Mesh(new T.PlaneGeometry(26, 26), FW.gfx.fxMat("uniform vec3 uC; uniform float uK; void main(){ vec2 p=vUv*2.-1.; float l=length(p); float n=fbm(vec2(atan(p.y,p.x)*3.,l*6.-uTime*.3)); gl_FragColor=vec4(uC*uK*(pow(max(1.-l,0.),1.5)*(.35+n*.6)+smoothstep(.035,0.,abs(l-.57))*.5),1.); }", { uC: { value: new T.Color(...FW.boss.STYLE.aura) }, uK: { value: 0 } })); glow.position.z = -1.6; glow.layers.set(1); o.add(glow); ring.glow = glow.material.uniforms.uK;
-    ring.sign = SIGN[FLOOR.sign](); ring.sign.scale.setScalar(0.001); o.add(ring.sign); o.scale.setScalar(0.001); scene.add(o);
+    ring.sign = typeof FLOOR.sign === "function" ? FLOOR.sign({ box, crownOn, bust, hash: FW.hash }) : SIGN[FLOOR.sign](); ring.sign.scale.setScalar(0.001); o.add(ring.sign); o.scale.setScalar(0.001); scene.add(o);
   }
   function turn(dt) { ring.t += dt; ring.k = Math.min(1, ring.k + dt * 0.9); const e = 1 - Math.pow(1 - ring.k, 3); ring.o.scale.setScalar(Math.max(0.001, e)); ring.glow.value = e * 0.8; ring.sign.rotation.y = Math.sin(ring.t * 0.7) * 0.22; if (ring.show) { ring.s1 = Math.min(1, (ring.s1 || 0) + dt * 1.2); const q = 1 - Math.pow(1 - ring.s1, 3); ring.sign.scale.setScalar(Math.max(0.001, q)); } if (ring.eyes && ring.sign.userData.eyes) ring.sign.userData.eyes.scale.y = Math.min(1, ring.sign.userData.eyes.scale.y + dt * 2.4); }
   // This guardian's seal shakes, cracks and goes dark.
@@ -76,8 +76,8 @@
   function reveal(scene, done) {
     const I = FW.realm.ISLES[4], z = I.z - I.r + 5.5, c = [I.x, 9.6, I.z - I.r - 4], one = (t) => (typeof t === "string" ? { say: t } : t), [a, b, d] = FLOOR.tell.map(one), pl = FW.player.pl; build(scene); FW.player.teleport(I.x - 1.2, z); pl.face = Math.PI;
     const breaks = LV === 1 ? b : a, sign = () => { ring.show = true; FW.audio.toll(); };
-    const s1 = Object.assign({ eye: [I.x + 3, 1.9, z + 9], look: [c[0], c[1] - 1.6, c[2]], to: { eye: [I.x + 1.6, 2.6, z + 6.5] }, fov: 58 }, a), s2 = Object.assign({ eye: [I.x - 4.5, 7.5, z + 1], look: c, to: { eye: [I.x - 2.4, 8.6, z - 1.5] }, fov: 56 }, LV === 1 ? { look: [c[0], c[1] + 5, c[2]], to: { eye: [I.x - 1.4, 11, z - 1.5] } } : {}, b), s3 = Object.assign(LV === 4 ? { eye: [I.x, 5.5, I.z - 8], look: [I.x, 7, I.z - 42], to: { eye: [I.x, 6, I.z - 16] }, fov: 50, sec: 4.6 } : LV === 5 ? { eye: [I.x, 9, z + 6], look: c, to: { eye: [I.x, 9.4, z + 1] }, fov: 52 } : { eye: [I.x - 4.2, 0.8, z - 5], look: [I.x - 0.9, 1.6, z], to: { eye: [I.x - 3.6, 0.6, z - 5.4], look: [I.x - 0.9, 2.7, z] }, fov: 48 }, d);
-    s1.start = () => { FW.audio.grow(); if (breaks === a) api.after(1.2, snap); api.after(LV === 1 ? 1.4 : 2.1, () => ring && sign()); }; s2.start = () => { if (breaks === b) api.after(0.7, snap); if (LV === 5) { ring.eyes = true; FW.audio.roar(); } }; s3.start = () => { snap(); if (LV === 5) FW.audio.waltz(); else if (LV === 4) { ring.o.visible = false; FW.boss.openGate(); } else FW.audio.toll(); };
+    const s1 = Object.assign({ eye: [I.x + 3, 1.9, z + 9], look: [c[0], c[1] - 1.6, c[2]], to: { eye: [I.x + 1.6, 2.6, z + 6.5] }, fov: 58 }, a), s2 = Object.assign({ eye: [I.x - 4.5, 7.5, z + 1], look: c, to: { eye: [I.x - 2.4, 8.6, z - 1.5] }, fov: 56 }, LV === 1 ? { look: [c[0], c[1] + 5, c[2]], to: { eye: [I.x - 1.4, 11, z - 1.5] } } : {}, b), s3 = Object.assign(LV === 4 ? { eye: [I.x, 5.5, I.z - 8], look: [I.x, 7, I.z - 42], to: { eye: [I.x, 6, I.z - 16] }, fov: 50, sec: 4.6 } : LV === 5 ? { eye: [I.x, 9, z + 6], look: c, to: { eye: [I.x, 9.4, z + 1] }, fov: 52 } : FLOOR.end ? FLOOR.end(I, z, c) : { eye: [I.x - 4.2, 0.8, z - 5], look: [I.x - 0.9, 1.6, z], to: { eye: [I.x - 3.6, 0.6, z - 5.4], look: [I.x - 0.9, 2.7, z] }, fov: 48 }, d);
+    s1.start = () => { FW.audio.grow(); if (breaks === a) api.after(1.2, snap); api.after(LV === 1 ? 1.4 : 2.1, () => ring && sign()); }; s2.start = () => { if (breaks === b) api.after(0.7, snap); if (LV === 5) { ring.eyes = true; FW.audio.roar(); } }; s3.start = () => { snap(); if (LV === 5) FW.audio.waltz(); else if (LV === 4) { ring.o.visible = false; FW.boss.openGate(); } else if (FLOOR.close) FLOOR.close({ api, scene, I, ring }); else FW.audio.toll(); };
     play([s1, s2, s3].concat(LV === FW.THEMES.length ? [{ say: "To be continued", sec: 3.2, to: null }] : []), done);
   }
   function init(a) {

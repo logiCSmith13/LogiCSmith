@@ -5,19 +5,19 @@
   "use strict";
   const T = g.THREE, FW = g.FW, FO = () => FW.foes, G = FW.gfx, { pl } = FW.player;
   const WEAPONS = [
-    { id: "hammer", name: "Smith's Hammer", price: 0, dmg: 1, speed: 1, text: "3rd hit: 60% harder." },
-    { id: "saber", name: "Dusk Saber", price: 300, dmg: 1.25, speed: 1.3, text: "3rd hit: 60% harder." },
-    { id: "flame", name: "Flamebrand", price: 1200, dmg: 1.6, speed: 1.1, text: "3rd hit: sets enemies on fire." },
-    { id: "storm", name: "Stormfang", price: 3200, dmg: 2, speed: 1.15, text: "3rd hit: lightning hits 3 enemies." },
-    { id: "night", name: "Nightfall", price: 7000, dmg: 2.5, speed: 1.05, text: "3rd hit: 3 swords chase enemies." },
+    { id: "hammer", name: "Smith's Hammer", dmg: 1, speed: 1, text: "3rd hit: 60% harder." },
+    { id: "saber", name: "Dusk Saber", dmg: 1.25, speed: 1.3, text: "3rd hit: 60% harder." },
+    { id: "flame", name: "Flamebrand", dmg: 1.6, speed: 1.1, text: "3rd hit: sets enemies on fire." },
+    { id: "storm", name: "Stormfang", dmg: 2, speed: 1.15, text: "3rd hit: lightning hits 3 enemies." },
+    { id: "night", name: "Nightfall", dmg: 2.5, speed: 1.05, text: "3rd hit: 3 swords chase enemies." },
   ];
-  const pct = (k) => Math.round((k - 1) * 100); WEAPONS.forEach((w) => (w.text = (w.dmg === 1 ? "Starter weapon. " : `+${pct(w.dmg)}% damage, +${pct(w.speed)}% speed. `) + w.text));
+  const pct = (k) => Math.round((k - 1) * 100); 
   const ARMOUR = [
-    { id: "cloth", name: "Smith's Apron", price: 0, def: 0, hearts: 0, text: "No protection." },
-    { id: "leather", name: "Rain Leathers", price: 250, def: 0.2, hearts: 0, text: "20% less damage taken." },
-    { id: "chain", name: "Drowned Mail", price: 900, def: 0.35, hearts: 1, text: "35% less damage taken. +1 heart." },
-    { id: "plate", name: "Keeper's Plate", price: 2800, def: 0.5, hearts: 1, text: "50% less damage taken. +1 heart." },
-    { id: "titan", name: "Titanbone", price: 6500, def: 0.6, hearts: 2, text: "60% less damage taken. +2 hearts." },
+    { id: "cloth", name: "Smith's Apron", def: 0, hearts: 0, text: "No protection." },
+    { id: "leather", name: "Rain Leathers", def: 0.2, hearts: 0, text: "" },
+    { id: "chain", name: "Drowned Mail", def: 0.35, hearts: 1, text: "" },
+    { id: "plate", name: "Keeper's Plate", def: 0.5, hearts: 1, text: "" },
+    { id: "titan", name: "Titanbone", def: 0.6, hearts: 2, text: "" },
   ];
   const SKILLS = [
     { id: "heavy", name: "Heavy strike", key: "RMB", say: "Right click", relics: 0, cd: 1.5, text: "2.4× damage. Breaks shields." },
@@ -27,13 +27,30 @@
     { id: "swords", name: "Dark swords", key: "V", relics: 7, cd: 14, text: "5 swords chase enemies far away." },
   ];
   const by = (list, id) => list.find((x) => x.id === id) || list[0], cds = {}, shots = [], fx = []; let api, scene, save;
-  const LV = () => g.FracturaMastery.level(g.FracturaMastery.state().xp), might = () => 1 + 0.03 * (LV() - 1), dmg = () => weapon().dmg * might() * bite();      // every experience level: 3% more damage
-  const weapon = () => by(WEAPONS, save.weapon), armour = () => by(ARMOUR, save.armour), hearts = () => 5 + armour().hearts, has = (id) => id === "heavy" || save.moves.includes(id);
-  // The castle's armour grows thicker as you climb: level 4 needs the Saber, level 5 needs the Flamebrand. A weaker blade barely scratches.
-  const NEED = [0, 0, 0, 0, 1, 2], rank = () => WEAPONS.indexOf(weapon()), need = () => WEAPONS[NEED[api.level]], bite = () => [1, 0.15, 0.06][Math.max(0, NEED[api.level] - rank())];
-  // The next thing worth owning, for a smith who keeps falling: [{ list, key, own, item }]
-  const upgrades = () => [[WEAPONS, "weapon", "weapons"], [ARMOUR, "armour", "armours"]].map(([list, key, own]) => { const at = list.indexOf(by(list, save[key])), low = Math.max(at + 1, key === "weapon" ? NEED[api.level] : 0), best = list.filter((x, i) => i >= low && save[own].includes(x.id)).pop(), can = list.filter((x, i) => i >= low && x.price <= api.coins()).pop(); return { key, own, item: best || can || list[low], mine: !!best }; }).filter((u) => u.item).sort((a, b) => (bite() < 1 ? 0 : (b.mine - a.mine) || (a.item.price > api.coins()) - (b.item.price > api.coins()) || a.item.price - b.item.price));
-  function init(a) { api = a; scene = a.scene; save = a.save; }
+  // Gear grows in small steps, so nearly every level cleared buys one. Each piece goes to +3, and then the next piece can be bought: 20 steps for weapons, 20 for armour.
+  // COST is the whole economy: the price of each step. tests/campaign.js plays through it and counts the clears.
+  const PLUS = 3, COST = [0, 350, 600, 750, 950, 1150, 1450, 1750, 2050, 2350, 2500, 2750, 3000, 3300, 3600, 3900, 4200, 4500, 4800, 5100]; [WEAPONS, ARMOUR].forEach((l) => l.forEach((k, i) => (k.price = COST[i * (PLUS + 1)])));
+  // POWER is what a level asks for. Every gear step is worth 5 and every experience level 2. Under it, blows glance off and hits hurt more, a little at first and then a lot.
+  const STEP = 25, HARD = [1, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6], needOf = (n) => STEP * (n - 1);      // the same step up for every level, so every level costs the same 2 to 3 repeats
+  const LV = () => g.FracturaMastery.level(g.FracturaMastery.state().xp), might = () => 1 + 0.03 * (LV() - 1), plus = (k) => save.plus[k.id] || 0, dmg = () => weapon().dmg * (1 + 0.06 * plus(weapon())) * might() * bite() * (1 + 0.1 * help());      // every experience level: 3% more damage
+  const weapon = () => by(WEAPONS, save.weapon), armour = () => by(ARMOUR, save.armour), guard = (k, p) => k.def + 0.03 * p, hearts = () => 5 + armour().hearts, has = (id) => id === "heavy" || save.moves.includes(id);
+  const at = (list, k) => list.indexOf(k) * (PLUS + 1) + plus(k), power = () => 10 + 5 * (at(WEAPONS, weapon()) + at(ARMOUR, armour())) + 2 * (LV() - 1), need = () => needOf(api.level), lack = (n) => Math.max(0, needOf(n || api.level) - power());
+  // No fight is a wall. Each knockdown in the same fight quietly makes the next try easier: 10% more damage dealt and 13% less taken, up to six times. Only for a player with the Power the level asks for.
+  let grit = 0; const fell = () => { grit = Math.min(6, grit + 1); }, fresh = () => { grit = 0; }, help = () => (lack() ? 0 : grit);
+  const bite = () => Math.max(0.05, 1 - lack() / 50), harm = () => (HARD[Math.min(api.level, HARD.length - 1)] * (1 + lack() / 40) / (1 + 0.15 * help())) * (1 - guard(armour(), plus(armour())));      // damage dealt, damage taken
+  const title = (k, p) => k.name + (p ? ` +${p}` : ""), about = (k, p) => (k.def === undefined ? (k.dmg * (1 + 0.06 * p) === 1 ? "Starter weapon. " : `+${pct(k.dmg * (1 + 0.06 * p))}% damage${k.speed > 1 ? `, +${pct(k.speed)}% speed` : ""}. `) + k.text : guard(k, p) ? `${Math.round(guard(k, p) * 100)}% less damage taken.${k.hearts ? ` +${k.hearts} heart${k.hearts > 1 ? "s" : ""}.` : ""}` : "No protection.");
+  // The next step for one kind of gear: put on something better that is already owned, make what is worn stronger, or buy the next piece. Null when there is nothing left.
+  const KINDS = { weapon: [WEAPONS, "weapons"], armour: [ARMOUR, "armours"] };
+  function next(key) {
+    const [list, own] = KINDS[key], now = by(list, save[key]), i = list.indexOf(now), best = list.filter((k) => save[own].includes(k.id)).pop(), p = plus(now);
+    if (list.indexOf(best) > i) return { key, own, item: best, plus: plus(best), price: 0, mine: true }; if (p < PLUS) return { key, own, item: now, plus: p + 1, price: COST[at(list, now) + 1] }; return list[i + 1] ? { key, own, item: list[i + 1], plus: 0, price: list[i + 1].price } : null;
+  }
+  const upgrades = () => ["weapon", "armour"].map(next).filter(Boolean).sort((a, b) => !!b.mine - !!a.mine || a.price - b.price);
+  // Takes the step. The coins are the caller's business.
+  function wear(u) { if (!save[u.own].includes(u.item.id)) save[u.own].push(u.item.id); save.plus[u.item.id] = u.plus; save[u.key] = u.item.id; }
+  // For the name Test: gear for the level, so every level can be tried at once.
+  function outfit() { for (let i = 0; i < 40 && lack() > 0; i++) { const u = upgrades()[0]; if (!u) return; wear(u); } }
+  function init(a) { api = a; scene = a.scene; save = a.save; const p = save.plus && typeof save.plus === "object" ? save.plus : {}; save.plus = {}; WEAPONS.concat(ARMOUR).forEach((k) => { if (Number.isInteger(p[k.id]) && p[k.id] > 0) save.plus[k.id] = Math.min(PLUS, p[k.id]); }); }
 
   // ---- effects ----
   const show = (m, dur, fn) => { m.layers.set(1); m.traverse((o) => o.layers.set(1)); scene.add(m); fx.push({ m, t: 0, dur, fn }); };
@@ -85,5 +102,5 @@
   let bar, els = {}; function buttons() { bar = document.getElementById("skills"); bar.innerHTML = ""; els = {}; SKILLS.filter((s) => has(s.id)).forEach((s) => { const e = document.createElement("button"); e.type = "button"; e.title = `${s.name}. ${s.text}`; e.dataset.skill = s.id; e.setAttribute("aria-label", s.name); e.innerHTML = icon(s.id) + `<small>${s.key}</small><i></i>`; e.addEventListener("pointerdown", (q) => { q.preventDefault(); api.use(s.id); }); bar.appendChild(e); els[s.id] = e; }); }
   function paint() { Object.keys(els).forEach((k) => { const f = Math.ceil(((cds[k] || 0) / by(SKILLS, k).cd) * 40) / 40, e = els[k]; if (e._f !== f) { e._f = f; e.style.setProperty("--cd", f); e.classList.toggle("cool", f > 0); } }); }
   const nextMove = () => SKILLS.find((s) => !has(s.id));
-  Object.assign(FW, { moves: { WEAPONS, ARMOUR, SKILLS, icon, init, weapon, dmg, armour, hearts, has, use, cast, special, update, buttons, bite, need, upgrades, nextMove, cds, shots } });
+  Object.assign(FW, { moves: { WEAPONS, ARMOUR, SKILLS, icon, init, weapon, dmg, armour, hearts, has, use, cast, special, update, buttons, bite, harm, fell, fresh, power, need, needOf, lack, plus, title, about, next, upgrades, wear, outfit, PLUS, COST, nextMove, cds, shots } });
 })(window);

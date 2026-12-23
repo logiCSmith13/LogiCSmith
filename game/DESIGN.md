@@ -56,7 +56,7 @@ Fortnite (seasons, squads, live events, cosmetic economy), Roblox (creator tools
 
 ## 2. World & fiction
 
-The castle of **Fractura** is a prison for 18 ancient beings. The player wakes at the bottom with no memory and climbs. Each
+The castle of **Fractura** is a prison for 19 ancient beings. The player wakes at the bottom with no memory and climbs. Each
 guardian that falls breaks one seal and gives away one piece of the truth: who locked them in, and why every gate asks a
 question. The full story, floor by floor, is in [STORY.md](STORY.md).
 
@@ -115,17 +115,35 @@ Playtesters found four crystal hunts and four bar models repetitive. Each court 
 | Part of a part of a field | Fraction of a fraction | Shade columns, then rows, and see where they cross |
 | A gate with a sum on it | Order of operations | Walk to the part that comes first |
 | Oil in litres, flasks in millilitres | Decimals and units | Change the unit, take away, share |
+| Knights and archers, 3 : 5 | Ratio | Give each bar its units, from the total or from the difference |
+| Chests that hold 15 gems on average | Average | Level the towers, then see the real ones and the missing one |
+| A round window, whole or in part | Circles | Set the radius, then add quarters |
+| Sacks of w and loose coins on a scale | Algebra | Fill the left side, then do the same to both sides |
+| Who guards the castle | Pie charts | Fill 12 equal slices, and find the rest |
+| Flasks of 3/4 litre from a barrel (on foot) | Dividing by a fraction | Cut into quarters, then group them |
+| The price before it went up (on foot) | Percentage change | Find the percentage, then 10%, then 100% |
 
 Rune stones were the playtester's favourite, so many kinds are now answered with the body, not a keypad.
 **Your working** is written up on the left, one line per solved step, the way a student would set it out on paper.
 
-**School levels.** The player picks Primary 4 or Primary 5 on the starting screen. It changes the questions and nothing else: the climb, coins and gear carry over,
+**School levels.** The player picks Primary 4, 5 or 6 on the starting screen. It changes the questions and nothing else: the climb, coins and gear carry over,
 best times are kept apart, and each name has its own level. One table, `GRADES` in `world/themes.js`, holds what each school level needs:
-its topics for each floor, its boss questions and the size of its numbers. Primary 5 uses the last six rows above plus the shared topics, at Primary 5 number size, and
+its topics for each floor, its boss questions and the size of its numbers. Primary 5 uses the six rows from percentage to decimals and units plus the shared topics, at Primary 5 number size, and
 leaves out the topics that belong to Primary 4 alone (time, money, bar charts, symmetry). Ratio, average, algebra and circles are Primary 6 and must not appear in it.
-Primary 6 is one more row in that table plus its own question families, in a new `engine/p6.js` with matching anvil puzzles and quick fire set.
+Primary 6 uses the last seven rows, in `engine/p6.js` and `world/kits4.js`, with the shared topics and rate at Primary 6 number size. Speed left the syllabus in 2021 and must not appear.
 
-### The castle: the first five of 18 floors
+### Releasing it in steps
+The whole castle is built and tested ahead of time, and `world/release.js` decides what the public can play. Launching an update changes one line in it:
+`levels` is how many floors are open, `schools` is which school levels can be picked. Nothing else changes.
+
+1. **Build.** Each new floor is one file in `world/floors/`, on the working branch.
+2. **Playtest.** The private build has everything open. On the live site, a tester link opens unreleased floors on that device only.
+3. **Launch.** Raise `levels` by one, run `tests/all.sh`, and put it on the live site. The map shows "New!" to players who finished the level below, and "Coming soon" above the last open one.
+4. **Take back.** Lower the number again. Nobody loses coins, gear or progress.
+
+The tester link keeps surprises. It is not a lock, because everything a web page runs can be read.
+
+### The castle: the first seven of 19 floors
 | Level | Look | Boss | Its question | The smith's answer |
 | --- | --- | --- | --- | --- |
 | 1 The Infernal Depths | Lava, burning chains, a spiked throne | The Demon | Bar model | Flying swords |
@@ -133,37 +151,43 @@ Primary 6 is one more row in that table plus its own question families, in a new
 | 3 The Drowned Abyss | Sunken ruins, coral, kelp, whirlpools | The Leviathan | Before and after | Ice spears |
 | 4 The Dragon's Perch | Cliffs, nests and eggs under a grey sky | The Red Dragon, in front of the castle gate | Stacked model | Falling stars |
 | 5 The Necromancer's Hall | Stained glass, coffins, green fire | The Necromancer | Repeated identity | A beam of light |
+| 6 The Haunted Ballroom | Checkered floor, chandeliers, a giant music box, ghosts who dance | The Phantom King | Supposition | A golden key |
+| 7 The Overgrown Gardens | Daylight, hedge walls, flowers taller than people, black sap | The Ancient Treant | Grouping | A golden axe |
 
-Bosses also fight differently: falling rock, ground spikes, water spouts, pillars of fire, runes, shock rings, a line of breath, and souls that follow.
+Bosses also fight differently: falling rock, ground spikes, water spouts, pillars of fire, runes, shock rings, a line of breath, and souls that follow, falling chandeliers, waltzing ghosts, roots and seed pods.
 
-**Which questions come up.** There are 18 kinds: bar model, grouping, before and after, stacked model, repeated identity, working backwards, supposition, fractions, patterns, angles, symmetry, time, line graphs, money, shapes (area, L-shapes, volume), whole numbers and the four operations. Each level draws four, plus the boss. A first climb never asks the same kind twice at its gates. After that the kinds seen longest ago come first.
+**Which questions come up.** Primary 4 has 18 kinds: bar model, grouping, before and after, stacked model, repeated identity, working backwards, supposition, fractions, patterns, angles, symmetry, time, line graphs, money, shapes (area, L-shapes, volume), whole numbers and the four operations. Each level draws four, plus the boss. The first time, a boss asks its own kind. A repeat asks another kind the player has met, never the same kind twice in a row. The boss bar model has 12 stories, two shapes and three things to ask, and a story waits 8 turns before it comes back. A first climb never asks the same kind twice at its gates. After that the kinds seen longest ago come first.
 
-Each level has its own light, sky, scenery, enemy colours, music and boss music, all described in one file, `world/themes.js`. A sixth level is one more entry there.
+Each level has its own light, sky, scenery, enemy colours, music and boss music, for levels 1 to 5 in `world/themes.js`, and one file for each later floor in `world/floors/`.
 
 - **The safe zone.** Every level begins on a small platform with a fire, a tent and a shop, joined to the first court by a bridge. Nobody can be hurt there, health refills in seconds, the clock stops and enemies cannot follow. Players can walk back to it whenever they like.
 - **Climb or play again.** After a boss the player climbs, repeats the level with new questions, or opens the castle map. A repeat starts with no powers and a new clock.
-- **Pay rises with the level:** 1, 1.5, 2, 3 and 4 times the coins, for everything that pays. Climbing always beats repeating an easy level.
+- **Pay rises with the level:** 1, 1.5, 2, 3, 4 and then one more for each level, times the coins, for everything that pays. Climbing always beats repeating an easy level.
 - **The question comes first.** It stands alone for 5 to 8 seconds, or until tapped. Then it moves to the side and the steps come out.
-- **Clock and leaderboard.** The clock runs only while fighting and moving, never while a question is open, so nobody is rushed through thinking. Each hint or slip adds 10 seconds. The board keeps each player's best time per level.
-- **Experience.** Kills, relics, questions and cleared levels give experience. A level gives 3% more damage, coins and full health.
-- **Player names** keep separate saves on one device. There is no server yet, so names, levels and leaderboards stay on that device. The name Test opens every level.
+- **Clock and leaderboards.** The clock runs only while fighting and moving, never while a question is open, so nobody is rushed through thinking. Each hint or slip adds 10 seconds. One board keeps each player's best time per level, and another ranks the players by experience level. Both open from the starting screen.
+- **Experience.** Kills, relics, questions and cleared levels give experience. A level gives 3% more damage, 2 Power, coins and full health.
+- **Player names** keep separate saves on one device. There is no server yet, so names, levels and leaderboards stay on that device. The name Test opens every level, with gear to match.
 
 ### The enemies
 - **Zero** hunts steadily, **Seven** crouches and lunges, **Eight** is heavy and slams a marked circle. Every attack has a windup, and a roll beats it.
-- **One** throws from a distance (level 2), **Four** hides behind a shield that a heavy blow breaks (level 3), **Nine** blinks behind the smith (level 4).
+- **One** throws from a distance (level 2), **Four** hides behind a shield that a heavy blow breaks (level 3), **Nine** blinks behind the smith (level 4), **Six** whirls and is then dizzy (level 6), **Three** splits into two small ones (level 7).
 - **Crowns.** Iron, golden and cursed enemies have 1.5, 2 and 2.7 times the health and pay 2, 4 and 6 times the coins. Higher levels have more of them.
 - The first courts are gentle: few, slow, half a heart a hit. Numbers, health, damage, speed and recovery climb with the court and the level. In the beacon run and the circle they keep arriving until the job is done.
-- The smith has five hearts. Losing them all resets part of the activity. Coins, relics, powers and question progress are never lost.
+- The smith has five hearts. Losing them all resets part of the activity, and enemies that come back wear a crown one step lower, so no fight is a wall. Each knockdown in the same fight also makes the next try easier: 10% more damage dealt and about 13% less taken, up to six times. It works only for a player who has the Power the level asks for. Coins, relics, powers and question progress are never lost.
 - They vanish when a question opens, so thinking is never rushed. Wrong answers never cost health.
 - Every third hit in a row lands heavier, and sets off the weapon's own trick.
 
 ### Growing stronger (Shop, B key)
-- **Coins** come from solving, fighting and urns. They buy five weapons (faster, flame sweep, chain lightning, dark swords) and five armours (20% to 60% less damage, extra hearts).
-- **Starter gear cannot finish the castle.** Level 4 needs the Dusk Saber and level 5 needs the Flamebrand. A weaker blade barely scratches, and the game says so. Bots in the needed gear finish both levels with a few knockdowns, and bots in starter gear do not.
-- **Three falls in a row** open an offer: the strongest weapon and armour the player can afford, or how many coins are missing and where to earn them.
-- **Relics** are hidden one to a court, four a level. They unlock moves in order: Whirl 2, Fire burst 4, Chain lightning 5, Dark swords 7. Each relic can be taken once, ever, so the castle holds 20 and the full set of 18 needs level 5. A missed relic waits until it is found.
-- **Prices** (one setting each in `world/moves.js` and `world/actors.js`): weapons 300, 1200, 3200, 7000. Armour 250, 900, 2800, 6500. Cloaks 100 to 2000. A first clear of level 1 buys the first weapon or armour. The full set needs about ten more clears of the top level.
-- **The golden door.** After a gate opens there is a chance of a golden door: 35%, rising by 25 points after each gate without one. Behind it are 45 seconds of quick-fire questions from ten topics. A right answer drops a jar, three in a row drop a chest, and a great round earns the king's chest. A mistake stops the clock and shows why. The door is free and never for sale.
+- **Coins** come from solving, fighting and urns. They buy five weapons (faster, flame sweep, chain lightning, dark swords) and five armours (20% to 60% less damage, extra hearts). Each piece is made stronger three times, and at +3 the next piece can be bought. That is 38 steps, so nearly every level cleared buys something.
+- **Power** is one number for everything the player has built: 10, plus 5 for each gear step, plus 2 for each experience level. Each level asks for 25 more than the one below, starting from 25 on level 2. Below it, blows weaken and hits hurt more, a little at first and then a lot. Nothing is locked, but bots in the gear of two levels earlier cannot pass levels 4, 5 or 7.
+- **Upper levels hit harder:** 10% on level 2 and 10% more on each level after, up to 60% on level 7. Armour is as useful as a weapon.
+- **The grind is measured.** `tests/campaign.js` plays the climb from nothing and spends the coins. It is linear: every new level costs 2 to 3 more clears, never more. Levels 2 to 7 first fall after about 2, 5, 8, 10, 13 and 15 clears in all, on all three school levels. Keep it that way for every level added: new gear and prices must hold 2 to 3 clears a level.
+- **The bounty.** One cleared level pays half as much again as the best one, until it is played. Then it moves. So going back is worth it, and the same level is not played all day.
+- **The end screen** shows the Power the next level needs, the next weapon and armour step with a button to buy each, both leaderboards and the bounty.
+- **Three falls in a row** open an offer: the next weapon and armour step, or how many coins are missing and where to earn them.
+- **Relics** are hidden one to a court, four a level. They unlock moves in order: Whirl 2, Fire burst 4, Chain lightning 5, Dark swords 7. Each relic can be taken once, ever, so five levels hold 20 and the full set of 18 needs level 5. A missed relic waits until it is found.
+- **Prices** are one line, `COST` in `world/moves.js`: 350 for the first step up to 5100 for the last, the same for weapons and armour. Cloaks (`world/actors.js`) are 100 to 2000 and only for looks.
+- **The golden door.** After a gate opens there is a 5% chance of a golden door, always. It is a bonus: the levels alone pay for the gear each next level needs. Behind it are 45 seconds of quick-fire questions from ten topics. A right answer drops a jar, three in a row drop a chest, and a great round earns the king's chest. A mistake stops the clock and shows why. The door is free and never for sale.
 - None of it touches the maths. One blow always breaks exactly one jar, whatever is in hand.
 
 ---

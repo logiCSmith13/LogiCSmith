@@ -3,9 +3,9 @@
 const cp = require("child_process"), path = require("path"), assert = require("assert"), shots = process.argv[2];
 let pw; try { pw = require("playwright"); } catch (e) { pw = require(path.join(cp.execSync("npm root -g").toString().trim(), "playwright")); }
 const url = "file://" + path.join(__dirname, "..", "index.html"), errs = [];
-async function open(b, isle, view) {
+async function open(b, isle, view, lab) {
   const c = await b.newContext(view || { viewport: { width: 1000, height: 600 } }), p = await c.newPage(); p.on("pageerror", (e) => errs.push(e.message));
-  await p.addInitScript((sv) => { if (sv && !localStorage.getItem("fractura.save.v1")) localStorage.setItem("fractura.save.v1", sv); const t = setInterval(() => { if (window.FW) FW.manual = true; if (window.FW && FW.test) { clearInterval(t); window.sec = (s) => { for (let i = 0; i < s * 30; i++) FW.test.tick(1 / 30); }; } }, 1); }, isle && JSON.stringify({ isle1: isle }));
+  if (lab) await p.addInitScript(() => localStorage.setItem("fractura.lab", "1")); await p.addInitScript((sv) => { if (sv && !localStorage.getItem("fractura.save.v1")) localStorage.setItem("fractura.save.v1", sv); const t = setInterval(() => { if (window.FW) FW.manual = true; if (window.FW && FW.test) { clearInterval(t); window.sec = (s) => { for (let i = 0; i < s * 30; i++) FW.test.tick(1 / 30); }; } }, 1); }, isle && JSON.stringify({ isle1: isle }));
   p.load2 = async () => { await p.goto(url); await p.waitForFunction(() => window.sec && FW.test); }; await p.load2(); return p;
 }
 async function waking(b) {
@@ -17,13 +17,13 @@ async function waking(b) {
   await p.keyboard.press("Escape"); assert(!(await on()), "Escape skips"); assert.equal(await p.evaluate(() => FW.test.S.mode), "play"); await p.context().close(); console.log("waking up ok");
 }
 async function fall(b, LV, how) {
-  const p = await open(b, { top: LV, tide: LV, stage: 4, told: [0], armour: "plate", armours: ["cloth", "plate"] }); await p.click("#go");
+  const p = await open(b, { top: LV, tide: LV, stage: 4, told: [0], armour: "plate", armours: ["cloth", "plate"] }, undefined, LV > 5); await p.click("#go");
   const r = await p.evaluate(([LV, how]) => {
     const { S } = FW.test, B = FW.boss.B, seen = []; sec(1); FW.player.teleport(0, -70); sec(5); S.boss = { rift: FW.test.rifts[4].rift, hints: 0, errors: 0, seconds: 60 }; B.part = 2; B.state = "ask"; FW.boss.blow(); let g = 0, saved = null, t = 0;
     while (S.mode !== "end" && t < 60) { sec(0.25); t += 0.25; const l = FW.story.on() && FW.story.line(); if (l && l !== seen[seen.length - 1]) { seen.push(l); if (l === FW.story.FLOOR.tell[0]) { const q = JSON.parse(localStorage.getItem("fractura.save.v1")).isle1; saved = [q.top, q.told]; } if (how === "skip") FW.story.skip(); } if (B.state === "dying") g++; }
     return { t, seen, saved, state: B.state, dying: g, foes: FW.foes.list.length, panel: !document.getElementById("ending").hidden, cine: document.getElementById("cine").hidden, head: document.getElementById("e-head").textContent, want: [FW.story.FLOOR.last].concat(FW.story.FLOOR.tell.map((x) => x.say || x)) };
   }, [LV, how]);
-  assert.equal(r.state, "dead"); assert(r.panel && r.cine, "the panel comes at the end"); assert.equal(r.head, `Level ${LV} cleared!`); assert.equal(r.foes, 0); assert.deepEqual(r.saved, [Math.min(5, LV + 1), [0, LV]], "the win is saved before the story");
+  assert.equal(r.state, "dead"); assert(r.panel && r.cine, "the panel comes at the end"); assert.equal(r.head, `Level ${LV} cleared!`); assert.equal(r.foes, 0); assert.deepEqual(r.saved, [Math.min(LV > 5 ? 7 : 5, LV + 1), [0, LV]], "the win is saved before the story");
   if (how === "skip") { assert(r.t < 12, "skipping is quick: " + r.t); await p.context().close(); return; }
   assert.deepEqual(r.seen.slice(0, 4), r.want, "every line, in order"); assert(r.t < 34, "not too long: " + r.t); for (const l of r.want) assert(l.split(" ").length <= 15, "too wordy: " + l); assert(r.want.join(" ").split(" ").length <= 48, "too much to read on level " + LV);
   // Every line fits every screen, clear of the Skip button.
@@ -31,6 +31,6 @@ async function fall(b, LV, how) {
   await p.context().close(); console.log(`level ${LV}: ${r.want.join(" ").split(" ").length} words, ${r.t.toFixed(0)} s`);
 }
 (async () => {
-  const b = await pw.chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }), jobs = [() => waking(b)]; for (const l of [1, 2, 3, 4, 5]) for (const how of ["watch", "skip"]) jobs.push(() => fall(b, l, how));
+  const b = await pw.chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }), jobs = [() => waking(b)]; for (const l of [1, 2, 3, 4, 5, 6, 7]) for (const how of ["watch", "skip"]) jobs.push(() => fall(b, l, how));
   const only = process.env.ONLY; const list = only ? jobs.slice(+only, +only + 1) : jobs; await Promise.all([0, 1].map(async () => { while (list.length) await list.shift()(); })); assert.deepEqual(errs, []); console.log("story ok"); await b.close();
 })().catch((e) => { console.error("FAIL", String(e.stack).slice(0, 900)); process.exit(1); });

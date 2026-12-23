@@ -1,4 +1,4 @@
-/* FRACTURA 3D — the five guardians. Each is its own creature with its own way of moving:
+/* FRACTURA 3D — the guardians of floors 1 to 5. From floor 6 each one is in its floor's own file. Each is its own creature with its own way of moving:
      demon      the Demon: horns, crown, trident, a furnace in his chest      level 1
      black      black dragon with torn wings, chained to the dungeon          level 2
      serpent    leviathan: a scaled neck out of the deep, coils and tentacles level 3
@@ -88,5 +88,5 @@
     const light = new T.Mesh(new T.PlaneGeometry(15 * s, 24 * s), FW.gfx.fxMat("uniform float uK; void main(){ float x=abs(vUv.x-.5)*2.; gl_FragColor=vec4(vec3(1.9,1.45,.75)*(1.-x*.5)*uK,1.); }", { uK: { value: 0 } })); light.position.set(0, 7 * s, -2.2); light.layers.set(1); o.add(light); return { o, open(t) { const e = t * t * (3 - 2 * t); doors[0].rotation.y = -e * 1.9; doors[1].rotation.y = e * 1.9; light.material.uniforms.uK.value = e; } };
   }
   const KIND = { demon, black: dragon, serpent, red: dragon, lich };
-  Object.assign(FW, { bosses: { make: (K) => KIND[K.kind](K), KIND, gate } });
+  Object.assign(FW, { bosses: { make: (K) => (KIND[K.kind] ? KIND[K.kind](K) : FW.theme.guardian(K, { T, S, C, part, grp, tube, wing, gem, beat, neck, claws, hash, smooth })), KIND, gate } });
 })(window);

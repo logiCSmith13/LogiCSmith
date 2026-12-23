@@ -1,23 +1,24 @@
 /* Run: node game/tests/engine.test.js */
 const path = require("path"), assert = require("assert");
-["problems", "comparison", "model", "trials", "topics", "p5", "mastery"].forEach((f) => require(path.join(__dirname, "../engine", f + ".js")));
+["problems", "comparison", "model", "trials", "topics", "p5", "p6", "mastery"].forEach((f) => require(path.join(__dirname, "../engine", f + ".js")));
 const P = globalThis.FracturaProblems, C = globalThis.FracturaComparison, V = globalThis.FracturaModel, M = globalThis.FracturaMastery;
 const canon = (r) => { const st = { rows: {}, placed: {} }; r.rows.forEach((x) => (st.rows[x.key] = { units: x.units, extra: !!x.extra })); r.knowns.forEach((k) => (st.placed[k.id] = k.target)); return st; };
 const shown = (r, ctx) => r.steps.forEach((s) => assert(typeof s.w === "string" && !(r.kind === "measure" ? /undefined|NaN|\.\d\d/ : /undefined|NaN|\.\d/).test(s.w) && new RegExp(`(^|\\D)${s.a}(\\D|$)`).test(s.w), "working line must show the step's answer: " + ctx + s.w));
-let n = 0, traps = 0;
+let n = 0, traps = 0; const stories = new Set();
 
 for (const v of C.VARIANTS) for (let lv = 0; lv <= 3; lv++) for (let i = 0; i < 800; i++) {
   const r = C.generate(v, lv); n++;
   const ctx = `${v} L${lv} ${r.word}`;
   assert(V.validateBuilder(r, canon(r)).ok, "canonical model rejected: " + ctx);
   // Solve independently of the generator: find u from the known tag on the model, then check the story.
-  const U = r.rows.map((x) => x.units), k = U[0], N = r.knowns[0].value, d = v === "trio" ? r.rows[2].extra : 0;
+  const U = r.rows.map((x) => x.units), k = U[0], N = r.knowns[0].value, d = v === "trio" ? r.rows[2].extra : 0, three = v === "trio" && r.word.match(/^(.+) has (\d+) times as many .+? as (.+?)\. (.+) has (\d+) (more|times as many) .+? \3\. They have (\d+) /);
+  if (three) { const [, A, a, , c, x, how, T] = three, got = []; for (let one = 1; one <= T; one++) { const cs = how === "more" ? one + +x : one * x; if (one * a + one + cs === +T) got.push([one * a, cs]); } assert.strictEqual(got.length, 1, "one answer only: " + ctx); const ask = r.word.split(". ").pop(), [big, cs] = got[0]; assert.strictEqual(r.answer, ask.startsWith("How many more") ? big - cs : ask.includes(`does ${A} have`) ? big : (assert(ask.includes(`does ${c} have`), ctx), cs), "boss answer: " + ctx); assert(r.steps.length >= 3 && r.hook.includes(` ${T} `) && (lv || T <= 80), ctx); stories.add(r.cast + ask.replace(/\d+/g, "").split(" ")[2] + how); } else assert(v !== "trio", "boss wording: " + ctx);
   const cover = { total: U.reduce((a, b) => a + b, 0), part: k, diff: k - 1, trio: U.reduce((a, b) => a + b, 0) }[v];
   const u = (N - d) / cover;
   assert(Number.isInteger(u) && u > 0, "unit not whole: " + ctx);
   const q = r.word.split(". ").pop();
   const want = /altogether\?/.test(q) ? (k + 1) * u : /How many more/.test(q) ? (k - 1) * u : k * u;
-  assert.strictEqual(r.answer, want, "answer does not match the question asked: " + ctx);
+  if (!three) assert.strictEqual(r.answer, want, "answer does not match the question asked: " + ctx);
   assert.strictEqual(r.steps[r.steps.length - 1].a, r.answer, ctx);
   assert(r.working[r.working.length - 1].endsWith("= " + r.answer), ctx);
   // The step that asks for 1 unit is flagged, unique, and no earlier step shares its answer.
@@ -32,6 +33,8 @@ for (const v of C.VARIANTS) for (let lv = 0; lv <= 3; lv++) for (let i = 0; i < 
   assert.strictEqual(V.validateBuilder(r, dbl).scale, 2, ctx); assert.strictEqual(V.validateBuilder(r, bad).scale, 1, ctx);
   for (const b of [bad, mis, dbl]) { const res = V.validateBuilder(r, b); assert(!res.ok && res.nudges.length === res.problems.length && res.nudges.every(Boolean), ctx); }
 }
+assert(stories.size > 30, "many different boss stories");
+{ let skip = []; for (let i = 0; i < 500; i++) { const c = C.generate("trio", i % 4, { skip }).cast; assert(!skip.includes(c), "a story came back too soon"); skip = skip.concat(c).slice(-8); } }
 for (const h of P.ORDER) for (let lv = 1; lv <= 3; lv++) for (let i = 0; i < 300; i++) {
   const r = P.generate(h, lv); n++;
   assert(r.hook && r.word && Number.isFinite(r.answer) && r.steps.every((s) => Number.isFinite(s.a) && s.hint), h);
@@ -70,6 +73,14 @@ for (const k of TR.KINDS) for (let lv = 0; lv <= 3; lv++) for (let i = 0; i < 60
   if (k === "field") { const T = q1[0], [[, a, b], [, c, d]] = [...w.matchAll(/(\d)\/(\d)/g)].map((m) => m.map(Number)); let x = 0; for (let t = 0; t < T; t++) if (t % b < a && Math.floor(t / b) % d < c) x++; want = x; assert(T % (b * d) === 0, ctx); assert(TR.CHECK.field(r, { a, c }).ok && !TR.CHECK.field(r, { a: 0, c }).ok && !TR.CHECK.field(r, { a, c: 0 }).ok, ctx); }
   if (k === "order") { const sum = w.match(/of (.+)\.$/)[1]; want = Function("return " + sum.replace(/−/g, "-").replace(/×/g, "*").replace(/÷/g, "/"))(); assert(r.hook.includes(sum) && !r.steps.some((s) => s.a <= 0), ctx); }
   if (k === "measure") { const [big, use, e] = w.match(/\d+(\.\d+)?/g).map(Number), per = / m long/.test(w) ? 100 : 1000, all = Math.round(big * per); want = 0; for (let q = all - use; q >= e; q -= e) want++; assert((all - use) % e === 0 && !Number.isInteger(big), ctx); }
+  // Primary 6, again from the exam wording alone.
+  if (k === "ratio") { const [a, b, N] = q1, x = w.match(/of (.+) to (.+) is/), last = w.match(/How many (.+) are there/)[1], more = w.match(/more (.+) than/); let A = 0, B = 0, c = 0; for (let t = 1; t < 400; t++) if ((more ? Math.abs(a - b) * t : (a + b) * t) === N) { A = a * t; B = b * t; c++; } assert(c === 1 && (!more || (more[1] === x[1]) === a > b), ctx); want = last === x[1] ? A : (assert.strictEqual(last, x[2]), B); assert(TR.CHECK.ratio(r, { a, b }).ok && !TR.CHECK.ratio(r, { a: b, b: a }).ok && TR.CHECK.ratio(r, { a: 2 * a, b: 2 * b }).free, ctx); }
+  if (k === "average") { const [n, m, ...L] = q1; assert.strictEqual(L.length, n - 1, ctx); want = one((x) => (L.reduce((s, y) => s + y, 0) + x) / n === m); assert(TR.CHECK.average(r, { n, m }).ok && !TR.CHECK.average(r, { n: n - 1, m }).ok, ctx); }
+  if (k === "circle") { const len = +w.match(/(\d+) cm/)[1], rad = /diameter/.test(w) ? len / 2 : len, qu = /three-quarter/.test(w) ? 3 : /quarter/.test(w) ? 1 : /semi/.test(w) ? 2 : 4, area = /area/.test(w), PI = 22 / 7; want = Math.round((area ? (PI * rad * rad * qu) / 4 : (2 * PI * rad * qu) / 4 + (qu === 4 ? 0 : 2 * rad)) * 1e6) / 1e6; assert(Number.isInteger(want) && r.hook.includes(len + " cm"), ctx); assert(TR.CHECK.circle(r, { r: rad / 7, q: qu }).ok && !TR.CHECK.circle(r, { r: rad / 3.5, q: qu }).ok && !TR.CHECK.circle(r, { r: rad / 7, q: qu === 4 ? 2 : qu + 1 }).ok, ctx); }
+  if (k === "algebra") { const [a, b, N, m] = q1; want = m * one((x) => a * x + b === N); assert(TR.CHECK.algebra(r, { a, b }).ok && !TR.CHECK.algebra(r, { a: b, b: a }).ok, ctx); }
+  if (k === "pie") { const [[, a, b], [, c, d]] = [...w.matchAll(/(\d+)\/(\d+)/g)].map((m) => m.map(Number)), N = +w.match(/There are (\d+)/)[1]; want = Math.round((N - (N * a) / b - (N * c) / d) * 1e6) / 1e6; assert(TR.CHECK.pie(r, { a: (12 * a) / b, b: (12 * c) / d }).ok && !TR.CHECK.pie(r, { a: (12 * c) / d, b: (12 * a) / b }).ok, ctx); }
+  if (k === "share") { const [W, a, b, m] = q1; let left = W * b, c = 0; while (left >= a) { left -= a; c++; } assert.strictEqual(left, 0, ctx); want = c - m; assert(r.hook.includes(`${a}/${b}`), ctx); }
+  if (k === "markup") { const [p, now] = q1; want = one((x) => x * (100 + (/increased/.test(w) ? p : -p)) === now * 100); }
   if (r.legend.length) r.steps.forEach((s) => [s.hint, ...s.traps.map((t) => t.msg)].forEach((t) => { const x = r.legend.reduce((m, [a, b]) => m.split(a).join(b), t); assert(!/\b[Tt]he (Ali|Ben|Devi|Farah|Hui|Kumar|Mei|Raj|Siti|Wei|Zara)\b|undefined/.test(x), x); }));
   shown(r, ctx); r.steps.forEach((s) => assert(!TR.ON_FOOT.includes(k) || s.mode || s.options, ctx));
   assert.strictEqual(r.answer, want, ctx); assert.strictEqual(r.steps[r.steps.length - 1].a, want, ctx); assert(P.HEURISTICS[r.heuristic] && r.marks && r.hook && r.working.length, ctx);
@@ -78,16 +89,21 @@ for (const k of TR.KINDS) for (let lv = 0; lv <= 3; lv++) for (let i = 0; i < 60
   if (k === "beam") { assert(TR.CHECK.beam(r, { rule: v.rule }).ok); assert(TR.CHECK.beam(r, { rule: null }).free); }
 }
 // Quick fire: four different answers, one of them right, and every topic comes round.
-const QF = globalThis.FracturaQuick, topics = new Set(); for (const grade of [4, 5]) { topics.clear(); for (let i = 0; i < 12000; i++) { const x = QF.next(grade), ctx = JSON.stringify(x); topics.add(x.topic); n++; assert(x.options.length === 4 && new Set(x.options).size === 4 && x.options.includes(x.a) && x.why && !/undefined|NaN|\?/.test(x.options.join() + x.why), ctx); const m = x.q.match(/^(\d+) ([×÷+−]) (\d+)$/); if (m) assert.strictEqual(+x.a, { "×": m[1] * m[3], "÷": m[1] / m[3], "+": +m[1] + +m[3], "−": m[1] - m[3] }[m[2]], ctx);
+const QF = globalThis.FracturaQuick, topics = new Set(); for (const grade of [4, 5, 6]) { topics.clear(); for (let i = 0; i < 12000; i++) { const x = QF.next(grade), ctx = JSON.stringify(x); topics.add(x.topic); n++; assert(x.options.length === 4 && new Set(x.options).size === 4 && x.options.includes(x.a) && x.why && !/undefined|NaN|\?/.test(x.options.join() + x.why), ctx); const m = x.q.match(/^(\d+) ([×÷+−]) (\d+)$/); if (m) assert.strictEqual(+x.a, { "×": m[1] * m[3], "÷": m[1] / m[3], "+": +m[1] + +m[3], "−": m[1] - m[3] }[m[2]], ctx);
   if (grade === 5) { const q = nums(x.q), a = parseFloat(x.a.replace(/[$\u00a0]/g, "")), is = (w, e) => assert(Math.abs(a - w) < 1e-6, (e || "") + ctx), f = (t) => { const [w, y] = / /.test(t) ? t.split(" ") : [0, t], [b, c] = y.split("/"); return c ? +w + b / c : +w; }, d = x.q.match(/^[\d.]+/); assert(x.options.every((o) => !/-|^\$?0(\D|$)(?!\.)/.test(o) || /^0\.\d/.test(o)), "odd option " + ctx); const vals = x.options.map((o) => (/\//.test(o) ? f(o) : parseFloat(o.replace(/[$\u00a0]/g, "")))); if (x.id !== "back") assert(new Set(vals.map((y) => y.toFixed(5))).size === 4, "two right answers? " + ctx);
     ({ pct: () => is((q[0] * q[1]) / 100), topct: () => is((q[0] / q[1]) * 100), frompct: () => assert(Math.abs(f(x.a) - q[0] / 100) < 1e-9, ctx), sale: () => is(q[0] * (1 - q[1] / 100)), gst: () => { const p = +x.q.match(/(\d+)%/)[1], W = +x.q.match(/\$(\d+)/)[1]; is((W * p) / 100); }, up: () => is(d[0] * +x.q.split("× ")[1]), down: () => is(d[0] / +x.q.split("÷ ")[1]), km: () => is(d[0] * (/m in cm/.test(x.q) && !/km/.test(x.q) ? 100 : 1000)), back: () => is(d[0] / 1000), cube: () => is(q[0] ** 3), cuboid: () => is(q[0] * q[1] * q[2]), tri: () => is((q[0] * q[1]) / 2),
       fof: () => assert(Math.abs(f(x.a) - (q[0] * q[2]) / (q[1] * q[3])) < 1e-9, ctx), fn: () => is((q[0] / q[1]) * q[2]), mix: () => { const [l, r2] = x.q.split(" + "); assert(Math.abs(f(x.a) - f(l) - f(r2)) < 1e-9, ctx); }, opp: () => is(q[0]), point: () => is(360 - q[0] - q[1]), iso: () => is(180 - 2 * q[0]), para: () => is(180 - q[0]), per: () => is(q[0] / q[1]), fill: () => is(q[0] * q[2]), roundk: () => is(Math.round(+x.q.match(/[\d\u00a0]+/g).find((y) => /\d\u00a0\d/.test(y)).replace(/\u00a0/g, "") / 1000) * 1000), million: () => { const N = x.q.match(/[\d\u00a0]{6,}/)[0].replace(/\u00a0/g, ""), g = x.q.match(/digit (\d)/)[1]; is(+g * 10 ** (N.length - 1 - N.indexOf(g))); },
       first: () => is(eval(x.q.replace(/−/g, "-").replace(/×/g, "*"))), brack: () => is(eval(x.q.replace(/×/g, "*"))), plusx: () => is(eval(x.q.replace(/×/g, "*"))) }[x.id] || (() => assert.fail("no check for " + x.id)))(); }
+  if (grade === 6) { const a = parseFloat(x.a.replace(/[$]/g, "")), q = (x.q.match(/\d+(\.\d+)?/g) || []).map(Number), is = (w) => assert(Math.abs(a - w) < 1e-6, ctx + w), fr = (t) => { const [b, c] = t.split("/"); return b / (c || 1); }, F = (x.q.match(/\d+\/\d+/g) || []).map(fr), rat = (t) => { const [b, c] = t.split(" : "); return b / c; }; assert(!/speed/i.test(x.q) && x.options.every((o) => !/^\$?(-|0$)|NaN/.test(o)), ctx);
+    if (/^\d/.test(x.a) && !/[/:ay]/.test(x.a)) assert.strictEqual(new Set(x.options.map((o) => parseFloat(o.replace("$", "")))).size, 4, ctx); if (x.id === "simp") x.options.forEach((o) => assert((Math.abs(rat(o) - q[0] / q[1]) < 1e-9) === (o === x.a), ctx)); if (x.id === "fbyw") x.options.forEach((o) => assert((Math.abs(fr(o) - q[0] / q[1] / q[2]) < 1e-9) === (o === x.a), ctx));
+    ({ simp: () => {}, fbyw: () => {}, miss: () => is((q[1] * q[2]) / q[0]), part: () => is((q[2] * q[1]) / (q[0] + q[1])), mean: () => is((q[0] + q[1] + q[2]) / 3), total: () => is(q[0] * q[1]), up: () => is(q[0] * (1 + q[1] / 100)), whole: () => is(q[1] / (q[0] / 100)), change: () => is(((q[1] - q[0]) / q[0]) * 100), evalx: () => is(q[1] * q[0] + q[2]), solve: () => is((q[2] - q[1]) / q[0]), like: () => { const c = (t) => +(t.match(/\d+/) || [1])[0], m = x.q.match(/(\d*)a − (\d*)a \+ (\d*)a/).slice(1).map((t) => +(t || 1)); assert.strictEqual(c(x.a), m[0] - m[1] + m[2], ctx); },
+      expr: () => { const y = 84, ev = (t) => Function("y", "return " + t.replace(/(\d)y/, "$1*y").replace("−", "-").replace("÷", "/"))(y), g = q[0]; assert.strictEqual(ev(x.a), /more/.test(x.q) ? y + g : /times/.test(x.q) ? y * g : /shared/.test(x.q) ? y / g : y - g, ctx); }, rad: () => is(q[0] / 2), round: () => is((q[0] * 22) / 7), disc: () => is((q[0] * q[0] * 22) / 7), wbyf: () => is(q[0] / F[0]), fbyf: () => is(F[0] / F[1]), edge: () => is(Math.round(Math.cbrt(q[0]))), deep: () => is(q[1] / q[0]), slice: () => is(360 * F[0]), pieall: () => is(q[2] / F[0]), pierest: () => is(100 - q[0] - q[1]) }[x.id] || (() => assert.fail("no check for " + x.id)))(); }
   }
-  assert.strictEqual(topics.size, grade === 4 ? 10 : 9); } assert.strictEqual(TR.KINDS.length, 24);
+  assert.strictEqual(topics.size, grade === 4 ? 10 : grade === 5 ? 9 : 8); } assert.strictEqual(TR.KINDS.length, 31);
 // The list of topics a school level can meet: nothing from Primary 6 in Primary 5, nothing from Primary 5 in Primary 4.
-for (const [k, h] of Object.entries(P.HEURISTICS)) assert(!h.grades || h.grades.every((g) => g === 4 || g === 5), k);
-for (let i = 0; i < 3000; i++) for (const k of TR.KINDS.slice(18)) { const r = TR.generate(k, 1), t = r.hook + r.word; assert(!/ratio|average|\bx\b|circle|radius|speed/i.test(t), t); assert(r.steps.every((s) => String(s.a).length <= 5), t); }
+for (const [k, h] of Object.entries(P.HEURISTICS)) assert(!h.grades || h.grades.every((g) => g >= 4 && g <= 6), k);
+for (let i = 0; i < 3000; i++) for (const k of TR.KINDS.slice(18, 24)) { const r = TR.generate(k, 1), t = r.hook + r.word; assert(!/ratio|average|\bx\b|circle|radius|speed/i.test(t), t); assert(r.steps.every((s) => String(s.a).length <= 5), t); }
+for (let i = 0; i < 3000; i++) for (const k of TR.KINDS.slice(24)) { const r = TR.generate(k, 2), t = r.hook + r.word; assert(!/speed/i.test(t) && t.length < 520, t); assert(r.steps.every((s) => String(s.a).length <= 5), t); }
 // Reviews pay double coins, as the map says.
 const r = C.generate("total", 1), base = { hints: 0, errors: 0, seconds: 200 };
 const one = M.record(r, base), two = M.record(r, Object.assign({ due: true }, base));

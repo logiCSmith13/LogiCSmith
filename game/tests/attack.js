@@ -3,7 +3,7 @@
 const path=require("path"),cp=require("child_process"),pw=require(path.join(cp.execSync("npm root -g").toString().trim(),"playwright"));
 const G="file://"+path.join(__dirname,"..")+"/",X='<img src=x onerror="window.__pwn=1">',J=JSON.stringify,SV="fractura.save.v1",BD="fractura.board.v1",GR="fractura.grade";
 const plan=[[X,X],[X,"percent"],["mine",X],["mine","sail"]],T=[
-["choice is code",{[GR]:X}],["choice is a built-in name",{[GR]:"constructor"}],["choice is __proto__",{[GR]:"__proto__"}],["choice 6, not built yet",{[GR]:"6"}],["choice 5",{[GR]:"5"}],
+["choice is code",{[GR]:X}],["choice is a built-in name",{[GR]:"constructor"}],["choice is __proto__",{[GR]:"__proto__"}],["choice 7, no such level",{[GR]:"7"}],["choice 5",{[GR]:"5"}],["choice 6",{[GR]:"6"}],
 ["level is code",{[SV]:J({isle1:{grade:X,plan}})}],["level is an object",{[SV]:J({isle1:{grade:{toString:X}}})}],["level is a list",{[SV]:J({isle1:{grade:[5]}})}],
 ["plan is code",{[SV]:J({isle1:{grade:5,top:5,tide:3,stage:2,plan,p5:{bag:[X,X],drawn:{[X]:X}}}})}],["plan is huge",{[SV]:J({isle1:{grade:5,plan:Array(20000).fill(["mine","percent"])}})}],
 ["polluted save",{[SV]:'{"__proto__":{"evil":1},"isle1":{"grade":5,"__proto__":{"evil":1},"p5":{"__proto__":{"evil":1}},"runs":{"__proto__":{"evil":1}}}}'}],
@@ -17,4 +17,4 @@ let r={};try{await p.goto(G+"index.html");await p.waitForFunction(()=>window.FW&
 await p.evaluate(()=>{window.old=1;document.querySelector(`[data-grade='5']`).click();document.getElementById("go").click()});await p.waitForTimeout(500);await p.waitForFunction(()=>(!window.old||FW.test.S.mode!=="title")&&window.FW&&FW.test,null,{timeout:12000});r.after=await p.evaluate(()=>FW.grade);
 await p.evaluate(()=>{if(FW.story.on&&FW.story.on())FW.story.skip();for(let i=0;i<30;i++)FW.test.tick(1/30);FW.test.bossWon({rift:FW.test.rifts[4].rift,hints:0,errors:0,seconds:60});for(let i=0;i<30;i++)FW.test.tick(1/30)});await p.waitForTimeout(200);r.pwn=await p.evaluate(()=>!!window.__pwn||({}).evil===1);
 await p.goto(G+"practice.html#ledger");await p.waitForTimeout(300);r.pwn=r.pwn||await p.evaluate(()=>!!window.__pwn||({}).evil===1);r.led=await p.evaluate(()=>/For parents|solved/i.test(document.body.innerText))}catch(e){errs.push("STUCK "+e.message.split("\n")[0])}
-const ok=!errs.length&&!r.pwn&&!ext.length&&r.after===5&&[4,5].includes(r.g)&&r.plan===4;if(!ok)bad++;if(!ok)console.log("BROKE ",n,J({r,errs:errs.slice(0,3),ext}));await c.close()}}));await b.close();console.log(bad?bad+" problems":"attacks ok ("+T.length+" held)");process.exit(bad?1:0)})();
+const ok=!errs.length&&!r.pwn&&!ext.length&&r.after===5&&[4,5,6].includes(r.g)&&r.plan===4;if(!ok)bad++;if(!ok)console.log("BROKE ",n,J({r,errs:errs.slice(0,3),ext}));await c.close()}}));await b.close();console.log(bad?bad+" problems":"attacks ok ("+T.length+" held)");process.exit(bad?1:0)})();
