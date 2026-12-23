@@ -7,7 +7,7 @@
    surprises from ordinary players; it is not a lock, because everything a web page runs can be read by anyone who looks. */
 (function (g) {
   "use strict";
-  const RELEASE = { levels: 5, schools: [4, 5], all: false };
+  const RELEASE = { levels: 5, schools: [4, 5, 6], all: false };
   const FW = g.FW, num = (t) => { let h = 7; for (let i = 0; i < t.length; i++) h = (Math.imul(h, 31) + t.charCodeAt(i)) >>> 0; return h; }, WORD = 1116912010;
   const get = () => { try { return localStorage.getItem("fractura.lab"); } catch (e) { return null; } }, put = (v) => { try { v ? localStorage.setItem("fractura.lab", v) : localStorage.removeItem("fractura.lab"); } catch (e) { /* storage blocked */ } };
   const ask = (/[?&]lab=([\w-]{1,40})/.exec(location.search) || [])[1];
