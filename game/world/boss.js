@@ -36,7 +36,7 @@
     const again = B.keep && B.keep.length; B.state = "wave"; B.gap = 1.2; B.ringT = 4; B.dropT = 3; F().scatter(4); const list = again ? B.keep : F().mix(WAVES(api.power)[B.part], B.part, 4); B.keep = null; B.todo = list.slice(); B.left = list.length; B.cast = 1; FW.audio.warn(); api.banner(`Wave ${B.part + 1} of 3`, again ? `${list.length} left` : "", 2.6); B.wait = true;
     list.forEach((q, n) => api.after(0.3 + n * 0.28, () => { if (B.state !== "wave") return; const p = FW.quests.far(4); if (p) { const f = F().spawn(q.kind, p[0], p[1], 4, api.power, false, q.rank, q.small); if (f) f.seen = true; } B.todo.shift(); if (n === list.length - 1) B.wait = false; })); hud();
   }
-  function cleared() { B.state = "ask"; clear(); FW.audio.clang(); api.banner(ASK[B.part], `Part ${B.part + 1} of 3`, 1.8); hud(); api.after(1.5, () => B.state === "ask" && api.resume()); }
+  function cleared() { B.state = "ask"; FW.moves.fresh(); clear(); FW.audio.clang(); api.banner(ASK[B.part], `Part ${B.part + 1} of 3`, 1.8); hud(); api.after(1.5, () => B.state === "ask" && api.resume()); }
   // Knocked down: minions already beaten stay beaten. The rest come back rested, and each crown is one step lower, so no wave is a wall.
   function reset() { clear(); if (B.state === "wave") { B.keep = FW.moves.bite() < 0.7 ? null : F().list.filter((n) => n.i === 4 && n.live).map(F().again).concat(B.todo || []); F().scatter(4); B.state = "hold"; api.after(2.6, () => B.state === "hold" && wave()); } }
   // ---- the answer strikes ----

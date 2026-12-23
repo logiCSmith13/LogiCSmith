@@ -29,13 +29,15 @@
   const by = (list, id) => list.find((x) => x.id === id) || list[0], cds = {}, shots = [], fx = []; let api, scene, save;
   // Gear grows in small steps, so nearly every level cleared buys one. Each piece goes to +3, and then the next piece can be bought: 20 steps for weapons, 20 for armour.
   // COST is the whole economy: the price of each step. tests/campaign.js plays through it and counts the clears.
-  const PLUS = 3, COST = [0, 350, 700, 900, 1500, 1900, 2300, 2700, 3300, 3500, 3700, 3900, 4600, 4900, 5200, 5500, 6200, 6500, 6800, 7100]; [WEAPONS, ARMOUR].forEach((l) => l.forEach((k, i) => (k.price = COST[i * (PLUS + 1)])));
+  const PLUS = 3, COST = [0, 350, 600, 750, 950, 1150, 1450, 1750, 2050, 2350, 2500, 2750, 3000, 3300, 3600, 3900, 4200, 4500, 4800, 5100]; [WEAPONS, ARMOUR].forEach((l) => l.forEach((k, i) => (k.price = COST[i * (PLUS + 1)])));
   // POWER is what a level asks for. Every gear step is worth 5 and every experience level 2. Under it, blows glance off and hits hurt more, a little at first and then a lot.
-  const NEED = [0, 0, 25, 50, 90, 140, 180, 215], HARD = [1, 1, 1.15, 1.3, 1.5, 1.75, 2, 2.25], needOf = (n) => (n < NEED.length ? NEED[n] : NEED[NEED.length - 1] + 35 * (n - NEED.length + 1));
-  const LV = () => g.FracturaMastery.level(g.FracturaMastery.state().xp), might = () => 1 + 0.03 * (LV() - 1), plus = (k) => save.plus[k.id] || 0, dmg = () => weapon().dmg * (1 + 0.06 * plus(weapon())) * might() * bite();      // every experience level: 3% more damage
+  const STEP = 25, HARD = [1, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6], needOf = (n) => STEP * (n - 1);      // the same step up for every level, so every level costs the same 2 to 3 repeats
+  const LV = () => g.FracturaMastery.level(g.FracturaMastery.state().xp), might = () => 1 + 0.03 * (LV() - 1), plus = (k) => save.plus[k.id] || 0, dmg = () => weapon().dmg * (1 + 0.06 * plus(weapon())) * might() * bite() * (1 + 0.1 * help());      // every experience level: 3% more damage
   const weapon = () => by(WEAPONS, save.weapon), armour = () => by(ARMOUR, save.armour), guard = (k, p) => k.def + 0.03 * p, hearts = () => 5 + armour().hearts, has = (id) => id === "heavy" || save.moves.includes(id);
   const at = (list, k) => list.indexOf(k) * (PLUS + 1) + plus(k), power = () => 10 + 5 * (at(WEAPONS, weapon()) + at(ARMOUR, armour())) + 2 * (LV() - 1), need = () => needOf(api.level), lack = (n) => Math.max(0, needOf(n || api.level) - power());
-  const bite = () => Math.max(0.05, 1 - lack() / 50), harm = () => (HARD[Math.min(api.level, HARD.length - 1)] * (1 + lack() / 40)) * (1 - guard(armour(), plus(armour())));      // damage dealt, damage taken
+  // No fight is a wall. Each knockdown in the same fight quietly makes the next try easier: 10% more damage dealt and 13% less taken, up to six times. Only for a player with the Power the level asks for.
+  let grit = 0; const fell = () => { grit = Math.min(6, grit + 1); }, fresh = () => { grit = 0; }, help = () => (lack() ? 0 : grit);
+  const bite = () => Math.max(0.05, 1 - lack() / 50), harm = () => (HARD[Math.min(api.level, HARD.length - 1)] * (1 + lack() / 40) / (1 + 0.15 * help())) * (1 - guard(armour(), plus(armour())));      // damage dealt, damage taken
   const title = (k, p) => k.name + (p ? ` +${p}` : ""), about = (k, p) => (k.def === undefined ? (k.dmg * (1 + 0.06 * p) === 1 ? "Starter weapon. " : `+${pct(k.dmg * (1 + 0.06 * p))}% damage${k.speed > 1 ? `, +${pct(k.speed)}% speed` : ""}. `) + k.text : guard(k, p) ? `${Math.round(guard(k, p) * 100)}% less damage taken.${k.hearts ? ` +${k.hearts} heart${k.hearts > 1 ? "s" : ""}.` : ""}` : "No protection.");
   // The next step for one kind of gear: put on something better that is already owned, make what is worn stronger, or buy the next piece. Null when there is nothing left.
   const KINDS = { weapon: [WEAPONS, "weapons"], armour: [ARMOUR, "armours"] };
@@ -100,5 +102,5 @@
   let bar, els = {}; function buttons() { bar = document.getElementById("skills"); bar.innerHTML = ""; els = {}; SKILLS.filter((s) => has(s.id)).forEach((s) => { const e = document.createElement("button"); e.type = "button"; e.title = `${s.name}. ${s.text}`; e.dataset.skill = s.id; e.setAttribute("aria-label", s.name); e.innerHTML = icon(s.id) + `<small>${s.key}</small><i></i>`; e.addEventListener("pointerdown", (q) => { q.preventDefault(); api.use(s.id); }); bar.appendChild(e); els[s.id] = e; }); }
   function paint() { Object.keys(els).forEach((k) => { const f = Math.ceil(((cds[k] || 0) / by(SKILLS, k).cd) * 40) / 40, e = els[k]; if (e._f !== f) { e._f = f; e.style.setProperty("--cd", f); e.classList.toggle("cool", f > 0); } }); }
   const nextMove = () => SKILLS.find((s) => !has(s.id));
-  Object.assign(FW, { moves: { WEAPONS, ARMOUR, SKILLS, icon, init, weapon, dmg, armour, hearts, has, use, cast, special, update, buttons, bite, harm, power, need, needOf, lack, plus, title, about, next, upgrades, wear, outfit, PLUS, COST, nextMove, cds, shots } });
+  Object.assign(FW, { moves: { WEAPONS, ARMOUR, SKILLS, icon, init, weapon, dmg, armour, hearts, has, use, cast, special, update, buttons, bite, harm, fell, fresh, power, need, needOf, lack, plus, title, about, next, upgrades, wear, outfit, PLUS, COST, nextMove, cds, shots } });
 })(window);
