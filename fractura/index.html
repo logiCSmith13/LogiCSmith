@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>Fractura: a castle adventure that runs on maths</title>
+  <meta name="description" content="A free castle adventure for upper primary. Fight your way to each gate, then work out the problem to open it. Plays on phones, tablets and computers." />
+  <meta property="og:title" content="What if the only way past a dragon was a maths question?" />
+  <meta property="og:description" content="Fractura is a free castle adventure for upper primary. Plays on phones, tablets and computers." />
+  <meta property="og:image" content="https://logicsmith13.github.io/LogiCSmith/fractura/img/share.jpg" />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#4a1212" />
+  <link rel="manifest" href="app.webmanifest" />
+  <link rel="icon" href="img/icon-192.png" />
+  <link rel="apple-touch-icon" href="img/icon-180.png" />
+  <link rel="preload" href="../game/vendor/fonts/grenze-gotisch-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="page.css" />
+</head>
+<body>
+  <header class="hero">
+    <picture>
+      <source media="(max-width: 900px)" srcset="img/dragon-tall.webp" width="900" height="1021" />
+      <img src="img/dragon-wide.webp" width="1920" height="1080" alt="A small hero in a red cape facing a huge red dragon in front of a castle" fetchpriority="high" />
+    </picture>
+    <nav aria-label="Main">
+      <a class="brand" href="#top" id="top">Fractura</a>
+      <a href="#gate">Try a question</a>
+      <a href="#parents">For parents</a>
+    </nav>
+    <div class="say">
+      <h1>What if the only way past a dragon was a maths question?</h1>
+      <p>Fractura is a free castle adventure for upper primary. You fight your way to each gate, then work out the problem that opens it.</p>
+      <div class="go">
+        <button type="button" class="get">Download free</button>
+        <a class="play" href="../game/index.html">Play in your browser</a>
+      </div>
+      <p class="small">For phones, tablets and computers. No sign-up.</p>
+    </div>
+  </header>
+
+  <main>
+    <section class="band mist" id="gate">
+      <div class="two">
+        <div>
+          <h2>Could you open this gate?</h2>
+          <p class="q">The Gold chest holds <b>3 times</b> as many gems as the Silver chest. Together they hold <b>24</b> gems. How many gems does the Gold chest hold?</p>
+          <div class="bars" id="bars" role="img" aria-label="Bar model. Gold chest: 3 equal blocks. Silver chest: 1 equal block. 24 gems altogether.">
+            <div class="row"><span>Gold</span><i></i><i></i><i></i></div>
+            <div class="row"><span>Silver</span><i></i></div>
+            <p class="sum">4 equal blocks, 24 gems</p>
+          </div>
+          <div class="pick" id="pick" role="group" aria-label="Choose an answer">
+            <button type="button" data-a="6">6</button><button type="button" data-a="8">8</button><button type="button" data-a="12">12</button><button type="button" data-a="18">18</button>
+          </div>
+          <p id="reply" role="status">Pick the number you think is right.</p>
+        </div>
+        <div class="door" id="door" aria-hidden="true">
+          <img src="img/black-dragon.webp" width="600" height="720" alt="" loading="lazy" />
+          <span class="leaf left"></span><span class="leaf right"></span><b>?</b>
+        </div>
+      </div>
+    </section>
+
+    <section class="band night" id="castle">
+      <h2>Who would you face first?</h2>
+      <p>You wake up at the bottom of a castle with no idea how you got there. Something is waiting on every floor.</p>
+      <ul class="foes" tabindex="0" aria-label="The first five guardians">
+        <li><img src="img/demon.webp" width="600" height="720" loading="lazy" alt="The Demon on a throne of spikes above the lava" /><h3>The Demon</h3><p>“Nobody leaves my fire.”</p></li>
+        <li><img src="img/black-dragon.webp" width="600" height="720" loading="lazy" alt="A black dragon with glowing green eyes" /><h3>The Black Dragon</h3><p>“The last one who came here was delicious.”</p></li>
+        <li><img src="img/leviathan.webp" width="600" height="720" loading="lazy" alt="A sea serpent rising out of deep water" /><h3>The Leviathan</h3><p>“Everything sinks down here.”</p></li>
+        <li><img src="img/red-dragon.webp" width="600" height="720" loading="lazy" alt="A red dragon in front of the castle gate" /><h3>The Red Dragon</h3><p>“Turn back. I will not say it twice.”</p></li>
+        <li><img src="img/necromancer.webp" width="600" height="720" loading="lazy" alt="A necromancer in front of a glowing purple circle" /><h3>The Necromancer</h3><p>“Every hero ends up in my army.”</p></li>
+      </ul>
+      <div class="two film">
+        <video controls preload="none" playsinline poster="img/trailer.webp" width="1280" height="720" src="trailer.mp4" aria-label="Fractura trailer, 29 seconds, with music"></video>
+        <div>
+          <h3 class="ask">They are all prisoners. So who locked them in?</h3>
+          <p>Every guardian you beat gives away one piece of the answer. The first five floors are open now, and more are on the way.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="band mist" id="parents">
+      <h2>Parents, does any of this sound familiar?</h2>
+      <div class="three">
+        <div><h3>Do long problem sums make your child freeze?</h3><p>In the game the question stands alone first, so there is time to read it. Then they build the model themselves, one block at a time.</p></div>
+        <div><h3>Do they get the answer but skip the working?</h3><p>The working is written out beside the model as each step is solved, the way they would set it out on paper.</p></div>
+        <div><h3>When they get one wrong, do they know why?</h3><p>Common slips get their own explanation. A wrong answer never takes away anything they have earned.</p></div>
+      </div>
+      <div class="two report">
+        <div>
+          <h3 class="ask">Do you know which topics they find hard?</h3>
+          <p>The progress report shows what your child can solve without help, topic by topic. It is saved on the device they play on.</p>
+          <p>Your child picks Primary 4 or Primary 5 on the starting screen. Primary 4 has bar models, fractions, angles, area, time and money. Primary 5 adds percentage, rate, decimals, volume and the area of a triangle.</p>
+          <a class="link" href="../game/practice.html#ledger">Open the progress report</a>
+        </div>
+        <div class="sheet" id="sheet"><p><b>Solved without help</b><span>Sample report</span></p></div>
+      </div>
+    </section>
+
+    <section class="band end">
+      <div class="two">
+        <div>
+          <h2>Ready to see what is upstairs?</h2>
+          <div class="go">
+            <button type="button" class="get">Download free</button>
+            <a class="play" href="../game/index.html">Play in your browser</a>
+          </div>
+        </div>
+        <dl>
+          <div><dt>Is it really free?</dt><dd>Yes. There is nothing to buy in the game, and no ads.</dd></div>
+          <div><dt>Is it safe for my child?</dt><dd>There is no chat and no account. The name and progress stay on your device. A nickname is best.</dd></div>
+          <div><dt>What do we need?</dt><dd>A phone, tablet or computer with an up-to-date browser, and the internet.</dd></div>
+        </dl>
+      </div>
+    </section>
+  </main>
+
+  <footer><p>Made in Singapore by LogiCSmith</p><p><a href="../game/practice.html">Practice without the fighting</a></p></footer>
+
+  <dialog id="how" aria-labelledby="how-t">
+    <h2 id="how-t">Put Fractura on your phone</h2>
+    <ol id="steps"></ol>
+    <p id="tip">Do this before you start playing, so that your progress is saved in the app.</p>
+    <div class="go"><a class="play" href="../game/index.html">Play in your browser</a><button type="button" id="shut">Close</button></div>
+  </dialog>
+  <script src="page.js"></script>
+</body>
+</html>

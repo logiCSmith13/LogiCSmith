@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FRACTURA Practice</title>
+  <link rel="stylesheet" href="practice.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚒️</text></svg>" />
+</head>
+<body>
+  <header class="hud">
+    <div class="hud-brand"><span class="hud-logo">⚒️</span> FRACTURA <span class="hud-tag">practice</span></div>
+    <div class="hud-stats">
+      <div class="hud-level"><span id="hud-level">Lv 1</span><div class="xpbar"><div id="hud-xp"></div></div></div>
+      <div class="hud-pill" title="Coins">🪙 <span id="hud-coins">0</span></div>
+      <div class="hud-pill" title="Days in a row">🔥 <span id="hud-streak">0</span></div>
+    </div>
+    <nav class="hud-nav">
+      <a class="hud-link" href="index.html">▶ Play the game</a>
+      <button data-go="map">Practice</button>
+      <button data-go="ledger">For parents</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Map -->
+    <section class="screen" id="screen-map" hidden>
+      <div class="map-head">
+        <div>
+          <h2>Pick a topic</h2>
+        </div>
+        <div class="map-actions">
+          <button class="btn-primary" id="btn-storm">5 mixed questions</button>
+        </div>
+      </div>
+      <div class="isles" id="isles"></div>
+    </section>
+
+    <!-- Rift -->
+    <section class="screen" id="screen-rift" hidden>
+      <div class="rift-head">
+        <div>
+          <div class="rift-isle" id="rift-isle"></div>
+          <div class="rift-gear muted" id="rift-gear"></div>
+        </div>
+        <span class="badge exam" id="rift-badge" hidden>Exam wording</span>
+        <button class="btn-ghost small" id="btn-abandon">✕ Close</button>
+      </div>
+      <p class="brief" id="rift-brief"></p>
+      <div class="forge" id="rift-area"></div>
+      <div class="feedback" id="feedback" aria-live="polite"></div>
+      <div class="steps" id="steps" hidden></div>
+    </section>
+
+    <!-- Decode -->
+    <section class="screen" id="screen-decode" hidden>
+      <h2>Solved!</h2>
+      <div class="decode">
+        <div class="dcard game"><div class="dcard-title">In the game</div><div id="decode-game"></div></div>
+        <div class="dcard exam"><div class="dcard-title">In an exam</div><div id="decode-exam"></div></div>
+      </div>
+      <div class="reward" id="decode-reward"></div>
+      <div class="decode-actions">
+        <button class="btn-primary big" id="btn-next">Next ➜</button>
+        <button class="btn-ghost" data-go="map">All topics</button>
+      </div>
+    </section>
+
+    <!-- Ledger (parent view) -->
+    <section class="screen" id="screen-ledger" hidden>
+      <h2>Progress report</h2>
+      <p class="muted">See what your child can solve without help.</p>
+      <div id="ledger"></div>
+    </section>
+
+  </main>
+
+  <script src="engine/problems.js"></script>
+  <script src="engine/model.js"></script>
+  <script src="engine/mastery.js"></script>
+  <script src="practice.js"></script>
+</body>
+</html>

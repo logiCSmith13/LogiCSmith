@@ -1,0 +1,327 @@
+# FRACTURA: Castle of the Damned
+### Game Design Document · v0.1 (LogiCSmith Games)
+
+> **Status:** The first region, the drowned ruins, is playable in 3D (`index.html`) and teaches comparison models. The other six isles are playable in 2D in the Practice page (`practice.html`). Next steps are in `ROADMAP.md`.
+
+> **One line:** A co-op sandbox puzzle-adventure where *building the world* **is** *drawing the bar model*.
+> The heuristics PSLE students forget become gear they equip; the formulas they can't recall become crafting recipes they discover.
+
+---
+
+## 0. The design bet (read this first)
+
+Every "maths game" that fails does the same thing: it takes a quiz, puts a skin on it, and pays the student for speed.
+That trains recall under pressure. PSLE students don't lose marks on recall — they lose them at **the modelling step**:
+reading a heuristic question, not knowing *which* method applies, and not being able to *draw the picture*.
+
+So the mechanic we make fun must be the mechanic that is failing in the exam:
+
+| Exam skill that fails | Game verb that trains it | Where it's borrowed from |
+| --- | --- | --- |
+| Drawing a bar model | **Building** with unit blocks that snap into bars | Minecraft building · Zelda TOTK *Ultrahand* |
+| Choosing the right heuristic | **Equipping the right gear** for a Rift (Time Shard, Rewind Lens, Echo Scanner…) | Fortnite loadouts · Zelda tools |
+| Remembering a formula | **Crafting recipes** discovered by experiment, kept "hot" by re-use | Minecraft crafting table |
+| Multi-step 5-mark questions | **Boss fights** with one phase per sub-step | Any AAA boss design |
+| Explaining working | **Co-op Rifts** where each squadmate holds half the info | Fortnite squads · Keep Talking & Nobody Explodes |
+| Posing/recognising problem types | **Creator Mode** — students build Rifts for friends | Roblox Studio · Fortnite Creative |
+
+The transfer trick — the thing that makes grades move — is the **Decode card** in the 2D Practice page: when a player reforges something,
+the card shows the exact PSLE word problem they just solved, next to their own model.
+"That bridge you just built? That was this exam question." Over time the scaffold fades (see §5) until the player is
+solving exam wording first and *choosing* to build the model because it's the fastest way through.
+
+**Changed after the first playtest:** the 3D game no longer stops for a Decode card. The player skipped it and said solving the
+model was enough. The bridge to exam wording is now gate 4, which is written as an exam question, and every boss after the first.
+Every gate gives a power. Solving with no hints and at most one slip widens the choice from two to three and pays bonus coins.
+A power lasts for one level only. Each must be big enough to feel and must show on screen: Stormstep doubles the roll, Swift Boots add 45% speed,
+Ember Wave hits all round, Aegis takes a hit every 8 seconds, Golden Touch doubles coins, Ember Heart heals half a heart a kill. `tests/powers.js` measures each one.
+
+---
+
+## 1. Genre decision
+
+**Co-op sandbox puzzle-adventure with a seasonal live-service wrapper.**
+
+Why not the alternatives:
+- **Runner / shooter "answer to fire"** — rewards speed, punishes thinking, trains nothing modellable.
+- **Pure RPG with quiz battles** — the maths is a toll gate, not the play. Kids learn to hate the gate.
+- **Idle / gacha** — parents (rightly) hate it; nothing transfers.
+- **Sandbox + puzzle rooms** — the *only* genre where the fun verb (build, tinker, arrange) is literally the exam verb (model, split, compare).
+
+Reference stack: Minecraft (blocks, crafting, creative), Zelda: Tears of the Kingdom (shrine puzzles solved by building),
+Fortnite (seasons, squads, live events, cosmetic economy), Roblox (creator tools, social hub, avatars), Portal 2 co-op
+(asymmetric two-player puzzles), Duolingo (streaks, spaced repetition — hidden inside the fiction).
+
+---
+
+## 2. World & fiction
+
+The castle of **Fractura** is a prison for 18 ancient beings. The player wakes at the bottom with no memory and climbs. Each
+guardian that falls breaks one seal and gives away one piece of the truth: who locked them in, and why every gate asks a
+question. The full story, floor by floor, is in [STORY.md](STORY.md).
+
+It is told in short scenes: an opening the first time, a different ending for every guardian, and a reveal of about 40 words. One
+line shows at a time, a tap moves on, Skip ends it, and the win is already saved.
+
+The common enemies are **Nulls**, beings of zero, the blank answer.
+
+**The 3D look:** flooded gothic ruins at night, built from small voxels with realistic light. Wet flagstones mirror the
+braziers and the teal crystals in each gate. The camera is a distant, near-isometric view that trails the player. Left click to
+walk and strike, right click for a heavy blow, hold and drag to turn, scroll or pinch to zoom. A quick click never turns the view. The city runs to the horizon, but only the stone courts can be walked on.
+
+The player is a **smith** whose forge turns questions into models: pull units out, stack them into bars, split them, compare
+them. When the model holds, the gate opens.
+
+The Nulls never say "wrong". They say "not yet". Nothing in Fractura punishes a wrong answer with loss; it just doesn't
+reforge until the picture is true.
+
+---
+
+## 3. Core loop (moment-to-moment, ~3 minutes)
+
+1. **Do** the court's activity to wake its question. Each court has a different one (see below).
+2. **Open the anvil** — each gate is sealed by one question. The scene *shows* the relationship visually
+   (a gold chest visibly overflowing vs. a silver one; "×3" glyph floating between them; "48" on the gate).
+3. **Forge Mode** (time slows like Fortnite build mode). Pull unit blocks, snap them into bars, attach known values to
+   brackets and pieces. Gear abilities are the heuristics (see §4).
+4. **Reforge** — if the model is consistent the structure locks and glows; then the *numbers* phase:
+   "1 unit = ?", "3 units = ?". Hints are free, cosmetics are not: hint use lowers the Flawless bonus, never blocks progress.
+5. **Decode card** (2D Practice page only) — game framing ↔ exam wording, side by side, with the model working written the PSLE way.
+   XP, Forge Coins, mastery tick.
+6. **Loot & cosmetics** — gauntlet skins, emotes, island décor. Earned only by solving. Never sold for time-skips.
+
+### Courts: something to do, something to work out
+Playtesters found four crystal hunts and four bar models repetitive. Each court now pairs an activity with a different kind of question.
+
+| Activity | Borrowed from | What happens |
+| --- | --- | --- |
+| Light the anvil | Minecraft | Break crystals for embers |
+| Survive the pack | Fortnite, Roblox wave games | Three waves, ending with a heavy Eight |
+| Beacon run | Roblox obbies | Light three beacons before the first burns out, three laps, each faster |
+| Hold the circle | Fortnite's storm | Stay inside a moving light while enemies come |
+
+| Question | Heuristic | What the hands do |
+| --- | --- | --- |
+| Bar model | Comparison | Lay equal blocks above the anvil |
+| The pit | Supposition | Swap one beast and see the legs change, then work out how many swaps |
+| Flood tank | Volume | Lay the floor, raise the water layer by layer |
+| Rune stones | Number patterns | Walk onto the next figure, then leap to a far one |
+| Light beam | Angles | Pick the rule for the shape. The answer aims the beam, and a wrong one visibly misses |
+| The king's vault (on foot) | Fraction of a remainder | Smash 1/3 of the jars, then 1/4 of what is left. Each jar is 1 unit, so the real total follows |
+| The queen's garden (on foot) | Area and perimeter | Walk out a rectangle from a post until fence and area both fit, then find the path around it |
+| So much off a price, how much to pay | Percentage | Mark blocks of 10% on a bar |
+| So many in so many minutes, how long for the rest | Rate | Share the pile into 1 group for each minute |
+| Cloth for a sail | Area of a triangle | Build the rectangle with the same base and height |
+| Part of a part of a field | Fraction of a fraction | Shade columns, then rows, and see where they cross |
+| A gate with a sum on it | Order of operations | Walk to the part that comes first |
+| Oil in litres, flasks in millilitres | Decimals and units | Change the unit, take away, share |
+
+Rune stones were the playtester's favourite, so many kinds are now answered with the body, not a keypad.
+**Your working** is written up on the left, one line per solved step, the way a student would set it out on paper.
+
+**School levels.** The player picks Primary 4 or Primary 5 on the starting screen. It changes the questions and nothing else: the climb, coins and gear carry over,
+best times are kept apart, and each name has its own level. One table, `GRADES` in `world/themes.js`, holds what each school level needs:
+its topics for each floor, its boss questions and the size of its numbers. Primary 5 uses the last six rows above plus the shared topics, at Primary 5 number size, and
+leaves out the topics that belong to Primary 4 alone (time, money, bar charts, symmetry). Ratio, average, algebra and circles are Primary 6 and must not appear in it.
+Primary 6 is one more row in that table plus its own question families, in a new `engine/p6.js` with matching anvil puzzles and quick fire set.
+
+### The castle: the first five of 18 floors
+| Level | Look | Boss | Its question | The smith's answer |
+| --- | --- | --- | --- | --- |
+| 1 The Infernal Depths | Lava, burning chains, a spiked throne | The Demon | Bar model | Flying swords |
+| 2 The Black Dungeon | Cells, hanging cages, green torchlight | The Black Dragon, chained to the walls | Working backwards | Lightning |
+| 3 The Drowned Abyss | Sunken ruins, coral, kelp, whirlpools | The Leviathan | Before and after | Ice spears |
+| 4 The Dragon's Perch | Cliffs, nests and eggs under a grey sky | The Red Dragon, in front of the castle gate | Stacked model | Falling stars |
+| 5 The Necromancer's Hall | Stained glass, coffins, green fire | The Necromancer | Repeated identity | A beam of light |
+
+Bosses also fight differently: falling rock, ground spikes, water spouts, pillars of fire, runes, shock rings, a line of breath, and souls that follow.
+
+**Which questions come up.** There are 18 kinds: bar model, grouping, before and after, stacked model, repeated identity, working backwards, supposition, fractions, patterns, angles, symmetry, time, line graphs, money, shapes (area, L-shapes, volume), whole numbers and the four operations. Each level draws four, plus the boss. A first climb never asks the same kind twice at its gates. After that the kinds seen longest ago come first.
+
+Each level has its own light, sky, scenery, enemy colours, music and boss music, all described in one file, `world/themes.js`. A sixth level is one more entry there.
+
+- **The safe zone.** Every level begins on a small platform with a fire, a tent and a shop, joined to the first court by a bridge. Nobody can be hurt there, health refills in seconds, the clock stops and enemies cannot follow. Players can walk back to it whenever they like.
+- **Climb or play again.** After a boss the player climbs, repeats the level with new questions, or opens the castle map. A repeat starts with no powers and a new clock.
+- **Pay rises with the level:** 1, 1.5, 2, 3 and 4 times the coins, for everything that pays. Climbing always beats repeating an easy level.
+- **The question comes first.** It stands alone for 5 to 8 seconds, or until tapped. Then it moves to the side and the steps come out.
+- **Clock and leaderboard.** The clock runs only while fighting and moving, never while a question is open, so nobody is rushed through thinking. Each hint or slip adds 10 seconds. The board keeps each player's best time per level.
+- **Experience.** Kills, relics, questions and cleared levels give experience. A level gives 3% more damage, coins and full health.
+- **Player names** keep separate saves on one device. There is no server yet, so names, levels and leaderboards stay on that device. The name Test opens every level.
+
+### The enemies
+- **Zero** hunts steadily, **Seven** crouches and lunges, **Eight** is heavy and slams a marked circle. Every attack has a windup, and a roll beats it.
+- **One** throws from a distance (level 2), **Four** hides behind a shield that a heavy blow breaks (level 3), **Nine** blinks behind the smith (level 4).
+- **Crowns.** Iron, golden and cursed enemies have 1.5, 2 and 2.7 times the health and pay 2, 4 and 6 times the coins. Higher levels have more of them.
+- The first courts are gentle: few, slow, half a heart a hit. Numbers, health, damage, speed and recovery climb with the court and the level. In the beacon run and the circle they keep arriving until the job is done.
+- The smith has five hearts. Losing them all resets part of the activity. Coins, relics, powers and question progress are never lost.
+- They vanish when a question opens, so thinking is never rushed. Wrong answers never cost health.
+- Every third hit in a row lands heavier, and sets off the weapon's own trick.
+
+### Growing stronger (Shop, B key)
+- **Coins** come from solving, fighting and urns. They buy five weapons (faster, flame sweep, chain lightning, dark swords) and five armours (20% to 60% less damage, extra hearts).
+- **Starter gear cannot finish the castle.** Level 4 needs the Dusk Saber and level 5 needs the Flamebrand. A weaker blade barely scratches, and the game says so. Bots in the needed gear finish both levels with a few knockdowns, and bots in starter gear do not.
+- **Three falls in a row** open an offer: the strongest weapon and armour the player can afford, or how many coins are missing and where to earn them.
+- **Relics** are hidden one to a court, four a level. They unlock moves in order: Whirl 2, Fire burst 4, Chain lightning 5, Dark swords 7. Each relic can be taken once, ever, so the castle holds 20 and the full set of 18 needs level 5. A missed relic waits until it is found.
+- **Prices** (one setting each in `world/moves.js` and `world/actors.js`): weapons 300, 1200, 3200, 7000. Armour 250, 900, 2800, 6500. Cloaks 100 to 2000. A first clear of level 1 buys the first weapon or armour. The full set needs about ten more clears of the top level.
+- **The golden door.** After a gate opens there is a chance of a golden door: 35%, rising by 25 points after each gate without one. Behind it are 45 seconds of quick-fire questions from ten topics. A right answer drops a jar, three in a row drop a chest, and a great round earns the king's chest. A mistake stops the clock and shows why. The door is free and never for sale.
+- None of it touches the maths. One blow always breaks exactly one jar, whatever is in hand.
+
+---
+
+## 4. Heuristics as gear (the loadout)
+
+Each PSLE heuristic is a tool with a *feel*. Matching tool to Rift is the meta-skill ("which method?") students lack most.
+
+| Gear | Heuristic | What it does in the world | Isle (Season 1) |
+| --- | --- | --- | --- |
+| **Forge Gauntlet** | Model drawing — comparison (× as many) | Stack equal unit blocks into bars | Comparison Coast |
+| **Gap Gauge** | More-than / less-than, excess & shortage | A measuring beam that snaps an "extra" piece onto a bar | Gap Gorge |
+| **Time Shard** | Before–After (constant total / constant difference / constant part) | Freeze two snapshots of a scene and overlay them | Tidewell Harbour |
+| **Split Chisel** | Units & parts, fraction of remainder | Cleave a bar into equal parts, then cleave the remainder again | Splitshard Caverns |
+| **Echo Scanner** | Supposition / guess & check / systematic listing | Dial a guess, hear the echo ("too low"), the scan log *is* the G&C table | Echo Fields |
+| **Rewind Lens** | Working backwards | Scrub a scene's timeline in reverse; each undo is an inverse operation | Rewind Ruins |
+| **Pattern Loom** | Patterns, make-a-table, simplify the problem | A grid that grows a sequence row by row | Loom Heights (S2) |
+| **Forge Bench** | Formulas — area, perimeter, volume, circles, angles, average | Crafting grid: correct ingredients → blueprint learned | The Great Forge |
+
+Design rules:
+- Gear is **earned in its isle** by the first tutorial Rift, then usable everywhere. Later isles mix Rifts so choosing gear matters.
+- Every Rift is tagged with heuristic, MOE strand, PSLE mark weight (1–5) and difficulty tier. The tag is what the Ledger reads.
+- **Bosses** hold one 4-mark question in three parts, with a wave of minions before each. Each part solved is one strike, in that level's own weapon, and the last one ends the fight.
+  Only solved maths hurts a boss, and no part is ever interrupted halfway, because that confused the first playtester.
+- **A block is a share, not an object.** The first playtester tried to lay one block per gem. The dock now says so, the forge accepts
+  a right ratio drawn with extra blocks (9 and 3 fuse into 3 and 1), and 1 unit never shares its value with a block count.
+
+---
+
+## 5. The transfer ladder (why grades will move)
+
+Scaffolding fades per heuristic, driven by mastery, never by calendar:
+
+*In the 3D game today:* gate 4 is always exam wording, clues drop away on the third round, and common wrong answers get a specific explanation.
+
+| Rung | Mode | Trigger |
+| --- | --- | --- |
+| 1 | **Scene-first** — see the world, build, then Decode | default |
+| 2 | **Blueprint-first** — exam wording shown *first*; player must build the model before the scene renders | mastery ≥ 50 %, every 3rd Rift |
+| 3 | **Paper Bridge** — weekly 20-min Exam Sim in pure PSLE format; player photographs paper working (LogiCSmith tutor marks method, not just answer) | unlocks at rung 2 in 3+ isles |
+| 4 | **Creator** — player *poses* a Rift of that type for a friend (Roblox-style); posing is the deepest encoding | mastery ≥ 75 % |
+
+Spaced repetition is disguised as **"keep the forge hot"**: Blueprints dim if not re-forged (1 → 3 → 7 → 14 days);
+dim isles show a 🔁 marker and pay double coins. That is Anki, wearing a helmet.
+
+---
+
+## 6. Progression & retention (Fortnite / Roblox layer)
+
+- **Seasons** aligned to Singapore school terms (10 weeks). Each season = a curriculum arc + story arc + new isle + new gear.
+  Season 1 (P5/P6 core heuristics) → Season 2 (patterns, percentage, ratio, average) → Season 3 (PSLE full mix, Boss Rush).
+- **Forge Pass**: free track + premium track (cosmetics only). Progress is XP from solving — you cannot buy tiers.
+- **Daily Storm**: 5 mixed Rifts, due-for-review isles first. **Streaks** with a one-day "Ember Shield" repair.
+- **Squads (2–4)**: co-op Rifts where information is split across players (one sees the "×3", one sees the "48").
+  Communication is *constrained*: a Fortnite-style ping wheel of maths phrases ("that's 1 unit", "total goes here"),
+  plus optional voice for verified classmates only. No open text chat.
+- **Forge League**: ranked ladder Bronze → Smith Master, seasonal reset. Two queues: *Precision* (accuracy) and *Blitz*
+  (speed, only unlocked once precision rank ≥ Gold — speed is a reward for mastery, not a substitute).
+- **Island Home**: base-building with décor bought with Forge Coins (Adopt Me / Bloxburg pull). Showcase decoded cards as trophies.
+- **Live events**: end-of-season Null Titan raid — whole server co-op on a giant multi-step problem.
+- **Creator Mode**: templated Rift builder (choose heuristic → set numbers → write the story). Published Rifts are
+  auto-verified (the engine solves them) and rated by friends. Best community Rifts get featured on the map each week.
+
+---
+
+### Text rules
+- An item says only what it does, with the number: "35% less damage taken. +1 heart."
+- One short line per tip. No story lines, no praise, no repeated hints.
+- A level banner is the level number and its name. If a screen works without a sentence, the sentence goes.
+
+## 7. The parent side — the Forge Ledger
+
+Parents don't buy fun; they buy *evidence*. The Ledger is the product for them.
+
+- **Mastery map** of the PSLE Maths syllabus by strand *and* by heuristic — the same tags the exam setters use.
+- **Independence score** per heuristic: solved cleanly / with hints / with errors. Hints are visible, not hidden.
+- **Exam-format performance**: Blueprint-first and Paper Bridge results tracked separately from scene-first play,
+  so parents see performance *on exam wording*, not just in-game.
+- **Predicted Achievement Level** is not shown. It was removed because nothing has tested it against real exam results. It comes back only after step 6 of the roadmap.
+- **Weekly digest** (WhatsApp/email): "Amir mastered Before–After this week. Independence on Units & Parts: 40 % → 70 %.
+  Predicted band AL5 → AL4." One screen, one graph.
+- **Controls**: play-time caps, school-night schedules, "Homework Mode" (photograph a worksheet question → it becomes a
+  Rift; hints come from the LogiCSmith Claude tutor, guide-don't-give).
+- **Trust posture**: no ads, no loot boxes, no pay-to-skip, no open chat, PDPA-compliant, data export & delete in one tap.
+- **The pledge**: if the Ledger's exam-format score hasn't risen after 8 weeks of ≥ 3 sessions/week, the next month is free.
+
+### How we prove the linear relationship
+1. Every Rift is mapped to a PSLE question type and mark weight → in-game data is exam-shaped from day one.
+2. Weekly Paper Bridge = an actual mini-paper. Its score is the dependent variable parents care about.
+3. Pilot with 2–3 tuition centres: pre/post test (same paper family), treatment vs. matched control, 8 weeks.
+4. Publish the effect size in the Ledger's "Why this works" page. Parents can read it, teachers can check it.
+
+---
+
+## 8. Safety & ethics (ages 9–12)
+- Nicknames only, no last names; avatars not photos. Friend codes, not search. Squads default to classmates only.
+- All social text is from a curated phrase set. Voice only between mutually verified accounts, parent-toggleable.
+- Wrong answers never cost anything the player owns. The only "loss" is the Flawless bonus.
+- Sessions nudge a break at 30 min; hard cap configurable by the parent (default 45 min school nights).
+
+---
+
+## 9. Monetisation
+- **Family subscription** (S$ 12–18 / month) — includes the Ledger, Paper Bridge marking, Homework Mode.
+- **Forge Pass** cosmetics (optional, seasonal) — never affects progress or the Ledger.
+- **Tuition-centre licence** — class dashboards, assignable isles, cohort reports.
+- No ads. No loot boxes. No consumables.
+
+---
+
+## 10. Season 1 content plan (PSLE heuristics → isles)
+
+Comparison Coast (comparison models) · Gap Gorge (more/less than, excess–shortage) · Tidewell Harbour (before–after:
+constant total, constant difference, constant part) · Splitshard Caverns (units & parts, fraction of remainder,
+equal fractions) · Echo Fields (supposition, guess & check, make a list) · Rewind Ruins (working backwards) ·
+The Great Forge (area/perimeter incl. composite figures, circles, volume, angles) · **Boss:** the Null Titan of
+Tidewell (4-step before–after + ratio, 5 marks).
+
+Each isle: 1 tutorial Rift (teaches the gear), ~12 procedurally generated Rift families × 3 tiers, 1 mini-boss.
+Procedural generation is a design pillar: numbers are never memorised, structure is.
+
+---
+
+## 11. Technical direction
+- **Client**: Three.js in the browser, plain scripts, no build step. It runs from a link on school laptops and
+  tablets with nothing to install, and hosts on GitHub Pages. Godot was the earlier plan. It was dropped because its
+  web builds are heavy for school devices and the maths engine would have to be rewritten.
+- **Engine** (`engine/`): question generators, validators and mastery, with no drawing code. 3D and 2D both use it.
+- **60 frames per second comes first.** Firelight on scenery is baked at load, noise is one small texture, shadows and the floor mirror
+  refresh on alternate frames, and the game sheds pixels, then mirror detail, then smoothing to hold 60. It measures the screen's own
+  limit first, because phones in Low Power Mode cap every web page at 30. The menu tells the player when that is the cause.
+- **App stores later**: wrap the same web build with Capacitor.
+- **Backend**: Supabase/Postgres for accounts and the Ledger. The server runs the same engine files to re-check every solve.
+- **Multiplayer**: Colyseus, because it is JavaScript and can share the engine.
+- **AI**: the LogiCSmith Claude tutor (already in this repo) powers Homework Mode hints and Paper Bridge marking
+  via the existing worker proxy — same "guide, don't give" prompt.
+
+---
+
+## 12. KPIs
+- D1 / D7 / D30 retention (targets 55 / 30 / 15 %) · median session 18 min · Rifts per session ≥ 6.
+- **Learning**: Blueprint-first clean-solve rate per heuristic ↑ week over week; Paper Bridge score slope > 0 for ≥ 70 % of active players.
+- **Parent**: Ledger weekly open rate ≥ 60 %; subscription churn < 5 %/month.
+
+---
+
+## 13. Milestones
+| # | Milestone | Proves |
+| --- | --- | --- |
+| M0 ✅ | 2D Practice page: 7 Rift types, Decode, Ledger | The maths engine works |
+| M1 ✅ | The drowned ruins in 3D: 4 activities, 5 question types, 3 enemies, the Null Titan, powers, relics, cloaks, tougher tides | The fantasy holds in 3D |
+| M2 | Accounts, server-validated solves, Ledger v1, weekly digest | Parents can see evidence |
+| M3 | Squads co-op Rifts, ping wheel, Daily Storm, streaks | Retention loop |
+| M4 | Paper Bridge + Homework Mode (Claude tutor) | Transfer to exam format |
+| M5 | Creator Mode, Forge League, Season 1 launch, tuition-centre pilot | Growth + proof study |
+
+---
+
+## 14. Syllabus note
+Speed is no longer in the primary syllabus from the 2026 PSLE, according to school briefings and tuition sources.
+Check the SEAB 0008 syllabus document before adding any new topic.
