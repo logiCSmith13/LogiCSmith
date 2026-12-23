@@ -131,6 +131,9 @@ best times are kept apart, and each name has its own level. One table, `GRADES` 
 its topics for each floor, its boss questions and the size of its numbers. Primary 5 uses the six rows from percentage to decimals and units plus the shared topics, at Primary 5 number size, and
 leaves out the topics that belong to Primary 4 alone (time, money, bar charts, symmetry). Ratio, average, algebra and circles are Primary 6 and must not appear in it.
 Primary 6 uses the last seven rows, in `engine/p6.js` and `world/kits4.js`, with the shared topics and rate at Primary 6 number size. Speed left the syllabus in 2021 and must not appear.
+**Getting harder inside one school level.** The kinds of question change on every floor, and the numbers grow too: the game makes three questions and asks the one with the
+smallest numbers on floors 1 and 2, the middle one on floors 3 and 4, and the largest from floor 5. All of them stay inside the range for that school level. Primary 5 meets percentage and units before a fraction of a remainder.
+**Easy to read.** The question itself stands on its own line, under the story. The story is at most 50 words and a step at most 24, and `engine.test.js` checks that on thousands of questions.
 
 ### Releasing it in steps
 The whole castle is built and tested ahead of time, and `world/release.js` decides what the public can play. Launching an update changes one line in it:

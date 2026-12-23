@@ -21,7 +21,7 @@
 
   // ---- supposition ----
   const BEASTS = [["raven", 2, "hound", 4], ["hound", 4, "spider", 8], ["raven", 2, "beetle", 6], ["beetle", 6, "spider", 8]];
-  const REAL = { 2: { 4: ["bicycles", "cars", "wheels"], 6: ["2-seat benches", "6-seat tables", "seats"] }, 4: { 8: ["small boxes", "large boxes", "cakes"] }, 6: { 8: ["6-packs", "8-packs", "cans"] } };
+  const REAL = { 2: { 4: ["bicycles", "cars", "wheels"], 6: ["benches", "tables", "seats"] }, 4: { 8: ["small boxes", "large boxes", "cakes"] }, 6: { 8: ["small packs", "large packs", "cans"] } };
   function swap(lv) {
     const [lo, a, hi, b] = pick(lv <= 1 ? BEASTS.slice(0, 2) : BEASTS), d = b - a; let n, x;
     do { n = lv === 0 ? rnd(5, 10) : lv === 1 ? rnd(7, 10) : lv === 2 ? rnd(10, 14) : rnd(14, 20); x = rnd(2, n - 2); } while (x === n - x || x === d);
@@ -51,9 +51,9 @@
   }
   // Primary 5 and 6: water, measured in m³ and never in "cubes".
   function water(lv) {
-    let L, W, H, p, q, h; do { L = rnd(4, lv === 1 ? 6 : 8); W = rnd(3, lv === 1 ? 4 : 5); [p, q] = pick(lv === 1 ? FR.slice(0, 5) : FR); H = q * (q < 3 ? rnd(2, 3) : q < 4 ? pick([1, 2]) : 1); h = (H * p) / q; } while (L === W || H < 3 || h === H - h);
+    let L, W, H, p, q, h; do { L = rnd(4, lv === 1 ? 6 : 8); W = rnd(3, lv === 1 ? 4 : 5); [p, q] = pick(lv === 1 ? FR.slice(0, 5) : FR); H = q * (q < 3 ? rnd(2, 3) : q < 4 ? pick([1, 2]) : 1); h = (H * p) / q; } while (L === W || H < 3 || h === H - h || H - h < 2);
     const layer = L * W, pour = Math.random() < 0.5 && H - h > 1, r = base("tank", "recipe", lv, 3, { L, W, H, h, p, q, pour }), size = `${L} m long, ${W} m wide and ${H} m high`, start = lv === 1 ? `The water is ${h} m deep.` : `It is ${p}/${q} full of water.`;
-    const one = step("How much water makes a layer 1 m deep, in m³?", layer, `Length × width × 1 m: ${L} × ${W}.`, [{ v: L + W, msg: "You added the sides. Multiply length by width." }, { v: L * W * H, msg: "That fills the whole tank. This layer is only 1 m deep." }]);
+    const one = step("How much water makes a layer 1 m deep, in m³?", layer, `Length × breadth × 1 m: ${L} × ${W}.`, [{ v: L + W, msg: "You added the sides. Multiply length by breadth." }, { v: L * W * H, msg: "That fills the whole tank. This layer is only 1 m deep." }]);
     if (!pour) {
       const gap = H - h, more = layer * gap; r.hook = `A tank is ${size}. ${start} How much more water will fill the tank, in m³?`; r.word = `A rectangular tank is ${size}. ${start} How many cubic metres of water are needed to fill it completely?`;
       r.steps = [one, step("How many metres of the tank are still empty?", gap, `The tank is ${H} m high and the water is ${h} m deep: ${H} − ${h}.`, [{ v: h, msg: "That is the part with water in it. Find the empty part." }, { v: H, msg: `That is the whole height. The water already fills ${h} m.` }]),
@@ -75,8 +75,8 @@
     const grow = lv > 1 && Math.random() < 0.55; let shape, f, d, far, thing;
     if (grow) { [shape, f] = pick(DOTS); far = pick([8, 9, 10]); thing = "dots"; } else { const [s, k] = pick(lv === 0 ? CHAINS.slice(0, 2) : CHAINS); shape = s; d = k - 1; f = (n) => k + (n - 1) * d; far = lv === 0 ? pick([8, 10]) : lv === 1 ? 10 : pick([15, 20, 25]); thing = "sticks"; }
     const r = base("path", "patterns", lv, 4, { shape, grow, first: [f(1), f(2), f(3)], far, thing, d: d || 0 });
-    const start = `Figure 1 uses ${f(1)} ${thing}, Figure 2 uses ${f(2)} and Figure 3 uses ${f(3)}.`;
-    r.hook = `${start} Step on the right number for each figure to cross.`; r.word = `A pattern is made of ${thing}. ${start} How many ${thing} are in Figure ${far}?`;
+    const start = `Figure 1 uses ${f(1)} ${f(1) === 1 ? "dot" : thing}, Figure 2 uses ${f(2)} and Figure 3 uses ${f(3)}.`;
+    r.hook = `${start} How many ${thing} are in Figure ${far}?`; r.word = `A pattern is made of ${thing}. ${start} How many ${thing} are in Figure ${far}?`;
     const near = (n) => { const g1 = f(n) - f(n - 1), g0 = f(n - 1) - f(n - 2); return step(`What is Figure ${n}?`, f(n), grow ? `The jumps grow too: the last was ${g0}, so this one is ${g1}.` : `Every figure adds the same amount: ${f(2)} − ${f(1)} = ${d}.`, [{ v: grow ? f(n - 1) + g0 : f(n) + 1, msg: grow ? `You added ${g0} again. Look at how the jumps change.` : `Check the jump between figures. It is always ${d}.` }, { v: f(n) + (grow ? 2 : d), msg: grow ? "One jump too big. Compare the last two jumps." : "You went one figure too far." }, { v: f(n) - 1, msg: "Very close. Count the jump again." }]); };
     const wrong = grow ? [{ v: f(far - 1), msg: `That is Figure ${far - 1}. One more jump.` }, { v: f(3) * 3, msg: "Figures do not grow by multiplying here. Follow the jumps." }] : [{ v: d * far, msg: `Close! That gives Figure 1 only ${d} ${thing}. It starts with ${f(1)}.` }, { v: f(1) * far, msg: `Joined shapes share sides, so each new one adds only ${d}.` }, { v: f(1) + far * d, msg: `From Figure 1 to Figure ${far} is ${far - 1} jumps, not ${far}.` }];
     const tip = grow ? { triangle: `Add 1 + 2 + 3 and so on, up to ${far}.`, square: `Figure 3 is 3 rows of 3. Figure ${far} is ${far} rows of ${far}.`, rectangle: `Figure 3 is 3 rows of 4. Figure ${far} is ${far} rows of ${far + 1}.` }[shape] : `Start with ${f(1)}, then add ${d} for each of the ${far - 1} jumps: ${f(1)} + ${far - 1} × ${d}.`;
@@ -125,7 +125,7 @@
     r.word = `${A} had some ${thing}. ${A} gave ${a}/${b} of them to ${B} and ${c}/${d} of the remainder to ${C}. ${A} had ${R * u} ${thing} left. How many ${thing} did ${A} have at first?`;
     r.intro = `Act it out with ${N} jars. Each jar is 1 unit.`;
     r.steps = [
-      Object.assign(step(`Smash ${a}/${b} of the ${N} jars.`, one, `Share ${N} jars into ${b} equal groups: ${part(N, a, b)}.`, [{ v: left, msg: `You smashed the part that should stay. Only ${a}/${b} should break.` }, { v: N / b, msg: `That is 1/${b}. You need ${a}/${b}.` }]), { mode: "smash", from: N }),
+      Object.assign(step(`These ${N} jars are ${N} units. Smash ${a}/${b} of them.`, one, `Share ${N} jars into ${b} equal groups: ${part(N, a, b)}.`, [{ v: left, msg: `You smashed the part that should stay. Only ${a}/${b} should break.` }, { v: N / b, msg: `That is 1/${b}. You need ${a}/${b}.` }]), { mode: "smash", from: N }),
       Object.assign(step(`Now smash ${c}/${d} of the remainder.`, two, `The remainder is the ${left} jars still standing: ${part(left, c, d)}.`, [{ v: (N * c) / d, msg: `That is ${c}/${d} of all ${N}. The remainder is only the ${left} still standing.` }, { v: R, msg: `That many should stay. Smash ${c}/${d} of the ${left}.` }, { v: left / d, msg: `That is 1/${d}. You need ${c}/${d}.` }]), { mode: "smash", from: left }),
       stones(step(`${R} units are left here. The vault had ${R * u} jars left. What is 1 unit?`, u, `${R} units are ${R * u} jars, so share: ${R * u} ÷ ${R}.`, [{ v: (R * u) / N, msg: `You shared by all ${N} units. Only ${R} units are left.` }, { v: R * u - R, msg: "You took away. Share the jars equally among the units." }, { v: R, msg: "That is how many units are left. How many jars is each one?" }]), `Share ${R * u} among ${R} units.`),
       stones(step("How many jars were in the vault at first?", N * u, `It started as ${N} units: ${N} × ${u}.`, [{ v: left * u, msg: `That is after the first smash. At first there were ${N} units.` }, { v: (N - R) * u, msg: "That is how many were smashed. Count all the units." }]), `It started as ${N} units.`),
@@ -138,10 +138,10 @@
   function plot() {
     let L, W; do { L = rnd(4, 7); W = rnd(2, 4); } while (L <= W || 2 * (L + W) === L * W || L * W === L + W); const half = L + W, P = 2 * half, A = L * W, r = base("pen", "recipe", 0, 3, { L, W, P, A });
     r.hook = `The queen's garden is a rectangle. It is ${L} m long. The fence all the way round it is ${P} m. What is the area of the garden?`; r.word = `A rectangular garden is ${L} m long. Its perimeter is ${P} m. Find the area of the garden in square metres.`; r.intro = "Find how wide the garden is first.";
-    r.steps = [stones(step(`The whole fence is ${P} m. How long is 1 length and 1 width together?`, half, `The fence is 2 lengths and 2 widths, so halve it: ${P} ÷ 2.`, [{ v: P, msg: "That is the whole way round. You need half of it." }, { v: P - L, msg: "You took away one length. Halve the fence first." }]), `Halve the ${P} m of fence.`),
-      Object.assign(step(`Walk out the garden: ${L} m long, with ${P} m of fence.`, W, `The two sides add up to ${half} and one is ${L}: ${half} − ${L} = ${W}.`, []), { mode: "pen" }),
-      stones(step("What is the area of the garden, in m²?", A, `Area is length × width: ${L} × ${W}. You can count the squares too.`, [{ v: P, msg: "That is the fence. Area counts the squares inside." }, { v: half, msg: "You added the sides. Multiply them for area." }]), `Multiply ${L} by ${W}.`)];
-    r.answer = A; lines(r, [`${P} ÷ 2 = ${half} m`, `Width = ${half} − ${L} = ${W} m`, `Area = ${L} × ${W} = ${A} m²`]); r.working = r.steps.map((x) => x.w); return r;
+    r.steps = [stones(step(`The whole fence is ${P} m. What do 1 length and 1 breadth add up to?`, half, `The fence is 2 lengths and 2 breadths, so halve it: ${P} ÷ 2.`, [{ v: P, msg: "That is the whole way round. You need half of it." }, { v: P - L, msg: "You took away one length. Halve the fence first." }]), `Halve the ${P} m of fence.`),
+      Object.assign(step(`The garden is ${L} m long with ${P} m of fence. How wide is it? Walk it out.`, W, `The two sides add up to ${half} and one is ${L}: ${half} − ${L} = ${W}.`, []), { mode: "pen" }),
+      stones(step("What is the area of the garden, in m²?", A, `Area is length × breadth: ${L} × ${W}. You can count the squares too.`, [{ v: P, msg: "That is the fence. Area counts the squares inside." }, { v: half, msg: "You added the sides. Multiply them for area." }]), `Multiply ${L} by ${W}.`)];
+    r.answer = A; lines(r, [`${P} ÷ 2 = ${half} m`, `Breadth = ${half} − ${L} = ${W} m`, `Area = ${L} × ${W} = ${A} m²`]); r.working = r.steps.map((x) => x.w); return r;
   }
   function pen(lv) { if (lv === 0) return plot();
     let L, W; do { L = rnd(4, lv === 1 ? 6 : lv === 2 ? 7 : 8); W = rnd(2, lv === 1 ? 4 : 5); } while (L <= W || L + W > 12);
@@ -151,7 +151,7 @@
     r.intro = "Find the garden first. Then put the path around it.";
     r.steps = [
       stones(step(`The fence is ${P} m all the way round. What do 1 length and 1 breadth add up to?`, half, `Round the garden there are 2 lengths and 2 breadths: ${P} ÷ 2.`, [{ v: P, msg: "That is the whole way round: 2 lengths and 2 breadths. Halve it." }, { v: P / 4, msg: "That works for a square only. Halve the fence." }, { v: A, msg: "That is the area. Use the fence." }]), `Halve the ${P} m of fence.`),
-      Object.assign(step(`Walk out a garden of ${A} m² with ${P} m of fence.`, A, `Find two numbers that add up to ${half} and multiply to ${A}.`, []), { mode: "pen" }),
+      Object.assign(step(`The fence is ${P} m and the area is ${A} m². How long and how wide is the garden? Walk it out.`, A, `Find two numbers that add up to ${half} and multiply to ${A}.`, []), { mode: "pen" }),
       stones(step("What is the area of the garden and the path together, in m²?", big, `The path adds 1 m at both ends: ${L} + 2 and ${W} + 2.`, [{ v: (L + 1) * (W + 1), msg: "The path is on both sides, so each side grows by 2, not 1." }, { v: A + P, msg: "Close! You missed the four corners of the path." }]), `Multiply ${L + 2} by ${W + 2}.`),
       stones(step("What is the area of the path alone?", big - A, `Take the garden out of the middle: ${big} − ${A}.`, [{ v: P, msg: "Close! That misses the four corners." }, { v: big, msg: "That still has the garden in it. Take the garden away." }]), `${big} − ${A}.`),
     ];

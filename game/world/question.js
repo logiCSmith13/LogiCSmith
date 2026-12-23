@@ -7,8 +7,8 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   let q = null, shown = "";
   function fill(rift, exam) {
-    const t = exam ? rift.word : rift.hook.replace(" Step on the right number for each figure to cross.", ` How many ${rift.v && rift.v.thing} are in Figure ${rift.v && rift.v.far}?`);
-    E.classList.toggle("paper", !!exam); TXT.innerHTML = (exam ? "<small>Exam wording</small>" : "") + (exam ? esc(t) : esc(t).replace(/(\d+(?:\/\d+)?)/g, "<b>$1</b>")); E.hidden = false;
+    const t = (exam ? rift.word : rift.hook).replace(/ : /g, "\u00a0:\u00a0").replace(/(\d) (m|cm|km|kg|g|ml)(?=[²³]?[ .,?])/g, "$1\u00a0$2");          // 3 : 5 and 12 cm never break across two lines
+    E.classList.toggle("paper", !!exam); TXT.innerHTML = (exam ? "<small>Exam wording</small>" : "") + (exam ? esc(t) : esc(t).replace(/(\d+(?:\/\d+)?)/g, "<b>$1</b>")).replace(/^(.*[.!?]) ([^.!?]+\?)$/s, "$1 <span>$2</span>"); E.hidden = false;          // the question itself stands on its own line
   }
   // Hints and mistakes are written with the names of the game; in exam wording the exam names take their place.
   const tell = (rift, exam, t) => (exam && rift.kind ? (rift.legend || []).reduce((s, [a, b]) => s.split(a).join(b), String(t)) : t);

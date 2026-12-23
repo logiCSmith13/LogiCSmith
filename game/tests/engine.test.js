@@ -108,4 +108,11 @@ for (let i = 0; i < 3000; i++) for (const k of TR.KINDS.slice(24)) { const r = T
 const r = C.generate("total", 1), base = { hints: 0, errors: 0, seconds: 200 };
 const one = M.record(r, base), two = M.record(r, Object.assign({ due: true }, base));
 assert.strictEqual(two.coins, Math.round(two.xp / 2) * 2); assert(two.coins > one.coins);
+// Easy to read: no broken words, no "1 dots", no step a child must read twice, and no last step that only multiplies by 1.
+const T9 = globalThis.FracturaTrials, plain = (x) => String(x || "").replace(/<[^>]+>/g, ""), count = (t) => t.split(/\s+/).length;
+for (const k of ["model"].concat(T9.KINDS)) for (let lv = 0; lv <= 3; lv++) for (let i = 0; i < 300; i++) {
+  const r = k === "model" ? C.generate(C.VARIANTS[i % 4], lv) : T9.generate(k, lv), texts = [r.hook, r.word, r.intro].concat(r.steps.flatMap((x) => [x.q, x.qx, x.hint, x.w].concat(x.traps.map((t) => t.msg)))).filter(Boolean).map(plain), at = `${k} L${lv} `;
+  texts.forEach((t) => { assert(!/undefined|NaN|\[object|  |\.\.|\?\./.test(t), at + t); assert(!/(^|[ (])1 (dots|sticks|slices|units|cubes|blocks|jars|coins)\b/.test(t) || /Figure 1/.test(t) && !/uses 1 dots/.test(t), at + t); });
+  assert(count(plain(r.hook)) <= 50 && /[?.]$/.test(plain(r.hook)), at + r.hook); r.steps.forEach((x) => assert(count(plain(x.q)) <= 24 && /[?.]$/.test(plain(x.q)), at + x.q)); assert(!/( × 1|^1 × \d+)$/.test(plain(r.steps[r.steps.length - 1].w).split(" = ")[0]), at + "last step only multiplies by 1: " + r.steps[r.steps.length - 1].w);
+}
 console.log(`ENGINE_OK ${n} questions, ${traps} mistake traps checked`);

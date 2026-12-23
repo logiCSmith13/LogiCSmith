@@ -63,7 +63,7 @@
     if (!cur.miss) say(cur.phase === "build" ? (cur.kit ? cur.kit.intro : opener()) : (cur.kit && cur.kit.then) || (cur.step ? "Keep going." : "Now find the numbers.")); paint();
   }
   const thing = () => { const l = cur.rift.legend[cur.rift.legend.length - 1]; return l[cur.exam ? 1 : 0].replace(/s$/, ""); };
-  function opener() { const r = cur.rift, one = r.rows.find((x) => x.units === 1); return r.rows.some((x) => cur.st.rows[x.key].units) ? "" : cur.coach ? fill(`Give {${one.key}} 1 block. How many blocks does {a} need?`) : ""; }
+  function opener() { const r = cur.rift, one = r.rows.find((x) => x.units === 1); return r.rows.some((x) => cur.st.rows[x.key].units) ? "" : cur.coach ? fill(`Give {${one.key}} 1 block. How many blocks does {a} need?`) : `Draw the bars. Then place the number${r.knowns.length > 1 ? "s" : ""}.`; }
   function close() { cur.open = false; FW.ask.hide(); cur.rig.visible = false; $("forge").hidden = true; hideLabels(); }
   function leave() { close(); api.left(); }
   function hideLabels() { [slotEls, nameEls, kitEls].forEach((m) => Object.values(m).forEach((e) => (e.hidden = true))); }
