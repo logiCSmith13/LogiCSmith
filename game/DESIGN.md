@@ -1,4 +1,4 @@
-# FRACTURA — Reforge the Shattered Isles
+# FRACTURA: Castle of the Damned
 ### Game Design Document · v0.1 (LogiCSmith Games)
 
 > **Status:** The first region, the drowned ruins, is playable in 3D (`index.html`) and teaches comparison models. The other six isles are playable in 2D in the Practice page (`practice.html`). Next steps are in `ROADMAP.md`.
@@ -56,17 +56,21 @@ Fortnite (seasons, squads, live events, cosmetic economy), Roblox (creator tools
 
 ## 2. World & fiction
 
-**Fractura** was a whole world until the **Nulls** — beings of zero, the blank answer — shattered it into unequal parts.
-Islands hang in the sky broken into *units*. Bridges are missing segments. Golems hold uneven shares of crystals.
-Every broken thing is a comparison, a difference, a before-and-after.
+The castle of **Fractura** is a prison for 18 ancient beings. The player wakes at the bottom with no memory and climbs. Each
+guardian that falls breaks one seal and gives away one piece of the truth: who locked them in, and why every gate asks a
+question. The full story, floor by floor, is in [STORY.md](STORY.md).
+
+It is told in short scenes: an opening the first time, a different ending for every guardian, and a reveal of about 40 words. One
+line shows at a time, a tap moves on, Skip ends it, and the win is already saved.
+
+The common enemies are **Nulls**, beings of zero, the blank answer.
 
 **The 3D look:** flooded gothic ruins at night, built from small voxels with realistic light. Wet flagstones mirror the
 braziers and the teal crystals in each gate. The camera is a distant, near-isometric view that trails the player. Left click to
 walk and strike, right click for a heavy blow, hold and drag to turn, scroll or pinch to zoom. A quick click never turns the view. The city runs to the horizon, but only the stone courts can be walked on.
 
-The player is a **Forgeling**, apprentice to the Smiths (LogiCSmith brand tie-in), wearing the **Forge Gauntlet**:
-pull *Units* out of the world, stack them into bars, split them, compare them — and when the model holds, the world
-reforges in a burst of ember light.
+The player is a **smith** whose forge turns questions into models: pull units out, stack them into bars, split them, compare
+them. When the model holds, the gate opens.
 
 The Nulls never say "wrong". They say "not yet". Nothing in Fractura punishes a wrong answer with loss; it just doesn't
 reforge until the picture is true.
@@ -111,16 +115,16 @@ Rune stones were the playtester's favourite, so three of the seven kinds are now
 
 Every question is at Primary 4 level for now (one setting, `GRADE` in `world/main.js`). Primary 5 and 6 versions of each are built and tested.
 
-### The castle: five levels to the top
+### The castle: the first five of 18 floors
 | Level | Look | Boss | Its question | The smith's answer |
 | --- | --- | --- | --- | --- |
-| 1 The Burning Pit | Lava, embers | The Fire Demon | Bar model | Flying swords |
-| 2 The Black Dungeon | Green torchlight | The Bone Dragon | Working backwards | Lightning |
-| 3 The Drowned Moat | Rain and dark water | The Leviathan | Before and after | Ice spears |
-| 4 The Sky Bridges | Daylight above the clouds | The Golden Dragon, who guards the castle gate | Stacked model | Falling stars |
-| 5 The Necromancer's Spire | Violet storm, green fire | The Necromancer | Repeated identity | A beam of light |
+| 1 The Infernal Depths | Lava, burning chains, a spiked throne | The Devil | Bar model | Flying swords |
+| 2 The Black Dungeon | Cells, hanging cages, green torchlight | The Black Dragon, chained to the walls | Working backwards | Lightning |
+| 3 The Drowned Abyss | Sunken ruins, coral, kelp, whirlpools | The Leviathan | Before and after | Ice spears |
+| 4 The Dragon's Perch | Cliffs, nests and eggs under a grey sky | The Red Dragon, in front of the castle gate | Stacked model | Falling stars |
+| 5 The Necromancer's Hall | Stained glass, coffins, green fire | The Necromancer | Repeated identity | A beam of light |
 
-Bosses also fight differently: falling rock, bone spikes, water spouts, lightning, runes, shock rings, a line of breath, and souls that follow.
+Bosses also fight differently: falling rock, ground spikes, water spouts, pillars of fire, runes, shock rings, a line of breath, and souls that follow.
 
 **Which questions come up.** There are 18 kinds: bar model, grouping, before and after, stacked model, repeated identity, working backwards, supposition, fractions, patterns, angles, symmetry, time, line graphs, money, shapes (area, L-shapes, volume), whole numbers and the four operations. Each level draws four, plus the boss. A first climb never asks the same kind twice at its gates. After that the kinds seen longest ago come first.
 

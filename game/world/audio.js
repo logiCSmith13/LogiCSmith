@@ -59,6 +59,9 @@
     gate: () => { noise(2.2, 0.4, 260); tone(62, 2, { to: 48, vol: 0.3, type: "sawtooth" }); [392, 523, 659, 784].forEach((f, i) => tone(f, 0.9, { at: 1 + i * 0.14, vol: 0.08 })); },
     slam: () => { noise(0.6, 0.8, 300); tone(90, 0.6, { to: 35, vol: 0.6, type: "sine" }); },
     coin: () => { tone(988, 0.07, { vol: 0.12, type: "square" }); tone(1319, 0.18, { at: 0.07, vol: 0.12, type: "square" }); },
+    heart: () => [0, 0.26].forEach((at, i) => tone(i ? 52 : 60, 0.24, { at, to: 34, vol: i ? 0.5 : 0.7, type: "sine", rise: 0.01 })), toll: () => [98, 196.5, 233, 294, 392].forEach((f, i) => tone(f, 3.2 - i * 0.4, { vol: 0.2 / (1 + i * 0.7), type: "sine", rise: 0.006 })),
+    shatter: () => { noise(0.5, 0.5, 4200, { type: "highpass" }); [2093, 1661, 1319, 988, 740].forEach((f, i) => tone(f, 0.4, { at: i * 0.06, vol: 0.1, type: "triangle" })); tone(80, 0.9, { to: 34, vol: 0.5, type: "sine" }); }, splash: () => { noise(1.6, 0.6, 900); noise(0.9, 0.3, 3200); }, soulsUp: () => [392, 494, 587, 740, 880, 988, 1175].forEach((f, i) => tone(f, 1.3, { at: i * 0.2, vol: 0.09, type: "sine", rise: 0.2 })),
+    waltz: () => [[0, 294], [0.42, 440], [0.84, 440], [1.26, 277], [1.68, 440], [2.1, 440], [2.52, 294], [2.94, 349], [3.36, 440], [3.78, 587]].forEach(([at, f], i) => tone(f, 0.9, { at, vol: i % 3 ? 0.06 : 0.11, type: "triangle", rise: 0.02 })),
     chime: () => [1568, 2093, 2637].forEach((f, i) => tone(f, 0.5, { at: i * 0.12, vol: 0.05, type: "sine" })), warn: () => tone(310, 0.22, { to: 520, vol: 0.09, type: "sawtooth" }),
     hurt: () => tone(220, 0.24, { to: 110, vol: 0.25, type: "sawtooth" }),
   };

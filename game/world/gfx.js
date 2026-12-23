@@ -29,25 +29,25 @@
   // Firelight on scenery never changes place, so it is baked per corner ("lit": warm, teal). Moving things look up the four nearest fires per corner.
   const WARM = c3(TH.warm), TEAL = c3(TH.gate), SUN = c3(TH.sun), MIRROR = TH.wet.toFixed(2), LAMP = "vec3(1.,.527,.255)";
   function voxel(o) {
-    const wet = !!o.wet, live = !!o.live, far = !!o.far, fade = !!o.fade;
+    const wet = !!o.wet, live = !!o.live, far = !!o.far, fade = !!o.fade, end = !!o.end;
     return new T.ShaderMaterial({ uniforms: live ? Object.assign({}, U, { uHit: { value: 0 } }) : U, vertexShader: `
-      attribute vec3 color; attribute vec2 fx; ${live ? "" : "attribute vec2 lit;"} varying vec2 vFx, vLit; varying vec3 vCol, vWp, vN; varying vec4 vSh; varying float vLamp; uniform float uTime; uniform mat4 uShadowM; uniform vec4 uL[4], uTeal, uLamp;
+      attribute vec3 color; attribute vec2 fx; ${live ? "" : "attribute vec2 lit;"} varying vec2 vFx, vLit; varying vec3 vCol, vWp, vN; varying vec4 vSh; varying float vLamp; ${end ? "varying vec3 vP;" : ""} uniform float uTime; uniform mat4 uShadowM; uniform vec4 uL[4], uTeal, uLamp;
       float lamp(vec4 L, vec3 p, vec3 n, float r){ vec3 d=L.xyz-p; float l=length(d), w=clamp(1.-pow(l/r,4.),0.,1.); return L.w*max(dot(n,d/l)*.85+.15,0.)*w*w/pow(max(l,.35),1.7); }
-      void main(){ vec4 w=modelMatrix*vec4(position,1.); if(fx.y>0.){ w.x+=(sin(uTime*1.5+w.y*.9+w.z*.4)+.5*sin(uTime*3.1+w.x))*fx.y*.22; w.z+=cos(uTime*1.2+w.y*.8+w.x*.5)*fx.y*.18; }
+      void main(){ ${end ? "vP=position-normal*.05;" : ""} vec4 w=modelMatrix*vec4(position,1.); if(fx.y>0.){ w.x+=(sin(uTime*1.5+w.y*.9+w.z*.4)+.5*sin(uTime*3.1+w.x))*fx.y*.22; w.z+=cos(uTime*1.2+w.y*.8+w.x*.5)*fx.y*.18; }
         vWp=w.xyz; vN=normalize(mat3(modelMatrix)*normal); vCol=color; vFx=fx; vSh=uShadowM*vec4(vWp+vN*.06,1.);
         ${live ? "float a=0.; for(int i=0;i<4;i++) a+=lamp(uL[i],vWp,vN,17.); vLit=vec2(a,lamp(uTeal,vWp,vN,13.))*.32;" : "vLit=lit*16.*vec2(1.+.07*sin(uTime*9.+vWp.x*.2)+.05*sin(uTime*23.+vWp.z*.2),1.);"}
         vLamp=lamp(uLamp,vWp,vN,7.)*.32; gl_Position=projectionMatrix*viewMatrix*w; }`,
-      fragmentShader: `varying vec2 vFx, vLit; varying vec3 vCol, vWp, vN; varying vec4 vSh; varying float vLamp; uniform sampler2D uShadow; uniform float uShadowOn, uHit; uniform vec3 uSun; uniform vec4 uL[4];` + COMMON + `
+      fragmentShader: `varying vec2 vFx, vLit; varying vec3 vCol, vWp, vN; varying vec4 vSh; varying float vLamp; uniform sampler2D uShadow; uniform float uShadowOn, uHit; ${end ? "varying vec3 vP; uniform float uAsh, uGone; uniform vec2 uWay; uniform vec3 uEdge;" : ""} uniform vec3 uSun; uniform vec4 uL[4];` + COMMON + `
       float dep(vec2 u){ return dot(texture2D(uShadow,u),vec4(255./256./16777216.,255./256./65536.,255./256./256.,255./256.)); }
       float shade(){ if(uShadowOn<.5) return 1.; vec3 s=vSh.xyz/vSh.w; if(s.x<.0||s.x>1.||s.y<0.||s.y>1.||s.z>1.) return 1.; float z=s.z-.0012, t=.55/2048.; float a=h21(floor(gl_FragCoord.xy))*1.57; vec2 r=vec2(cos(a),sin(a))*t*1.8, q=vec2(-r.y,r.x); return (step(z,dep(s.xy+r))+step(z,dep(s.xy-r))+step(z,dep(s.xy+q))+step(z,dep(s.xy-q)))*.25; }
       void main(){
-        vec3 n=normalize(vN), glow=vCol*vFx.x*(.82+.18*sin(uTime*7.+vWp.x*3.+vWp.z*2.))*4.6;
+        vec3 n=normalize(vN), glow=vCol*vFx.x*(.82+.18*sin(uTime*7.+vWp.x*3.+vWp.z*2.))*4.6; ${end ? "vec3 cell=floor(vP*2.381); float left=h21(cell.xy+cell.z*17.3)*.4+.6*clamp(vWp.y*uWay.x+uWay.y,0.,1.)-uGone*1.01; if(left<0.) discard; glow=mix(glow,vec3(0.),uAsh)+uEdge*smoothstep(.10,.0,left)*step(.001,uGone)*3.;" : ""}
         vec3 amb=mix(${c3(TH.amb[0])},${c3(TH.amb[1])},n.y*.5+.5), moon=${SUN}*max(dot(n,uSun),0.);
         vec3 fire=${WARM}*vLit.x+${TEAL}*vLit.y+${LAMP}*vLamp;
         if(${far ? "true" : "uReflOn<.5"}){ gl_FragColor=vec4(fogged(vCol*(1.-.88*min(vFx.x*2.,1.))*(amb+moon+fire)+glow,vWp),1./gl_FragCoord.w); return; }   // what the wet floor sees: no grain, no shadow
         ${!fade ? "" : `if(uFade>.5){ float vz=1./gl_FragCoord.w, dn=vWp.y>-.6?smoothstep(.66,.54,vz/uHeroS.z):0.; if(vWp.y>1.1&&vz<uHeroS.z-1.6){ vec2 q=(gl_FragCoord.xy/uRes-uHeroS.xy)*vec2(uRes.x/uRes.y,1.); dn=max(dn,smoothstep(.17,.09,length(q))); } if(dn>0.&&dn>h21(floor(gl_FragCoord.xy))) discard; }`}
         vec3 an=abs(n); vec2 tp=an.y>.6?vWp.xz:(an.x>.6?vWp.zy:vWp.xy); vec4 g1=texture2D(uN,tp*.055), g2=texture2D(uN,tp*.021); float gr=g1.r*.45+g2.g*.55;
-        vec3 alb=vCol*(.78+.44*gr)*(1.-.88*min(vFx.x*2.,1.)); vec2 bn=(g1.gb-.5)*.34; float wet=0., pud=0.; vec2 nd=vec2(0.);
+        vec3 vc=${end ? "mix(vCol,vec3(dot(vCol,vec3(.4)))*.7+.03,uAsh)" : "vCol"}, alb=vc*(.78+.44*gr)*(1.-.88*min(vFx.x*2.,1.)); vec2 bn=(g1.gb-.5)*.34; float wet=0., pud=0.; vec2 nd=vec2(0.);
         ${wet ? `wet=step(.8,n.y)*(1.-smoothstep(.05,.35,abs(vWp.y))); if(wet>.01){ float rz=vWp.z*.92, row=floor(rz), wd=.52+.32*h21(vec2(row,4.)); vec2 wob=(texture2D(uN,vWp.xz*.0068).rg-.5)*.09; vec2 tq=vec2((vWp.x+wob.x)*wd+h21(vec2(row,9.))*7.,rz+wob.y); vec2 tf=abs(fract(tq)-.5), ti=floor(tq); float jn=smoothstep(0.,.045,max(tf.x-.5+.055*wd,tf.y-.445)), th=h21(ti);
           pud=smoothstep(.50,.62,fbm(vWp.xz*.21+3.)+jn*.05-th*.05); alb*=(.7+.6*th)*(1.-.62*jn)*mix(.72,.34,pud); bn*=1.-pud; vec2 fine=texture2D(uN,vWp.xz*.0195).gb-.5; nd=(fine*.10+(vec2(h21(ti+3.),h21(ti+8.))-.5)*.05)*(1.-pud)${TH.rain ? "+rip(vWp.xz)*mix(.03,.16,pud)" : ""}; }` : ""}
         vec3 bump=an.y>.6?vec3(bn.x+nd.x,0.,bn.y+nd.y):(an.x>.6?vec3(0.,bn.y,bn.x):vec3(bn,0.)); vec3 nn=normalize(n+bump); float k=1.+(dot(nn,normalize(uHero+vec3(0.,3.,0.)-vWp))-dot(n,normalize(uHero+vec3(0.,3.,0.)-vWp)))*.8;
@@ -58,6 +58,8 @@
   }
   // floor: wet, never see-through (so phones can skip hidden pixels). stone: dry, fades when it hides the hero. far: distant city, no detail.
   const floor = voxel({ wet: true }), stone = voxel({ fade: true }), far = voxel({ far: true }), scenery = new Set([floor, stone, far]), solid = voxel({ live: true }), liveMat = () => { const m = voxel({ live: true }); m.uniforms.uHit = { value: 0 }; return m; };
+  // For guardians: uAsh turns them to cold stone, uGone eats them away block by block along uWay, leaving a bright edge.
+  const ending = () => { const m = voxel({ live: true, end: true }); Object.assign(m.uniforms, { uAsh: { value: 0 }, uGone: { value: 0 }, uWay: { value: new T.Vector2(0.06, 0) }, uEdge: { value: new T.Color(1, 1, 1) } }); return m; };
   // Bake every fire into a mesh's corners.
   function bake(root, fires, teals) {
     const p = new T.Vector3(), n = new T.Vector3(), nm = new T.Matrix3(), d = new T.Vector3(); root.updateMatrixWorld(true);
@@ -156,5 +158,5 @@
     let low = chain[5].a.texture; for (let i = 4; i >= 0; i--) { const c = chain[i]; up.uniforms.t.value = low; up.uniforms.b.value = c.a.texture; up.uniforms.px.value.set(1 / chain[i + 1].w, 1 / chain[i + 1].h); blit(up, c.b); low = c.b.texture; }
     const u = final.uniforms; u.t.value = rt.texture; u.bl.value = low; u.bs.value = chain[2].a.texture; u.uSharp.value = W < CW * 0.98 ? 0.55 : 0; u.uFocus.value = focus; u.uRange.value = range; u.uDim.value = dim || 0; blit(final, null);
   }
-  Object.assign(FW, { gfx: { U, floor, stone, far, scenery, solid, liveMat, bake, fxMat, init, resize, fit, render, pace, probe, probed, clock, quality, setMode, SIZES, size: () => [W, H], compile: () => R.compile(scene, cam), setSun: (s) => (sun = s), COMMON, scale: () => scale, info: () => R.info.render } });
+  Object.assign(FW, { gfx: { U, floor, stone, far, scenery, solid, liveMat, ending, bake, fxMat, init, resize, fit, render, pace, probe, probed, clock, quality, setMode, SIZES, size: () => [W, H], compile: () => R.compile(scene, cam), setSun: (s) => (sun = s), COMMON, scale: () => scale, info: () => R.info.render } });
 })(window);

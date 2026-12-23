@@ -128,3 +128,10 @@ body[data-ask] #labels, body[data-ask] #aim, body[data-ask] #aim2, body[data-ask
 #u-map { background: var(--iron3); padding: 9px 16px; border-radius: 3px; font-weight: 600; color: inherit; }
 @media (max-width: 1000px) { #u-list span { grid-template-columns: 1fr; } #u-list small { grid-column: 1; grid-row: auto; text-align: left; margin-top: 3px; } }
 #shop-note:empty { display: none; } #e-time em { font-style: normal; font-weight: 700; color: var(--ember-l); }
+
+/* Story scenes: film bars, one line at a time. --lid closes the bars like eyelids. */
+#cine { position: fixed; inset: 0; z-index: 6; cursor: pointer; touch-action: none; --lid: 0; } #cine::before, #cine > i { content: ""; position: absolute; left: 0; right: 0; height: calc(9vh + var(--lid) * 42vh); background: #000; transition: height 1.3s cubic-bezier(0.5, 0, 0.2, 1); } #cine::before { top: 0; } #cine > i { bottom: 0; }
+#c-line { position: absolute; left: 0; right: 0; bottom: calc(12vh + var(--safe-b)); padding: 0 24px; text-align: center; text-shadow: 0 2px 10px #000, 0 0 26px #000; opacity: 0; } #c-line::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: -70px; bottom: -12vh; background: linear-gradient(transparent, rgba(0, 0, 0, 0.78) 60%); } #c-line.in { opacity: 1; animation: cline 0.7s ease-out; } @keyframes cline { from { opacity: 0; transform: translateY(10px); } }
+#c-who { display: block; font: 600 1.5rem/1.2 "Grenze Gotisch", serif; color: var(--ember-l); } #c-say { margin: 0 auto; max-width: 24em; font-size: clamp(1.35rem, 3.1vw, 2.1rem); line-height: 1.25; font-weight: 600; color: #fff; text-wrap: balance; }
+#c-skip { position: absolute; right: 20px; top: calc(12px + var(--safe-t)); min-width: 64px; min-height: 44px; border-radius: 3px; background: rgba(20, 23, 27, 0.72); color: #d8cfba; font-weight: 600; } #c-skip:hover { background: var(--iron3); }
+@media (prefers-reduced-motion: reduce) { #c-line.in { animation: none; } #cine::before, #cine > i { transition: none; } }

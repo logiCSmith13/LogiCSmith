@@ -5,7 +5,7 @@
   "use strict";
   const T = g.THREE, FW = g.FW, R = FW.realm;
   const keys = {}, cam = { yaw: -0.62, pitch: 0.62, dist: 31, wantDist: 31, vy: 0, focus: new T.Vector3() };
-  const pl = { pos: new T.Vector3(), vel: new T.Vector3(), face: 0, path: [], target: null, swing: 0, didHit: true, roll: 0, rollCd: 0, stun: 0, shield: 0, walk: 0, speed: 6.2, dir: new T.Vector3(), y: 0 };
+  const pl = { pos: new T.Vector3(), vel: new T.Vector3(), face: 0, path: [], target: null, swing: 0, didHit: true, roll: 0, rollCd: 0, stun: 0, shield: 0, walk: 0, lie: 0, speed: 6.2, dir: new T.Vector3(), y: 0 };
   let H = {}, hover = null;
   function bindInput(canvas, h) {
     H = h; const pts = new Map(); let pinch = 0, turning = false, multi = false; const now = () => performance.now();
@@ -55,6 +55,7 @@
     const w = going ? Math.sin(pl.walk) * Math.min(1, v / 5) * 0.75 : 0, breathe = Math.sin(performance.now() * 0.0022) * 0.02; m.o.position.set(pl.pos.x, 0, pl.pos.z); m.o.rotation.set(0, pl.face + Math.PI, 0);
     m.legL.rotation.x = w; m.legR.rotation.x = -w; m.armL.rotation.x += (-w * 0.9 - m.armL.rotation.x) * Math.min(1, dt * 18); m.body.position.y = 0.74 + Math.abs(Math.cos(pl.walk)) * (going ? 0.05 : 0) + breathe; m.body.rotation.x = going ? -0.13 : 0; m.head.rotation.y = going ? 0 : Math.sin(performance.now() * 0.0007) * 0.3; m.trail.material.opacity = Math.max(0, m.trail.material.opacity - dt * 5);
     if (pl.roll > 0) { const t = 1 - Math.max(0, pl.roll) / pl.rollDur; m.o.rotation.order = "YXZ"; m.o.rotation.x = -t * Math.PI * 2; m.o.position.y = Math.sin(t * Math.PI) * 0.35 + Math.sin(t * Math.PI) * 0.5; }
+    pl.lie += ((pl.down ? 1 : 0) - pl.lie) * Math.min(1, dt * 5); if (pl.lie > 0.01) { m.o.rotation.order = "YXZ"; m.o.rotation.x = pl.lie * 1.5; m.o.position.y = pl.lie * 0.3; }      // flat on the back when knocked down
     if (pl.swing > 0) {
       pl.swing -= dt; const t = 1 - Math.max(0, pl.swing) / pl.dur, hit = SWING[pl.kind][1], a = Math.min(1, t / (hit * 0.73)), b = Math.max(0, Math.min(1, (t - hit * 0.73) / 0.24));
       if (pl.kind === "sweep") { m.armR.rotation.x = 1.5; m.body.rotation.y = -t * Math.PI * 4; m.trail.material.opacity = 0.6 * (1 - t); m.trail.rotation.z = -t * 12; }
