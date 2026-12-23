@@ -22,9 +22,9 @@
   const big = (lv) => (lv <= 1 ? 9 : lv === 2 ? 14 : 24), units = (n) => `${n} unit${n === 1 ? "" : "s"}`;
 
   // ---- grouping ----
-  const SETS = [["patrol", "knight", "archer", "soldiers", "pack", "red pen", "blue pen", "pens"], ["shelf", "red potion", "blue potion", "potions", "bag", "lemon sweet", "mint sweet", "sweets"], ["boat", "wolf rider", "drummer", "goblins", "box", "chocolate cookie", "butter cookie", "cookies"]];
+  const SETS = [["patrol", "knight", "archer", "soldiers", "pack", "red pen", "blue pen", "pens"], ["shelf", "red potion", "blue potion", "potions", "bag", "lemon sweet", "mint sweet", "sweets"], ["boat", "wolf rider", "drummer", "goblins", "box", "chocolate cookie", "butter cookie", "cookies"], ["crate", "gold bar", "silver bar", "bars", "tin", "red bead", "blue bead", "beads"], ["nest", "red egg", "green egg", "eggs", "basket", "plum", "pear", "fruits"], ["wagon", "long spear", "short spear", "spears", "packet", "toy car", "toy train", "toys"]];
   function group(lv) {
-    const [set, A, B, all, xset, xA, xB, xall] = pick(SETS); let a, b, n; do { a = rnd(1, 4); b = rnd(1, 4); n = rnd(3, big(lv)); } while (a === b || a + b < 4 || n === a + b || n === a || n === b);
+    const [set, A, B, all, xset, xA, xB, xall] = pick(SETS); let a, b, n; do { a = rnd(1, 4); b = rnd(1, 4); n = rnd(3, big(lv) + (lv <= 1 ? 1 : 0)); } while (a === b || a + b < 4 || n === a + b || n === a || n === b);
     const s = a + b, T = s * n, [w] = some(NAMES, 1), r = base("group", "grouping", lv, 3, { a, b, n, s, T, names: [A, B], exam: [xA, xB], set, xset }), p = (k, t) => `${k} ${t}${k > 1 ? "s" : ""}`;
     r.hook = `Every ${set} has ${p(a, A)} and ${p(b, B)}. There are ${T} ${all} altogether. How many ${A}s are there?`;
     r.word = `Each ${xset} has ${p(a, xA)} and ${p(b, xB)}. ${w} buys some ${xset}${xset === "box" ? "es" : "s"} and gets ${T} ${xall} altogether. How many ${xA}s does ${w} get?`;
@@ -36,9 +36,9 @@
   }
 
   // ---- before and after ----
-  const PAIR = [["Ember golem", "Frost golem", "crystals"], ["Sun tower", "Moon tower", "lanterns"], ["Red dragon", "Black dragon", "scales"]], THINGS = ["stickers", "marbles", "stamps", "beads", "erasers"];
+  const PAIR = [["Ember golem", "Frost golem", "crystals"], ["Sun tower", "Moon tower", "lanterns"], ["Red dragon", "Black dragon", "scales"], ["Pirate ship", "Ghost ship", "barrels"], ["Stone knight", "Iron knight", "arrows"], ["Snow owl", "Night owl", "feathers"]], THINGS = ["stickers", "marbles", "stamps", "beads", "erasers"];
   function change(lv) {
-    let k, u; do { k = rnd(3, lv <= 1 ? 4 : 6); u = rnd(3, big(lv)); } while (u === k || u === k - 1); const g = (k - 1) * u, x = k * u, [P, Q, th] = pick(PAIR), [A, B] = some(NAMES, 2), t = pick(THINGS), r = base("change", "before_after", lv, 4, { k, u, g, x, names: [P, Q], exam: [A, B] });
+    let k, u; do { k = rnd(3, lv <= 1 ? 5 : 6); u = rnd(3, big(lv) + (lv <= 1 ? 3 : 0)); } while (u === k || u === k - 1); const g = (k - 1) * u, x = k * u, [P, Q, th] = pick(PAIR), [A, B] = some(NAMES, 2), t = pick(THINGS), r = base("change", "before_after", lv, 4, { k, u, g, x, names: [P, Q], exam: [A, B] });
     r.hook = `The ${P} and the ${Q} held the same number of ${th}. Then the ${P} lost ${g} ${th}. Now the ${Q} holds ${k} times as many as the ${P}. How many ${th} did each hold at first?`;
     r.word = `${A} and ${B} had the same number of ${t}. ${A} gave away ${g} ${t}. After that, ${B} had ${k} times as many ${t} as ${A}. How many ${t} did each of them have at first?`;
     r.steps = [step(`The lost ${g} are the part that sticks out. How many units is that?`, k - 1, `The longer bar has ${k} units and the shorter bar has 1: ${k} − 1.`, [{ v: k, msg: `That is the whole longer bar. The ${g} is only the part that sticks out.` }, { v: k + 1, msg: `That is both bars. The ${g} is only the part that sticks out.` }]),
@@ -49,7 +49,7 @@
   }
 
   // ---- stacking model ----
-  const WARES = [["sword", "shield", "book", "pen"], ["axe", "helmet", "bag", "cap"], ["bow", "lantern", "racket", "ball"]];
+  const WARES = [["sword", "shield", "book", "pen"], ["axe", "helmet", "bag", "cap"], ["bow", "lantern", "racket", "ball"], ["spear", "drum", "lamp", "cup"], ["cloak", "ring", "scarf", "badge"], ["saddle", "horn", "kite", "whistle"]];
   function stack(lv) {
     let m, n, p, d; do { m = rnd(2, 3); n = rnd(1, 3); p = rnd(3, big(lv)); d = rnd(2, lv <= 1 ? 6 : 12); } while (d === p || p === m + n || m * d === p); const E = m * d, T = (m + n) * p + E, [A, B, xA, xB] = pick(WARES), r = base("stack", "stacking", lv, 4, { m, n, p, d, E, T, names: [A, B], exam: [xA, xB] }), pl = (k, t) => `${k} ${t}${k > 1 ? "s" : ""}`, an = (t) => (/^[aeiou]/.test(t) ? "An " : "A ") + t;
     r.hook = `${an(A)} costs ${d} coins more than a ${B}. ${pl(m, A)} and ${pl(n, B)} cost ${T} coins altogether. How many coins does 1 ${A} cost?`;
@@ -63,9 +63,9 @@
   }
 
   // ---- repeated identity ----
-  const TRIOS = [["Sun core", "Moon core", "Star core", "sparks"], ["Gold chest", "Silver chest", "Iron chest", "gems"], ["Old wizard", "Young wizard", "Tiny wizard", "spells"]];
+  const TRIOS = global.FracturaComparison.CASTS.map((c) => c.slice(0, 4)).concat([["Old wizard", "Young wizard", "Tiny wizard", "spells"]]);
   function same(lv) {
-    let j, k, u; const N = () => 1 + j + j * k; do { j = rnd(2, 3); k = rnd(2, lv <= 1 ? 3 : 4); u = rnd(2, lv <= 1 ? 8 : 16); } while ((lv === 0 && N() > 10) || u === N() || u === j || u === k || u === j * k); const n = N(), T = n * u, [P, Q, S, th] = pick(TRIOS), [A, B, C] = some(NAMES, 3), t = pick(THINGS), top = j * k, r = base("same", "repeated", lv, 4, { j, k, u, n, T, names: [P, Q, S], exam: [A, B, C] });
+    let j, k, u; const N = () => 1 + j + j * k; do { j = rnd(2, 3); k = rnd(2, lv <= 1 ? 3 : 4); u = rnd(2, lv <= 1 ? 12 : 16); } while ((lv === 0 && N() > 10) || u === N() || u === j || u === k || u === j * k); const n = N(), T = n * u, [P, Q, S, th] = pick(TRIOS), [A, B, C] = some(NAMES, 3), t = pick(THINGS), top = j * k, r = base("same", "repeated", lv, 4, { j, k, u, n, T, names: [P, Q, S], exam: [A, B, C] });
     r.hook = `The ${Q} holds ${j} times as many ${th} as the ${S}. The ${P} holds ${k} times as many ${th} as the ${Q}. Altogether they hold ${T} ${th}. How many are in the ${P}?`; if (P === "Old wizard") r.hook = `The ${Q} knows ${j} times as many ${th} as the ${S}. The ${P} knows ${k} times as many ${th} as the ${Q}. Altogether they know ${T} ${th}. How many does the ${P} know?`;
     r.word = `${B} has ${j} times as many ${t} as ${C}. ${A} has ${k} times as many ${t} as ${B}. They have ${T} ${t} altogether. How many ${t} does ${A} have?`;
     r.steps = [step("How many units are there altogether?", n, `Count the blocks in all three bars: 1 + ${j} + ${top}.`, [{ v: 1 + j + k, msg: `The longest bar is ${k} times the middle bar, and the middle bar has ${j} units.` }, { v: top, msg: "That is the longest bar. Count all three." }]),
@@ -76,10 +76,11 @@
   }
 
   // ---- working backwards ----
+  const HAULS = [["A chest of gold", "coins"], ["A cart of apples", "apples"], ["A sack of bones", "bones"], ["A box of candles", "candles"], ["A bundle of arrows", "arrows"], ["A wagon of pumpkins", "pumpkins"], ["A jar of beetles", "beetles"]];
   function undo(lv) {
-    let x, a, m, b, plus; do { m = rnd(2, 3); a = rnd(2, lv <= 1 ? 9 : 20); x = a + rnd(3, big(lv)); b = rnd(2, lv <= 1 ? 9 : 20); plus = Math.random() < 0.5; } while ((x - a) * m <= b + 2 || b === a || x - a === m || x - a === b); const y = x - a, w = y * m, z = plus ? w + b : w - b, [A] = some(NAMES, 1), t = pick(THINGS);
+    let x, a, m, b, plus; do { m = rnd(2, 5); a = rnd(2, lv <= 1 ? 9 : 20); x = a + rnd(3, big(lv) + (lv <= 1 ? 3 : 0)); b = rnd(2, lv <= 1 ? 9 : 20); plus = Math.random() < 0.5; } while ((x - a) * m <= b + 2 || b === a || x - a === m || x - a === b); const y = x - a, w = y * m, z = plus ? w + b : w - b, [A] = some(NAMES, 1), t = pick(THINGS), [load, th] = pick(HAULS);
     const ops = [["−", a], ["×", m], [plus ? "+" : "−", b]], back = [["+", a], ["÷", m], [plus ? "−" : "+", b]], r = base("undo", "backwards", lv, 4, { x, a, m, b, y, w, z, plus, ops, back });
-    r.hook = `A chest of gold passes 3 gates. The first gate takes ${a} coins. The second gate makes what is left ${m} times as many. The third gate ${plus ? "adds" : "takes"} ${b} coins. ${z} coins come out. How many coins went in?`;
+    r.hook = `${load} passes 3 gates. The first gate takes ${a} ${th}. The second gate makes what is left ${m} times as many. The third gate ${plus ? "adds" : "takes"} ${b} ${th}. ${z} ${th} come out. How many ${th} went in?`;
     r.word = `${A} had some ${t}. ${A} gave away ${a} of them. Then ${A} bought more, until there were ${m} times as many as what was left. After that, ${A} ${plus ? "found" : "lost"} ${b}${plus ? " more" : ""}. ${A} has ${z} ${t} now. How many ${t} did ${A} have at first?`;
     r.steps = [step(`${z} came out. How many were there before the third gate?`, w, `The gate ${plus ? "added" : "took"} ${b}, so ${plus ? "take them away" : "put them back"}: ${z} ${plus ? "−" : "+"} ${b}.`, [{ v: plus ? z + b : z - b, msg: `That goes forwards. The gate ${plus ? "added" : "took"} ${b}, so do the opposite.` }]),
       step(`How many were there before the second gate?`, y, `The gate made it ${m} times as many, so divide: ${w} ÷ ${m}.`, [{ v: w * m, msg: "That goes forwards. The opposite of × is ÷." }, { v: w - m, msg: `The opposite of × ${m} is ÷ ${m}, not − ${m}.` }]),

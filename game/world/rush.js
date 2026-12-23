@@ -1,17 +1,17 @@
 /* FRACTURA 3D — the golden door. After a gate opens there is a chance, never a promise, that a golden door stands in the court.
    Behind it: 45 seconds of quick-fire questions. Every right answer drops a jar into the room, three in a row drop a chest,
    and a great round earns the king's chest. Then the clock is gone and everything can be cracked open at leisure.
-   Luck decides when the door comes (and a dry spell makes it likelier). Only right answers decide what is inside. It is never for sale. */
+   Luck alone decides when the door comes: 5 in 100 at every gate. Only right answers decide what is inside. It is never for sale,
+   and it is only a bonus: the levels themselves pay for all the gear a player needs (tests/play.js measures it). */
 (function (g) {
   "use strict";
   const T = g.THREE, FW = g.FW, R = FW.realm, A = FW.actors, { pl, cam } = FW.player, $ = (id) => document.getElementById(id), ROOM = { x: -66, z: -58, r: 9 }, SECS = 45;
-  const X = { on: false, ask: null, n: 0, right: 0, row: 0, best: 0, t: 0, loot: [], state: "off" }; let api, scene, room, door, exit, back = [0, 0]; const v = new T.Vector3(), GOLD = [0xe0a930, 0xf2c24a, 0xcf9824], WOOD = [0x6b4326, 0x5c3920, 0x7a4d2c];
+  const X = { on: false, ask: null, n: 0, right: 0, row: 0, best: 0, t: 0, loot: [], state: "off", odds: 0.05 }; let api, scene, room, door, exit, back = [0, 0]; const v = new T.Vector3(), GOLD = [0xe0a930, 0xf2c24a, 0xcf9824], WOOD = [0x6b4326, 0x5c3920, 0x7a4d2c];
   const glow = (w, h, c, k) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), FW.gfx.fxMat("uniform vec3 uC; void main(){ vec2 p=(vUv-.5)*2.; float a=smoothstep(1.,.5,abs(p.x))*smoothstep(1.,.6,abs(p.y)); float n=fbm(vUv*vec2(6.,9.)-vec2(0.,uTime*.5)); gl_FragColor=vec4(uC*a*(.35+n*1.1),1.); }", { uC: { value: new T.Color(...c).multiplyScalar(k || 1) } })); m.layers.set(1); return m; };
   function arch(hex) { const o = A.grp(null); A.part(o, 0.16, (q) => { q.box(-8, 0, -2, -6, 15, 2, GOLD).box(6, 0, -2, 8, 15, 2, GOLD); for (let a = 0; a <= 40; a++) { const t = (a / 40) * Math.PI, x = Math.round(Math.cos(t) * 7), y = 15 + Math.round(Math.sin(t) * 6); q.box(x - 1, y, -2, x + 1, y + 1, 2, GOLD); } q.box(-9, 0, -3, -5, 1, 3, 0xe9e2d2).box(5, 0, -3, 9, 1, 3, 0xe9e2d2).box(-1, 21, -2, 1, 24, 2, hex, { glow: 0.8 }); for (let y = 3; y < 15; y += 3) q.box(-7, y, 3, -7, y, 3, hex, { glow: 0.8 }).box(7, y, 3, 7, y, 3, hex, { glow: 0.8 }); }); const w = glow(2.1, 3.1, [2.2, 1.5, 0.5]); w.position.set(0, 1.55, 0); o.add(w); const beam = new T.Mesh(new T.CylinderGeometry(0.16, 0.3, 14, 14, 1, true), FW.gfx.fxMat("void main(){ gl_FragColor=vec4(vec3(1.7,1.1,.3)*pow(1.-vUv.y,2.)*.32,1.); }")); beam.position.y = 10.6; beam.layers.set(1); o.add(beam); return o; }
   function init(a) { api = a; scene = a.scene; $("qf-opts").innerHTML = ""; for (let i = 0; i < 4; i++) { const b = document.createElement("button"); b.type = "button"; b.dataset.opt = i; b.onclick = () => pick(i); $("qf-opts").appendChild(b); } if (api.save.door >= 0 && api.save.door !== null) appear(api.save.door, true); }
   // ---- luck ----
-  function chance() { return Math.min(1, 0.35 + 0.25 * (api.save.dry || 0)); }
-  function roll(i) { if (door) shut(); const hit = Math.random() < chance(); api.save.dry = hit ? 0 : (api.save.dry || 0) + 1; api.save.door = hit ? i : null; return hit; }
+  function roll(i) { if (door) shut(); const hit = Math.random() < X.odds; api.save.door = hit ? i : null; return hit; }
   function appear(i, quiet) {
     const I = R.ISLES[i]; let at = null; const from = quiet ? [I.x, I.z] : [pl.pos.x, pl.pos.z]; for (let k = 0; k < 60 && !at; k++) { const a = k * 2.4, d = 2.8 + (k % 5) * 0.8, x = from[0] + Math.cos(a) * d, z = from[1] + Math.sin(a) * d; if (Math.hypot(x - I.x, z - I.z) < I.r - 2.5 && api.roomy(x, z)) at = [x, z]; } if (!at) at = R.nearest(I.x, I.z, 8); if (!at) return;
     door = { i, x: at[0], z: at[1], o: arch(0xfff0a0) }; door.o.position.set(at[0], 0, at[1]); door.o.rotation.y = quiet ? Math.PI / 4 : cam.yaw; scene.add(door.o); R.block(at[0], at[1], 0.5); R.settle(); if (quiet) return;
@@ -61,5 +61,5 @@
   function targets(thing, out) { X.loot.forEach((l) => l.live && thing(l, l.kind === "king" ? 2 : 1.5, 0.6, l.kind === "king" ? 1.6 : 1)); if (door && !X.on) out.push({ x: door.x, y: 1.7, z: door.z, reach: 1.9, big: 1.9, pos: () => door, use: enter }); if (X.on && X.state === "loot") out.push({ x: exit.x, y: 1.7, z: exit.z, reach: 1.8, big: 1.6, pos: () => exit, use: leave }); }
   function key(e) { if (e.repeat) return true; if (X.state === "count" && (e.code === "Enter" || e.code === "Space")) begin(); const n = "1234".indexOf(e.key); if (n >= 0 && e.key) pick(n); return true; }
   const left = () => X.loot.filter((l) => l.live).length;
-  Object.assign(FW, { rush: { X, ROOM, SECS, SLOTS, init, roll, appear, chance, enter, begin, pick, finish, leave, hit, update, targets, key, left, door: () => door, exit: () => exit, away: () => X.on } });
+  Object.assign(FW, { rush: { X, ROOM, SECS, SLOTS, init, roll, appear, enter, begin, pick, finish, leave, hit, update, targets, key, left, door: () => door, exit: () => exit, away: () => X.on } });
 })(window);

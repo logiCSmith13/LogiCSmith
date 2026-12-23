@@ -16,6 +16,13 @@
     chest: { a: { name: "Gold chest", emoji: "🟨" }, b: { name: "Silver chest", emoji: "⬜" }, thing: "gems" },
     tower: { a: { name: "Sun tower", emoji: "☀️" }, b: { name: "Moon tower", emoji: "🌙" }, thing: "lanterns" },
   };
+  // Stories for a question with three bars: three places, what they hold, and a picture for each.
+  const CASTS = [
+    ["Sun core", "Moon core", "Star core", "sparks", "☀️", "🌙", "⭐"], ["Gold chest", "Silver chest", "Iron chest", "gems", "🟨", "⬜", "⬛"], ["Dragon nest", "Raven nest", "Owl nest", "eggs", "🐉", "🐦", "🦉"],
+    ["North tower", "South tower", "East tower", "candles", "🔺", "🔻", "🔹"], ["Fire jar", "Ice jar", "Storm jar", "crystals", "🔥", "❄️", "⚡"], ["Pirate ship", "Ghost ship", "Royal ship", "barrels", "☠️", "👻", "👑"],
+    ["Wolf cave", "Bat cave", "Bear cave", "bones", "🐺", "🦇", "🐻"], ["King's vault", "Queen's vault", "Knight's vault", "coins", "👑", "💎", "🛡️"], ["Wizard's bag", "Witch's bag", "Elf's bag", "runes", "🔮", "🧹", "🏹"],
+    ["Red quiver", "Blue quiver", "Green quiver", "arrows", "🔴", "🔵", "🟢"], ["Lion statue", "Eagle statue", "Snake statue", "pearls", "🦁", "🦅", "🐍"], ["Lava pit", "Frost pit", "Thorn pit", "swords", "🌋", "🧊", "🌵"],
+  ];
   const VARIANTS = ["total", "part", "diff", "trio"];
   const names = (n) => { const pool = NAMES.slice(), out = []; while (out.length < n) out.push(pool.splice(rnd(0, pool.length - 1), 1)[0]); return out; };
   const unitsWord = (n) => `${n} unit${n === 1 ? "" : "s"}`;
@@ -29,13 +36,13 @@
   }
 
   function generate(variant, level, opts) {
-    const lv = level === 0 ? 0 : Math.max(1, Math.min(3, level || 1)), o = opts || {};
+    const lv = level === 0 ? 0 : Math.max(1, Math.min(3, level || 1)), o = opts || {}; if (variant === "trio") return trio(lv, o);
     // k starts at 3 for "diff" so the gap is never a trivial single unit.
     const k = lv === 0 ? (variant === "diff" ? 3 : rnd(2, 3)) : lv === 1 ? rnd(variant === "diff" ? 3 : 2, 4) : lv === 2 ? rnd(3, 5) : rnd(4, 6);
     // 1 unit must never equal a block count. If "how many units?" and "what is 1 unit?" shared an
     // answer, solving the first would give away the second.
     let u; do { u = lv <= 1 ? rnd(3, 9) : lv === 2 ? rnd(6, 15) : rnd(11, 25); } while (u >= k - 1 && u <= k + 2);
-    return variant === "trio" ? trio(lv, u, Math.min(k, 4), o) : pair(variant, lv, u, k, o);
+    return pair(variant, lv, u, k, o);
   }
 
   function pair(variant, lv, u, k, o) {
@@ -101,42 +108,39 @@
     return r;
   }
 
-  // Boss question: three bars, one with an extra piece.
-  function trio(lv, u, k, o) {
-    let d = lv === 0 ? rnd(2, 5) : rnd(4, lv === 1 ? 12 : 30); if (d === u) d++;                 // keep the extra piece visibly different from a unit
-    const n = k + 2, total = n * u + d, big = k * u;
-    const [A, B, C] = names(3), item = pick(ITEMS);
-    const r = base(lv, 4, "trio");
+  // Boss question: three bars. Two shapes, so it is never the same question with new numbers:
+  //   more    the third bar is 1 unit and a bit more       times   the third bar is a number of units too
+  // o.skip: names of the stories asked last, which wait for their turn. r.cast is the name of this one.
+  function trio(lv, o) {
+    const fresh = CASTS.filter((c) => !(o.skip || []).includes(c[0])), [PA, PB, PC, th, ea, eb, ec] = pick(fresh.length ? fresh : CASTS), more = Math.random() < 0.6, top = lv <= 1 ? 4 : lv === 2 ? 5 : 6;
+    let k, j, u, d, n; do { k = rnd(2, top); j = more ? 1 : rnd(2, lv <= 1 ? 3 : 4); n = k + 1 + j; u = lv === 0 ? rnd(3, 12) : lv === 1 ? rnd(4, 15) : lv === 2 ? rnd(6, 20) : rnd(11, 25); d = more ? (lv === 0 ? rnd(2, 9) : rnd(4, lv === 1 ? 15 : 30)) : 0; }
+    while (u === n || u === d || k === j || n * u + d > (lv === 0 ? 80 : 999));                    // a unit is never worth a number of blocks, and Primary 4 totals stay small
+    const eq = n * u, total = eq + d, big = k * u, c = j * u + d, [A, B, C] = names(3), item = pick(ITEMS), r = base(lv, 4, "trio"), asks = ["a", "c"].concat(!more && k - j > 1 ? ["gap"] : []), ask = pick(asks);
+    r.cast = PA;
     r.rows = [
-      { key: "a", game: "Sun core", exam: A, emoji: "☀️", units: k, extra: 0 },
-      { key: "b", game: "Moon core", exam: B, emoji: "🌙", units: 1, extra: 0 },
-      { key: "c", game: "Star core", exam: C, emoji: "⭐", units: 1, extra: d },
+      { key: "a", game: PA, exam: A, emoji: ea, units: k, extra: 0 },
+      { key: "b", game: PB, exam: B, emoji: eb, units: 1, extra: 0 },
+      { key: "c", game: PC, exam: C, emoji: ec, units: j, extra: d },
     ];
-    r.knowns = [
-      { id: "n", label: String(total), value: total, target: "total" },
-      { id: "d", label: `${d} more`, value: d, target: "extra:c" },
-    ];
-    r.hook = `${o.boss || "The Titan"} feeds on three cores. The Sun core holds ${k} times as many sparks as the Moon core. The Star core holds ${d} more sparks than the Moon core. Together they hold ${total} sparks. How many sparks are in the Sun core?`;
-    r.word = `${A} has ${k} times as many ${item} as ${B}. ${C} has ${d} more ${item} than ${B}. They have ${total} ${item} altogether. How many ${item} does ${A} have?`;
-    const last = step(`How many sparks are in the Sun core?`, big, `{a} has ${unitsWord(k)}. Each one is ${u}.`,
-      [{ v: u, msg: "That is 1 unit, which is {b}. The question asks for {a}." }, { v: u + d, msg: "That is {c}. The question asks for {a}." }]);
-    last.qx = `How many ${item} does ${A} have?`;
-    r.steps = [
-      step(`Break off the extra ${d}. How many are left?`, total - d, `Take the extra piece away from the total: ${total} − ${d}.`,
-        [{ v: total + d, msg: `You added the extra ${d}. Take it away so only equal units are left.` }]),
-      step(`How many equal units make ${total - d}?`, n, "Count every orange block in all three bars.",
-        [{ v: k + 1, msg: "Count again. {c} has a unit too." }, { v: k, msg: "That is only {a}'s bar. Count all three." }]),
-      step(`${unitsWord(n)} make ${total - d}. What is 1 unit?`, u, `Share equally: ${total - d} ÷ ${n}.`,
-        [{ v: total / n, msg: `You shared ${total}. The extra ${d} is not part of the equal units.` }]),
-      last,
-    ];
-    r.steps[2].unit = true; r.unit = u;
-    [`${total} − ${d} = ${total - d}`, `${unitsWord(n)} = ${total - d}`, `1 unit = ${total - d} ÷ ${n} = ${u}`, `${unitsWord(k)} = ${k} × ${u} = ${big}`].forEach((w, i) => (r.steps[i].w = w));
-    r.answer = big;
-    r.working = [`${unitsWord(n)} + ${d} = ${total}`, `${unitsWord(n)} = ${total} − ${d} = ${total - d}`, `1 unit = ${total - d} ÷ ${n} = ${u}`, `${unitsWord(k)} = ${k} × ${u} = ${big}`];
-    r.legend = [["Sun core", A], ["Moon core", B], ["Star core", C], ["sparks", item]];
+    r.knowns = [{ id: "n", label: String(total), value: total, target: "total" }].concat(more ? [{ id: "d", label: `${d} more`, value: d, target: "extra:c" }] : []);
+    const F = {
+      a: { a: big, q: `How many ${th} are in the ${PA}?`, x: `How many ${item} does ${A} have?`, w: `${unitsWord(k)} = ${k} × ${u} = ${big}`, hint: `{a} has ${unitsWord(k)}. Each one is ${u}.`, traps: [{ v: u, msg: "That is 1 unit, which is {b}. The question asks for {a}." }, { v: c, msg: "That is {c}. The question asks for {a}." }] },
+      c: more ? { a: c, q: `How many ${th} are in the ${PC}?`, x: `How many ${item} does ${C} have?`, w: `1 unit + ${d} = ${u} + ${d} = ${c}`, hint: `{c} has 1 unit and the extra piece: ${u} + ${d}.`, traps: [{ v: u, msg: `That is 1 unit. {c} has ${d} more than that.` }, { v: big, msg: "That is {a}. The question asks for {c}." }, { v: d, msg: "That is only the extra piece. {c} has 1 unit too." }] }
+        : { a: c, q: `How many ${th} are in the ${PC}?`, x: `How many ${item} does ${C} have?`, w: `${unitsWord(j)} = ${j} × ${u} = ${c}`, hint: `{c} has ${unitsWord(j)}. Each one is ${u}.`, traps: [{ v: u, msg: "That is 1 unit, which is {b}. The question asks for {c}." }, { v: big, msg: "That is {a}. The question asks for {c}." }] },
+      gap: { a: big - c, q: `How many more ${th} are in the ${PA} than in the ${PC}?`, x: `How many more ${item} does ${A} have than ${C}?`, w: `${k} − ${j} = ${unitsWord(k - j)} = ${k - j} × ${u} = ${big - c}`, hint: `{a} has ${unitsWord(k)} and {c} has ${j}. That is ${unitsWord(k - j)} more.`, traps: [{ v: big, msg: "That is everything in {a}. The question asks how many MORE than {c}." }, { v: big - u, msg: "That compares {a} with {b}. The question asks about {c}." }] },
+    }[ask];
+    r.hook = `${o.boss || "The Titan"} hid ${total} ${th} altogether, in three places. The ${PA} holds ${k} times as many ${th} as the ${PB}. The ${PC} holds ${more ? `${d} more ${th} than` : `${j} times as many ${th} as`} the ${PB}. ${F.q}`;
+    r.word = `${A} has ${k} times as many ${item} as ${B}. ${C} has ${more ? `${d} more ${item} than` : `${j} times as many ${item} as`} ${B}. They have ${total} ${item} altogether. ${F.x}`;
+    const last = step(F.q, F.a, F.hint, F.traps); last.qx = F.x; last.w = F.w;
+    const count = step(`How many equal units make ${eq}?`, n, "Count every orange block in all three bars.", more ? [{ v: k + 1, msg: "Count again. {c} has a unit too." }, { v: k, msg: "That is only {a}'s bar. Count all three." }] : [{ v: k + j, msg: "Count again. {b} has a unit too." }, { v: k + 1, msg: "Count again. {c} has units too." }, { v: k, msg: "That is only {a}'s bar. Count all three." }]);
+    const one = step(`${unitsWord(n)} make ${eq}. What is 1 unit?`, u, `Share equally: ${eq} ÷ ${n}.`, more ? [{ v: total / n, msg: `You shared ${total}. The extra ${d} is not part of the equal units.` }] : [{ v: total / k, msg: `You shared by {a}'s blocks only. ${total} covers all three bars.` }, { v: total / 3, msg: "There are 3 bars, but they are not equal. Count the units." }]);
+    count.w = `${unitsWord(n)} = ${eq}`; one.w = `1 unit = ${eq} ÷ ${n} = ${u}`; one.unit = true; r.unit = u;
+    r.steps = [count, one, last]; r.working = [count.w, one.w, F.w];
+    if (more) { const cut = step(`Break off the extra ${d}. How many are left?`, eq, `Take the extra piece away from the total: ${total} − ${d}.`, [{ v: total + d, msg: `You added the extra ${d}. Take it away so only equal units are left.` }]); cut.w = `${total} − ${d} = ${eq}`; r.steps.unshift(cut); r.working = [`${unitsWord(n)} + ${d} = ${total}`, `${unitsWord(n)} = ${total} − ${d} = ${eq}`, one.w, F.w]; }
+    r.answer = F.a;
+    r.legend = [[PA, A], [PB, B], [PC, C], [th, item]];
     return r;
   }
 
-  global.FracturaComparison = { VARIANTS, PAIRS, generate };
+  global.FracturaComparison = { VARIANTS, PAIRS, CASTS, generate };
 })(typeof window !== "undefined" ? window : globalThis);

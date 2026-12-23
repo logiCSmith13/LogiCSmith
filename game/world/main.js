@@ -32,6 +32,7 @@
   
   // Four gates and a boss. Each court pairs something to DO with something to WORK OUT. The plan is drawn once per visit and saved, so a reload never changes it.
   if (!Array.isArray(save.plan) || save.plan.length !== 4 || !save.plan.every((q) => Array.isArray(q) && FW.kinds.includes(q[1]))) { save.plan = FW.draw(save, LV); M.save(); }
+  if (FW.guards(99).includes(save.guard)) TH.boss.ask = save.guard;
   const COURTS = [{ kind: "chest" }, { kind: "golem" }, { kind: "tower" }, { kind: "golem", exam: true }].map((c, k) => Object.assign(c, { name: TH.courts[k], act: save.plan[k][0], ask: save.plan[k][1] })).concat({ name: TH.boss.name, boss: true, ask: TH.boss.ask || "model" });
   const HEARTS = () => MV.hearts(), S = { mode: "title", hold: 0, embers: 0, time: 0, ward: 0, court: -1, hp: 5, heal: 0, combo: 0, lastHit: -9, freeze: 0, ready: false }, TR = g.FracturaTrials, FO = FW.foes, QU = FW.quests, RU = FW.rush;
   const tweens = [], timers = [], ores = [], urns = [], rifts = [], tags = [];
@@ -71,7 +72,7 @@
     R.settle();
     ISLES.forEach((I, i) => {
       const D = COURTS[i], [dx, dz] = I.dir, k = D.boss ? -9 : 3.4, at = new T.Vector3(I.x + dx * k, 0, I.z + dz * k), face = Math.atan2(-dx, -dz), an = A.anvil(); put(an.o, at.x, at.z, face); R.block(at.x, at.z, 0.9); an.lit.visible = !!D.boss;
-      const kind = D.ask === "model" ? null : D.ask, rift = kind ? TR.generate(kind, GRADE(kind)) : C.generate(D.boss ? "trio" : TH.ask, GRADE("model"), { pair: D.kind, boss: TH.boss.name });
+      const kind = D.ask === "model" ? null : D.ask, rift = kind ? TR.generate(kind, GRADE(kind)) : C.generate(D.boss ? "trio" : TH.ask, GRADE("model"), { pair: D.kind, boss: TH.boss.name, skip: save.casts }); if (rift.cast) save.casts = (save.casts || []).concat(rift.cast).slice(-8);
       rifts.push({ i, D, kind, rift, an, at, dir: I.dir, started: false, boss: !!D.boss }); spots.push([at.x, at.z, 2.8]);
       if (!D.boss) [1, -1].forEach((s, n) => { const x = I.x + dx * 6 - dz * s * -5, z = I.z + dz * 6 + dx * s * -5, o = put(A.keeper(D.kind, !n), x, z, face); R.block(x, z, 0.8); spots.push([x, z, 1.9]); if (!D.exam && !kind) { const r = rift.rows; tag(o, { tower: n ? 3.2 : 4.6, golem: n ? 2.8 : 3.7, chest: 2.1 }[D.kind], n ? `<b>${r[1].game}</b>` : `<b>${r[0].game}</b>`, i); } });
     });
@@ -144,7 +145,7 @@
   // ---- the castle map: pick a floor. A floor you leave half done waits for you. ----
   const again = (go) => { M.put("fractura.go", go ? "1" : ""); location.reload(); };
   function goFloor(n) { if (n === LV) return play(); stash(LV); Object.assign(save, FRESH(), save.runs[n] || {}, { tide: n }); M.save(); again(true); }
-  function stash(n) { const { stage, clean, boons, clock: c, slips, plan } = save; save.runs[n] = { stage, clean, boons, clock: c, slips, plan }; }
+  function stash(n) { const { stage, clean, boons, clock: c, slips, plan, guard } = save; save.runs[n] = { stage, clean, boons, clock: c, slips, plan, guard }; }
   // The same level once more: new questions, no powers, a new clock. Relics already found stay found.
   function replay() { if (save.tide !== LV && save.stage) stash(save.tide); delete save.runs[LV]; Object.assign(save, FRESH(), { tide: LV }); M.save(); again(true); }
   const tester = () => /^test(er)?$/i.test(M.user()), opened1 = () => (tester() ? FLOORS.length : save.top);      // the name Test opens every floor and always shows the story, for trying the game out

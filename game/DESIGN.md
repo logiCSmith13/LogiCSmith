@@ -156,7 +156,7 @@ The tester link keeps surprises. It is not a lock, because everything a web page
 
 Bosses also fight differently: falling rock, ground spikes, water spouts, pillars of fire, runes, shock rings, a line of breath, and souls that follow, falling chandeliers, waltzing ghosts, roots and seed pods.
 
-**Which questions come up.** Primary 4 has 18 kinds: bar model, grouping, before and after, stacked model, repeated identity, working backwards, supposition, fractions, patterns, angles, symmetry, time, line graphs, money, shapes (area, L-shapes, volume), whole numbers and the four operations. Each level draws four, plus the boss. A first climb never asks the same kind twice at its gates. After that the kinds seen longest ago come first.
+**Which questions come up.** Primary 4 has 18 kinds: bar model, grouping, before and after, stacked model, repeated identity, working backwards, supposition, fractions, patterns, angles, symmetry, time, line graphs, money, shapes (area, L-shapes, volume), whole numbers and the four operations. Each level draws four, plus the boss. The first time, a boss asks its own kind. A repeat asks another kind the player has met, never the same kind twice in a row. The boss bar model has 12 stories, two shapes and three things to ask, and a story waits 8 turns before it comes back. A first climb never asks the same kind twice at its gates. After that the kinds seen longest ago come first.
 
 Each level has its own light, sky, scenery, enemy colours, music and boss music, for levels 1 to 5 in `world/themes.js`, and one file for each later floor in `world/floors/`.
 
@@ -183,7 +183,7 @@ Each level has its own light, sky, scenery, enemy colours, music and boss music,
 - **Three falls in a row** open an offer: the strongest weapon and armour the player can afford, or how many coins are missing and where to earn them.
 - **Relics** are hidden one to a court, four a level. They unlock moves in order: Whirl 2, Fire burst 4, Chain lightning 5, Dark swords 7. Each relic can be taken once, ever, so five levels hold 20 and the full set of 18 needs level 5. A missed relic waits until it is found.
 - **Prices** (one setting each in `world/moves.js` and `world/actors.js`): weapons 300, 1200, 3200, 7000. Armour 250, 900, 2800, 6500. Cloaks 100 to 2000. A first clear of level 1 buys the first weapon or armour. The full set needs about ten more clears of the top level.
-- **The golden door.** After a gate opens there is a chance of a golden door: 35%, rising by 25 points after each gate without one. Behind it are 45 seconds of quick-fire questions from ten topics. A right answer drops a jar, three in a row drop a chest, and a great round earns the king's chest. A mistake stops the clock and shows why. The door is free and never for sale.
+- **The golden door.** After a gate opens there is a 5% chance of a golden door, always. It is a bonus: the levels alone pay for the gear each next level needs. Behind it are 45 seconds of quick-fire questions from ten topics. A right answer drops a jar, three in a row drop a chest, and a great round earns the king's chest. A mistake stops the clock and shows why. The door is free and never for sale.
 - None of it touches the maths. One blow always breaks exactly one jar, whatever is in hand.
 
 ---

@@ -60,7 +60,7 @@
   function open() {
     cur.open = true; cur.rig.visible = true; $("forge").hidden = false; const c = cur;
     if (cur.read) FW.ask.back(cur.rift, cur.exam); else { cur.reading = true; FW.ask.show(cur.rift, cur.exam, () => { c.reading = false; c.read = true; if (cur === c && c.open) paint(); }); }
-    if (!cur.miss) say(cur.phase === "build" ? (cur.kit ? cur.kit.intro : opener()) : cur.step ? "Keep going." : "Now find the numbers."); paint();
+    if (!cur.miss) say(cur.phase === "build" ? (cur.kit ? cur.kit.intro : opener()) : (cur.kit && cur.kit.then) || (cur.step ? "Keep going." : "Now find the numbers.")); paint();
   }
   const thing = () => { const l = cur.rift.legend[cur.rift.legend.length - 1]; return l[cur.exam ? 1 : 0].replace(/s$/, ""); };
   function opener() { const r = cur.rift, one = r.rows.find((x) => x.units === 1); return r.rows.some((x) => cur.st.rows[x.key].units) ? "" : cur.coach ? fill(`Give {${one.key}} 1 block. How many blocks does {a} need?`) : ""; }
@@ -115,7 +115,7 @@
     if (cur.phase !== "build") return;
     if (cur.kit) {
       const res = TR.CHECK[cur.rift.kind](cur.rift, cur.kit.state); if (!res.ok) { FW.audio.soft(); if (!res.free) { cur.errors++; cur.fails++; } say(cur.fails > 1 || !res.nudge ? res.msg : res.nudge, "soft"); paint(); return; }
-      cur.phase = "steps"; FW.audio.right(); say("Correct! Now find the numbers.", "good"); cur.kit.begin(); paint(); if (cur.breaks.includes(0)) { cur.phase = "wait"; api.after(0.9, () => { cur.phase = "steps"; pause(0); }); } return;
+      cur.phase = "steps"; FW.audio.right(); say(`Correct! ${cur.kit.then || "Now find the numbers."}`, "good"); cur.kit.begin(); paint(); if (cur.breaks.includes(0)) { cur.phase = "wait"; api.after(0.9, () => { cur.phase = "steps"; pause(0); }); } return;
     }
     const res = V.validateBuilder(cur.rift, cur.st), rows = cur.rift.rows, st = cur.st.rows;
     // Right ratio in small blocks, like 9 and 3 for 3 times as many: correct thinking, so fuse them and carry on.
@@ -139,11 +139,11 @@
   function press(k) {
     if (!cur || !cur.open || cur.reading || cur.phase !== "steps") return;
     if (k === "⌫") typed = typed.slice(0, -1); else if (k === "OK") return answer(); else if (typed.length < 5) typed += k;
-    FW.audio.tick(); $("fval").textContent = typed || "?"; $("fval").classList.toggle("empty", !typed);
+    FW.audio.tick(); $("fval").textContent = typed || "?"; $("fval").classList.toggle("empty", !typed); if (cur.kit && cur.kit.typing) cur.kit.typing(typed);
   }
   function answer() {
     if (!typed) return;
-    const st = cur.rift.steps[cur.step], v = +typed; typed = "";
+    const st = cur.rift.steps[cur.step], v = +typed; typed = ""; if (cur.kit && cur.kit.typing) cur.kit.typing("");
     if (v !== st.a) {
       cur.errors++; cur.miss = (cur.miss || 0) + 1; FW.audio.soft(); if (cur.kit && cur.kit.wrong) cur.kit.wrong(cur.step, v); paint();
       const trap = (st.traps || []).find((t) => t.v === v);
@@ -156,7 +156,7 @@
       const res = { rift: cur.rift, exam: cur.exam, due: cur.due, hints: cur.hints, errors: cur.errors, seconds: Math.round(cur.secs) }, c = cur;
       api.after(wait, () => { if (cur !== c) return; close(); c.onDone(res); }); return;
     }
-    FW.audio.right(); say(st.unit ? `Every block is worth ${v}.` : "Yes. Next.", "good"); paint();
+    FW.audio.right(); say(st.unit ? `Every block is worth ${v}.` : (cur.kit && cur.kit.next) || "Yes. Next.", "good"); paint();
     if (cur.breaks.includes(cur.step)) { cur.phase = "wait"; api.after(0.8, () => { cur.phase = "steps"; pause(cur.step); }); }
   }
   const tell = (t) => FW.ask.tell(cur.rift, cur.exam, t);
@@ -211,7 +211,7 @@
   function update(dt) {
     if (!cur || !cur.open) return; if (cur.reading) return hideLabels(); cur.secs += dt;
     if (cur.kit) {
-      const seen = new Set(); cur.kit.labels().forEach((t) => { const e = kitEls[t.id] || (kitEls[t.id] = document.createElement("div")); if (!e.isConnected) $("labels").appendChild(e); const cls = "klabel " + (t.cls || ""); if (e._h !== t.html) { e.innerHTML = t.html; e._h = t.html; } if (e.className !== cls) e.className = cls; put(e, t.x, t.y, t.z); seen.add(t.id); });
+      if (cur.kit.tick) cur.kit.tick(dt); const seen = new Set(); cur.kit.labels().forEach((t) => { const e = kitEls[t.id] || (kitEls[t.id] = document.createElement("div")); if (!e.isConnected) $("labels").appendChild(e); const cls = "klabel " + (t.cls || ""); if (e._h !== t.html) { e.innerHTML = t.html; e._h = t.html; } if (e.className !== cls) e.className = cls; put(e, t.x, t.y, t.z); seen.add(t.id); });
       Object.keys(kitEls).forEach((k) => { if (!seen.has(k)) kitEls[k].hidden = true; }); return;
     }
     const seen = new Set(), cap = cur.rift.level === 1 && !cur.exam;

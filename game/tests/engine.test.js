@@ -4,20 +4,21 @@ const path = require("path"), assert = require("assert");
 const P = globalThis.FracturaProblems, C = globalThis.FracturaComparison, V = globalThis.FracturaModel, M = globalThis.FracturaMastery;
 const canon = (r) => { const st = { rows: {}, placed: {} }; r.rows.forEach((x) => (st.rows[x.key] = { units: x.units, extra: !!x.extra })); r.knowns.forEach((k) => (st.placed[k.id] = k.target)); return st; };
 const shown = (r, ctx) => r.steps.forEach((s) => assert(typeof s.w === "string" && !(r.kind === "measure" ? /undefined|NaN|\.\d\d/ : /undefined|NaN|\.\d/).test(s.w) && new RegExp(`(^|\\D)${s.a}(\\D|$)`).test(s.w), "working line must show the step's answer: " + ctx + s.w));
-let n = 0, traps = 0;
+let n = 0, traps = 0; const stories = new Set();
 
 for (const v of C.VARIANTS) for (let lv = 0; lv <= 3; lv++) for (let i = 0; i < 800; i++) {
   const r = C.generate(v, lv); n++;
   const ctx = `${v} L${lv} ${r.word}`;
   assert(V.validateBuilder(r, canon(r)).ok, "canonical model rejected: " + ctx);
   // Solve independently of the generator: find u from the known tag on the model, then check the story.
-  const U = r.rows.map((x) => x.units), k = U[0], N = r.knowns[0].value, d = v === "trio" ? r.rows[2].extra : 0;
+  const U = r.rows.map((x) => x.units), k = U[0], N = r.knowns[0].value, d = v === "trio" ? r.rows[2].extra : 0, three = v === "trio" && r.word.match(/^(.+) has (\d+) times as many .+? as (.+?)\. (.+) has (\d+) (more|times as many) .+? \3\. They have (\d+) /);
+  if (three) { const [, A, a, , c, x, how, T] = three, got = []; for (let one = 1; one <= T; one++) { const cs = how === "more" ? one + +x : one * x; if (one * a + one + cs === +T) got.push([one * a, cs]); } assert.strictEqual(got.length, 1, "one answer only: " + ctx); const ask = r.word.split(". ").pop(), [big, cs] = got[0]; assert.strictEqual(r.answer, ask.startsWith("How many more") ? big - cs : ask.includes(`does ${A} have`) ? big : (assert(ask.includes(`does ${c} have`), ctx), cs), "boss answer: " + ctx); assert(r.steps.length >= 3 && r.hook.includes(` ${T} `) && (lv || T <= 80), ctx); stories.add(r.cast + ask.replace(/\d+/g, "").split(" ")[2] + how); } else assert(v !== "trio", "boss wording: " + ctx);
   const cover = { total: U.reduce((a, b) => a + b, 0), part: k, diff: k - 1, trio: U.reduce((a, b) => a + b, 0) }[v];
   const u = (N - d) / cover;
   assert(Number.isInteger(u) && u > 0, "unit not whole: " + ctx);
   const q = r.word.split(". ").pop();
   const want = /altogether\?/.test(q) ? (k + 1) * u : /How many more/.test(q) ? (k - 1) * u : k * u;
-  assert.strictEqual(r.answer, want, "answer does not match the question asked: " + ctx);
+  if (!three) assert.strictEqual(r.answer, want, "answer does not match the question asked: " + ctx);
   assert.strictEqual(r.steps[r.steps.length - 1].a, r.answer, ctx);
   assert(r.working[r.working.length - 1].endsWith("= " + r.answer), ctx);
   // The step that asks for 1 unit is flagged, unique, and no earlier step shares its answer.
@@ -32,6 +33,8 @@ for (const v of C.VARIANTS) for (let lv = 0; lv <= 3; lv++) for (let i = 0; i < 
   assert.strictEqual(V.validateBuilder(r, dbl).scale, 2, ctx); assert.strictEqual(V.validateBuilder(r, bad).scale, 1, ctx);
   for (const b of [bad, mis, dbl]) { const res = V.validateBuilder(r, b); assert(!res.ok && res.nudges.length === res.problems.length && res.nudges.every(Boolean), ctx); }
 }
+assert(stories.size > 30, "many different boss stories");
+{ let skip = []; for (let i = 0; i < 500; i++) { const c = C.generate("trio", i % 4, { skip }).cast; assert(!skip.includes(c), "a story came back too soon"); skip = skip.concat(c).slice(-8); } }
 for (const h of P.ORDER) for (let lv = 1; lv <= 3; lv++) for (let i = 0; i < 300; i++) {
   const r = P.generate(h, lv); n++;
   assert(r.hook && r.word && Number.isFinite(r.answer) && r.steps.every((s) => Number.isFinite(s.a) && s.hint), h);

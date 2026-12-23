@@ -14,9 +14,9 @@ async function open(b, w, h, isle, more) {
   await p.goto(url); await p.ready(); await p.press2("#go"); await p.evaluate(() => FW.story.skip()); await p.run(20); return p;
 }
 const mode = (p) => p.evaluate(() => FW.test.S.mode);
-async function luck(b) {                                               // never sure, never dry for long
-  const p = await open(b, 1000, 600, { top: 1 }), r = await p.evaluate(() => { const s = FW.test.save, R = FW.rush, N = 4000; let hit = 0, dry = 0, worst = 0; for (let i = 0; i < N; i++) { if (R.roll(0)) { hit++; dry = 0; } else worst = Math.max(worst, ++dry); } s.door = null; s.dry = 0; return [hit / N, worst]; });
-  console.log("luck", JSON.stringify(r)); assert(r[0] > 0.45 && r[0] < 0.62, "about every second gate"); assert(r[1] <= 3, "three empty gates at most, then a door"); await p.context().close();
+async function luck(b) {                                               // 5 in 100, whatever happened before
+  const p = await open(b, 1000, 600, { top: 1 }), r = await p.evaluate(() => { const s = FW.test.save, R = FW.rush, N = 40000; let hit = 0; for (let i = 0; i < N; i++) if (R.roll(0)) hit++; s.door = null; return hit / N; });
+  console.log("luck", JSON.stringify(r)); assert(r > 0.044 && r < 0.056, "about 5 in 100"); await p.context().close();
 }
 async function round(b, w, h) {
   const p = await open(b, w, h, { top: 2, tide: 2, stage: 1, door: 0 }, { coins: 0 }), door = () => p.evaluate(() => { const d = FW.rush.door(); return d && [d.x, d.z]; });

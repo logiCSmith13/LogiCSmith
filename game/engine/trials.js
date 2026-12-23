@@ -24,7 +24,7 @@
   const REAL = { 2: { 4: ["bicycles", "cars", "wheels"], 6: ["2-seat benches", "6-seat tables", "seats"] }, 4: { 8: ["small boxes", "large boxes", "cakes"] }, 6: { 8: ["6-packs", "8-packs", "cans"] } };
   function swap(lv) {
     const [lo, a, hi, b] = pick(lv <= 1 ? BEASTS.slice(0, 2) : BEASTS), d = b - a; let n, x;
-    do { n = lv === 0 ? rnd(5, 8) : lv === 1 ? rnd(7, 10) : lv === 2 ? rnd(10, 14) : rnd(14, 20); x = rnd(2, n - 2); } while (x === n - x || x === d);
+    do { n = lv === 0 ? rnd(5, 10) : lv === 1 ? rnd(7, 10) : lv === 2 ? rnd(10, 14) : rnd(14, 20); x = rnd(2, n - 2); } while (x === n - x || x === d);
     const all = a * n, total = all + d * x, miss = total - all, [ra, rb, thing] = REAL[a][b], r = base("swap", "guess_check", lv, 4, { lo, hi, a, b, n, x, total });
     r.hook = `The pit holds ${n} beasts. Each ${lo} has ${a} legs and each ${hi} has ${b} legs. There are ${total} legs altogether. How many ${hi}s are there?`;
     r.word = `There are ${n} ${ra} and ${rb} altogether. Each of the ${ra} has ${a} ${thing} and each of the ${rb} has ${b} ${thing}. There are ${total} ${thing} altogether. How many ${rb} are there?`;
