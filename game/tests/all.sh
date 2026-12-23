@@ -6,6 +6,6 @@ play() { part "$1" env ONLY="$1" node play.js "$2"; }
 (play l5 "$1"; part foes node foes.js; play s4 "$1"; part story node story.js) &
 (play l4 "$1"; part powers node powers.js "$1"; play s5 "$1") &
 (play l3 "$1"; part rush node rush.js "$1"; play names "$1") &
-(play l2 "$1"; part port env ONLY=port node touch.js "$1"; part practice node practice.js) &
+(play l2 "$1"; part port env ONLY=port node touch.js "$1"; part practice node practice.js; part saves node saves.js) &
 (play boss "$1"; play gates "$1"; play late "$1"; part land env ONLY=land node touch.js "$1"; part tap env ONLY=tap node touch.js "$1") &
-wait; for n in gates late boss l2 l3 l4 l5 s4 s5 names story powers foes rush practice tap port land; do cat "$T/$n"; done; tr '\n' ' ' < "$T/times"; echo; [ "$(cat "$T"/*.rc | sort -u)" = 0 ] && echo ALL_OK
+wait; for n in gates late boss l2 l3 l4 l5 s4 s5 names story powers foes rush practice saves tap port land; do cat "$T/$n"; done; tr '\n' ' ' < "$T/times"; echo; [ "$(cat "$T"/*.rc | sort -u)" = 0 ] && echo ALL_OK

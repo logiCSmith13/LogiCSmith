@@ -16,6 +16,8 @@
   const PAY = [1, 1.5, 2, 3, 4], RATE = PAY[FW.level - 1] || 1;
   const NEED = 3, FEET = g.FracturaTrials.ON_FOOT, MV = FW.moves, OF = FW.onfoot;
   const sv = M.state(); sv.isle1 = Object.assign({ tide: 1, stage: 0, shards: [], skin: "ember", owned: ["ember"], clean: 0, boons: [], streak: 0, moves: [], weapon: "hammer", weapons: ["hammer"], armour: "cloth", armours: ["cloth"] }, sv.isle1); const save = sv.isle1;
+  // A save from another version may name gear this one does not have. Swap it for the starter piece so the game always opens.
+  [[FW.moves.WEAPONS, "weapon", "weapons", "hammer"], [FW.moves.ARMOUR, "armour", "armours", "cloth"], [FW.actors.SKINS, "skin", "owned", "ember"]].forEach(([list, now, own, first]) => { const known = (id) => list.some((k) => k.id === id); save[own] = (Array.isArray(save[own]) ? save[own] : []).filter(known); if (!save[own].includes(first)) save[own].unshift(first); if (!known(save[now])) save[now] = first; });
   save.shards = save.shards || []; if (save.relics === undefined) save.relics = save.shards.length + (save.tide - 1) * 4;      // older saves keep every relic they could have found
   if (!save.top) Object.assign(save, { top: 1, tide: 1, stage: 0, shards: [], boons: [], clean: 0 });      // saves from before the castle start at the bottom, with all their gear
   save.told = save.told || []; save.clock = save.clock || 0; save.slips = save.slips || 0; save.runs = save.runs || {};
