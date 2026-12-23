@@ -19,7 +19,7 @@ Each step ends with something playable. Every mechanic ships with its exam-wordi
 | 6 | 8-week pilot with a before-and-after test and a comparison group | Evidence on whether grades move |
 | 7 | Co-op, seasons, Creator Mode | Players come back for each other |
 
-Step 6 comes before any promise to parents about grades. The predicted AL band stays labelled as an estimate until then.
+Step 6 comes before any promise to parents about grades. No predicted AL band is shown until then.
 
 ## Rules that do not change
 - If a feature could be replaced by a multiple-choice popup, redesign it.

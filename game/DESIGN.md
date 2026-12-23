@@ -1,7 +1,7 @@
 # FRACTURA — Reforge the Shattered Isles
 ### Game Design Document · v0.1 (LogiCSmith Games)
 
-> **Status:** The first region, the drowned ruins, is playable in 3D (`index.html`) and teaches comparison models. The other six isles are playable in 2D in the Training Grounds (`practice.html`). Next steps are in `ROADMAP.md`.
+> **Status:** The first region, the drowned ruins, is playable in 3D (`index.html`) and teaches comparison models. The other six isles are playable in 2D in the Practice page (`practice.html`). Next steps are in `ROADMAP.md`.
 
 > **One line:** A co-op sandbox puzzle-adventure where *building the world* **is** *drawing the bar model*.
 > The heuristics PSLE students forget become gear they equip; the formulas they can't recall become crafting recipes they discover.
@@ -25,7 +25,7 @@ So the mechanic we make fun must be the mechanic that is failing in the exam:
 | Explaining working | **Co-op Rifts** where each squadmate holds half the info | Fortnite squads · Keep Talking & Nobody Explodes |
 | Posing/recognising problem types | **Creator Mode** — students build Rifts for friends | Roblox Studio · Fortnite Creative |
 
-The transfer trick — the thing that makes grades move — is the **Decode card** in the 2D Training Grounds: when a player reforges something,
+The transfer trick — the thing that makes grades move — is the **Decode card** in the 2D Practice page: when a player reforges something,
 the card shows the exact PSLE word problem they just solved, next to their own model.
 "That bridge you just built? That was this exam question." Over time the scaffold fades (see §5) until the player is
 solving exam wording first and *choosing* to build the model because it's the fastest way through.
@@ -82,8 +82,8 @@ reforge until the picture is true.
    brackets and pieces. Gear abilities are the heuristics (see §4).
 4. **Reforge** — if the model is consistent the structure locks and glows; then the *numbers* phase:
    "1 unit = ?", "3 units = ?". Hints are free, cosmetics are not: hint use lowers the Flawless bonus, never blocks progress.
-5. **Decode card** (2D Training Grounds only) — game framing ↔ exam wording, side by side, with the model working written the PSLE way.
-   Card goes into the Codex. XP, Forge Coins, mastery tick.
+5. **Decode card** (2D Practice page only) — game framing ↔ exam wording, side by side, with the model working written the PSLE way.
+   XP, Forge Coins, mastery tick.
 6. **Loot & cosmetics** — gauntlet skins, emotes, island décor. Earned only by solving. Never sold for time-skips.
 
 ### Courts: something to do, something to work out
@@ -94,7 +94,7 @@ Playtesters found four crystal hunts and four bar models repetitive. Each court 
 | Light the anvil | Minecraft | Break crystals for embers |
 | Survive the pack | Fortnite, Roblox wave games | Three waves, ending with a heavy Eight |
 | Beacon run | Roblox obbies | Light three beacons before the first burns out, three laps, each faster |
-| Hold the circle | Fortnite's storm | Stay inside a moving light while the Hollow come |
+| Hold the circle | Fortnite's storm | Stay inside a moving light while enemies come |
 
 | Question | Heuristic | What the hands do |
 | --- | --- | --- |
@@ -134,16 +134,16 @@ Each level has its own light, sky, scenery, enemy colours, music and boss music,
 - **Experience.** Kills, relics, questions and cleared levels give experience. A level gives 3% more damage, coins and full health.
 - **Player names** keep separate saves on one device. There is no server yet, so names, levels and leaderboards stay on that device. The name Test opens every level.
 
-### The Hollow
+### The enemies
 - **Zero** hunts steadily, **Seven** crouches and lunges, **Eight** is heavy and slams a marked circle. Every attack has a windup, and a roll beats it.
 - **One** throws from a distance (level 2), **Four** hides behind a shield that a heavy blow breaks (level 3), **Nine** blinks behind the smith (level 4).
-- **Crowns.** Iron, golden and cursed Hollow have 1.5, 2 and 2.7 times the health and pay 2, 4 and 6 times the coins. Higher levels have more of them.
+- **Crowns.** Iron, golden and cursed enemies have 1.5, 2 and 2.7 times the health and pay 2, 4 and 6 times the coins. Higher levels have more of them.
 - The first courts are gentle: few, slow, half a heart a hit. Numbers, health, damage, speed and recovery climb with the court and the level. In the beacon run and the circle they keep arriving until the job is done.
 - The smith has five hearts. Losing them all resets part of the activity. Coins, relics, powers and question progress are never lost.
 - They vanish when a question opens, so thinking is never rushed. Wrong answers never cost health.
 - Every third hit in a row lands heavier, and sets off the weapon's own trick.
 
-### Growing stronger (Camp, B key)
+### Growing stronger (Shop, B key)
 - **Coins** come from solving, fighting and urns. They buy five weapons (faster, flame sweep, chain lightning, dark swords) and five armours (20% to 60% less damage, extra hearts).
 - **Starter gear cannot finish the castle.** Level 4 needs the Dusk Saber and level 5 needs the Flamebrand. A weaker blade barely scratches, and the game says so. Bots in the needed gear finish both levels with a few knockdowns, and bots in starter gear do not.
 - **Three falls in a row** open an offer: the strongest weapon and armour the player can afford, or how many coins are missing and where to earn them.
@@ -215,6 +215,11 @@ dim isles show a 🔁 marker and pay double coins. That is Anki, wearing a helme
 
 ---
 
+### Text rules
+- An item says only what it does, with the number: "35% less damage taken. +1 heart."
+- One short line per tip. No story lines, no praise, no repeated hints.
+- A level banner is the level number and its name. If a screen works without a sentence, the sentence goes.
+
 ## 7. The parent side — the Forge Ledger
 
 Parents don't buy fun; they buy *evidence*. The Ledger is the product for them.
@@ -223,9 +228,7 @@ Parents don't buy fun; they buy *evidence*. The Ledger is the product for them.
 - **Independence score** per heuristic: solved cleanly / with hints / with errors. Hints are visible, not hidden.
 - **Exam-format performance**: Blueprint-first and Paper Bridge results tracked separately from scene-first play,
   so parents see performance *on exam wording*, not just in-game.
-- **Predicted Achievement Level (AL1–AL8)** with a confidence range and a trend line. *Honesty rule:* the prototype's
-  band is an uncalibrated placeholder; production calibrates it against Paper Bridge results and, with consent,
-  real school test scores. We show parents the calibration data, not marketing.
+- **Predicted Achievement Level** is not shown. It was removed because nothing has tested it against real exam results. It comes back only after step 6 of the roadmap.
 - **Weekly digest** (WhatsApp/email): "Amir mastered Before–After this week. Independence on Units & Parts: 40 % → 70 %.
   Predicted band AL5 → AL4." One screen, one graph.
 - **Controls**: play-time caps, school-night schedules, "Homework Mode" (photograph a worksheet question → it becomes a
@@ -296,7 +299,7 @@ Procedural generation is a design pillar: numbers are never memorised, structure
 ## 13. Milestones
 | # | Milestone | Proves |
 | --- | --- | --- |
-| M0 ✅ | 2D Training Grounds: 7 Rift types, Decode, Ledger | The maths engine works |
+| M0 ✅ | 2D Practice page: 7 Rift types, Decode, Ledger | The maths engine works |
 | M1 ✅ | The drowned ruins in 3D: 4 activities, 5 question types, 3 enemies, the Null Titan, powers, relics, cloaks, tougher tides | The fantasy holds in 3D |
 | M2 | Accounts, server-validated solves, Ledger v1, weekly digest | Parents can see evidence |
 | M3 | Squads co-op Rifts, ping wheel, Daily Storm, streaks | Retention loop |

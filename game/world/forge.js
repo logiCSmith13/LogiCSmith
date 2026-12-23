@@ -152,7 +152,7 @@
     cur.miss = 0; if (cur.kit) cur.kit.step(cur.step, v); cur.step++; let wait = 0.9;
     if (st.unit) { cur.unitShown = true; Object.values(cur.meshes).forEach((m) => m.units.forEach((b) => { b.userData.face.material = label(String(v)); api.tween(0.3, (t) => b.scale.setScalar(1 + Math.sin(t * Math.PI) * 0.18)); })); }
     if (cur.step >= cur.rift.steps.length) {
-      cur.phase = "done"; FW.audio.forge(); if (cur.kit) wait = cur.kit.finish(); say("Reforged!", "good"); paint();
+      cur.phase = "done"; FW.audio.forge(); if (cur.kit) wait = cur.kit.finish(); say("Solved!", "good"); paint();
       const res = { rift: cur.rift, exam: cur.exam, due: cur.due, hints: cur.hints, errors: cur.errors, seconds: Math.round(cur.secs) }, c = cur;
       api.after(wait, () => { if (cur !== c) return; close(); c.onDone(res); }); return;
     }
