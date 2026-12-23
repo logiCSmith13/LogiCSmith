@@ -27,18 +27,19 @@
   }
   function weather() {                                // the air of the floor: rain, wind, a rumble of lava
     const n = ctx.sampleRate * 4, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-    const W = { hell: [["lowpass", 95, 0.30, 0.11, 0.14]], dungeon: [["lowpass", 140, 0.07, 0.06, 0.04]], moat: [["highpass", 2600, 0.018, 0.05, 0.004], ["lowpass", 260, 0.09, 0.08, 0.05]], sky: [["bandpass", 520, 0.075, 0.07, 0.05]], spire: [["bandpass", 300, 0.10, 0.09, 0.07]] }[TH.id];
+    const W = { hell: [["lowpass", 95, 0.30, 0.11, 0.14]], dungeon: [["lowpass", 140, 0.07, 0.06, 0.04]], moat: [["highpass", 2600, 0.018, 0.05, 0.004], ["lowpass", 260, 0.09, 0.08, 0.05]], sky: [["bandpass", 520, 0.075, 0.07, 0.05]], spire: [["bandpass", 300, 0.10, 0.09, 0.07]] }[TH.id] || TH.air;
     W.forEach(([type, freq, vol, rate, depth]) => { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), v = ctx.createGain(), o = ctx.createOscillator(), k = ctx.createGain(); s.buffer = b; s.loop = true; f.type = type; f.frequency.value = freq; v.gain.value = vol; o.frequency.value = rate; k.gain.value = depth; o.connect(k); k.connect(v.gain); s.connect(f); f.connect(v); v.connect(master); s.start(); o.start(); });
   }
   // ---- music ----
   const PROG = [0, 0, 5, 4, 0, 0, 3, 4], M = () => (mood === "boss" ? TH.fight : TH.music), note = (m, deg, oct) => { const n = m.scale.length, k = ((deg % n) + n) % n; return m.root * Math.pow(2, oct + Math.floor(deg / n) + m.scale[k] / 12); };
-  function ahead() { if (!ctx || ctx.state !== "running") return; if (nextT < ctx.currentTime) nextT = ctx.currentTime + 0.05; while (nextT < ctx.currentTime + 0.28) { if (on && !document.hidden) beat(step, nextT); step = (step + 1) % 128; nextT += 15 / M().bpm; } }
+  function ahead() { if (!ctx || ctx.state !== "running") return; if (nextT < ctx.currentTime) nextT = ctx.currentTime + 0.05; while (nextT < ctx.currentTime + 0.28) { if (on && !document.hidden) beat(step, nextT); step = (step + 1) % ((M().bar || 16) * 8); nextT += 15 / M().bpm; } }
   function beat(i, t) {
-    const m = M(), hard = mood !== "calm", boss = mood === "boss", s16 = 15 / m.bpm, base = PROG[Math.floor(i / 16) % PROG.length], b = i % 16;
-    if (b === 0 && !boss) [0, 2, 4].forEach((d) => tone(note(m, base + d, 2), s16 * 17, { when: t, type: TH.id === "spire" ? "sawtooth" : "triangle", vol: TH.id === "spire" ? 0.045 : 0.10, rise: s16 * 5, out: lead }));      // a slow chord under every bar
+    const m = M(), hard = mood !== "calm", boss = mood === "boss", s16 = 15 / m.bpm, bar = m.bar || 16, base = PROG[Math.floor(i / bar) % PROG.length], b = i % bar;
+    if (b === 0 && !boss) [0, 2, 4].forEach((d) => tone(note(m, base + d, 2), s16 * (bar + 1), { when: t, type: TH.id === "spire" ? "sawtooth" : "triangle", vol: TH.id === "spire" ? 0.045 : 0.10, rise: s16 * 5, out: lead }));      // a slow chord under every bar
     if (m.bass[b] === "x") tone(note(m, base, boss ? 1 : 1), boss ? s16 * 0.9 : s16 * 3, { when: t, type: boss || m.kind === "sawtooth" ? "sawtooth" : "triangle", vol: boss ? (b % 4 ? 0.26 : 0.42) : 0.42, out: low });
-    const c = m.lead[i % 32]; if (c && c !== "." && (boss || Math.floor(i / 32) % 4 !== 3)) { tone(note(m, +c + (boss ? base : 0), boss ? 3 : TH.light ? 4 : 3), s16 * 6 * m.soft, { when: t, type: m.kind, vol: { sine: 0.22, triangle: 0.20, sawtooth: 0.085, square: 0.055 }[m.kind], out: lead }); if (TH.light && !boss) tone(note(m, +c, 5), s16 * 3, { when: t, type: "sine", vol: 0.05, out: lead }); }
-    if (boss && m.stab[b] === "x" && Math.floor(i / 16) % 2) [0, 2, 4].forEach((d) => tone(note(m, base + d, 2), s16 * 1.7, { when: t, type: "sawtooth", vol: 0.11, out: pulse }));
+    const c = m.lead[i % (bar * 2)]; if (c && c !== "." && (boss || Math.floor(i / (bar * 2)) % 4 !== 3)) { tone(note(m, +c + (boss ? base : 0), boss ? 3 : TH.light ? 4 : 3), s16 * 6 * m.soft, { when: t, type: m.kind, vol: { sine: 0.22, triangle: 0.20, sawtooth: 0.085, square: 0.055 }[m.kind], out: lead }); if ((TH.light || m.box) && !boss) tone(note(m, +c, 5), s16 * 3, { when: t, type: "sine", vol: 0.05, out: lead }); }
+    if (m.pah && m.pah[b] === "x") [2, 4].forEach((d) => tone(note(m, base + d, 2), s16 * 2.6, { when: t, type: "triangle", vol: 0.10, out: lead }));
+    if (boss && m.stab[b] === "x" && Math.floor(i / bar) % 2) [0, 2, 4].forEach((d) => tone(note(m, base + d, 2), s16 * 1.7, { when: t, type: "sawtooth", vol: 0.11, out: pulse }));
     if (mood === "fight" && b % 2 === 0) tone(note(m, base + (b % 8 === 6 ? 4 : 0), 2), s16 * 1.4, { when: t, type: "sawtooth", vol: 0.07, out: low });
     const k = m.drum[b], v = boss ? 1 : hard ? 0.95 : 0.4; if (k === "K" || k === "k") tone(k === "K" ? 118 : 96, 0.22, { when: t, to: 40, type: "sine", vol: (k === "K" ? 0.62 : 0.40) * v, rise: 0.004, out: bus }); if (k === "S") noise(0.17, 0.26, 1500, { when: t, type: "bandpass", out: bus }); if (k === "h" || (hard && b % 4 === 2)) noise(0.045, 0.075 * (boss ? 1.2 : 1), 7000, { when: t, type: "highpass", out: bus }); if (mood === "fight" && b % 8 === 4) noise(0.14, 0.15, 1300, { when: t, type: "bandpass", out: bus });
   }
@@ -65,6 +66,7 @@
     chime: () => [1568, 2093, 2637].forEach((f, i) => tone(f, 0.5, { at: i * 0.12, vol: 0.05, type: "sine" })), warn: () => tone(310, 0.22, { to: 520, vol: 0.09, type: "sawtooth" }),
     hurt: () => tone(220, 0.24, { to: 110, vol: 0.25, type: "sawtooth" }),
   };
+  if (TH.sounds) Object.assign(sfx, TH.sounds({ tone, noise }));
   function toggle() { on = !on; if (master) master.gain.value = on ? 0.5 : 0; try { localStorage.setItem("fractura.sound", on ? "on" : "off"); } catch (e) { /* fine */ } return on; }
   Object.assign(FW, { audio: Object.assign({ start, toggle, isOn: () => on, mood: set, moodNow: () => mood, tap: () => ({ ctx, master }) }, sfx) });
 })(window);

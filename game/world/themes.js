@@ -1,10 +1,11 @@
 /* FRACTURA 3D — the castle, floor by floor. A level is a place: its stone, light, sky, sea, weather, music, enemies and boss.
-   The page reloads between levels, so a theme is read once here and built straight into the shaders. To add a level, add an entry.
+   The page reloads between levels, so a theme is read once here and built straight into the shaders. Levels 1 to 5 are here; from
+   level 6 each has a file of its own in world/floors/ (floors/ballroom.js shows the shape), and release.js says which are open.
      sky    low, high, glow colour (linear light)     amb   light from below, from above     sun   the moon or the sun
      sea    water | lava | cloud, and how far down    cave  drips and rising bubbles in place of rain    music see audio.js                     acts  what you do before each gate, on the first visit */
 (function (g) {
   "use strict";
-  const FW = g.FW, BASE = { stone: [0x6b645c, 0x625b54, 0x746c62, 0x59534d], pale: [0x8b8174, 0x80766a, 0x958a7b], flag: [0x5e5148, 0x564a42, 0x67594e, 0x4d433d], dark: [0x3b3733, 0x33302d, 0x443f3a], moss: [0x5c5a2c, 0x4c5128, 0x6d6430], ivy: [0x8a6f22, 0x6d6424, 0x55581f, 0x9a7a2a, 0x7a4a1e], wood: [0x4a3424, 0x3e2b1e, 0x573d2a], iron: [0x2a2d33, 0x23262b], bone: [0xb9ad92, 0xa89c82], red: [0x7a1f22, 0x6a1a1e, 0x872528], gold: [0xb98a3a, 0xa67a30], ember: 0xff7a22, candle: 0xffb04a, rune: 0x46e6dc };
+  const FW = g.FW, RL = FW.release, BASE = { stone: [0x6b645c, 0x625b54, 0x746c62, 0x59534d], pale: [0x8b8174, 0x80766a, 0x958a7b], flag: [0x5e5148, 0x564a42, 0x67594e, 0x4d433d], dark: [0x3b3733, 0x33302d, 0x443f3a], moss: [0x5c5a2c, 0x4c5128, 0x6d6430], ivy: [0x8a6f22, 0x6d6424, 0x55581f, 0x9a7a2a, 0x7a4a1e], wood: [0x4a3424, 0x3e2b1e, 0x573d2a], iron: [0x2a2d33, 0x23262b], bone: [0xb9ad92, 0xa89c82], red: [0x7a1f22, 0x6a1a1e, 0x872528], gold: [0xb98a3a, 0xa67a30], ember: 0xff7a22, candle: 0xffb04a, rune: 0x46e6dc };
   const P = (o) => Object.assign({}, BASE, o);
   const THEMES = [
     { id: "hell", name: "The Infernal Depths", courts: ["The Ember Cells", "The Burning Chains", "The Demon's Forge", "The Ash Steps"],
@@ -38,12 +39,15 @@
       foes: [[0xb9b2a0, 0xcac3b0, 0xa49d8c], [0x6f8a5a, 0x809c68, 0x5e764c], [0x5a3a86, 0x68469a, 0x4c3074]], boss: { name: "The Necromancer", kind: "lich", lift: 0.8, metal: [0x4a3570, 0x574082, 0x3d2b5e], shell: [0x281c40, 0x32244e], trim: [0x9a86c0, 0x8674ac], eye: 0x7dff6a }, acts: ["horde", "relay", "storm", "mine"], ask: "part",
       music: { bpm: 80, root: 32.7, scale: [0, 2, 3, 5, 7, 8, 11], bass: "x...x...x..x..x.", lead: "0..4..7..4..5..2.3..1..6....0...", kind: "square", soft: 1.2, drum: "K..k....K.k.k..." } },
   ];
+  (FW.floors || []).sort((a, b) => a.n - b.n).forEach((f) => { if (f.n === THEMES.length + 1) THEMES.push(Object.assign(f, { C: P(f.C) })); });
+  const BUILT = THEMES.length; if (!RL.lab) THEMES.length = Math.min(BUILT, RL.levels);      // floors that are finished but not launched stay out of the game
   // Questions. The first climb meets every kind once, and each boss asks something its own level or the one below has taught.
   // After that, a level draws from a bag: kinds seen longest ago come first, so nothing repeats until everything has had a turn.
   // Each school level has its own topics. lv: the number level its questions are made at (engine/*.js).
-  const FIRST = [["model", "mirror", "smash", "undo"], ["group", "change", "pack", "beam"], ["shop", "stack", "pen", "chart"], ["same", "path", "tank", "clock"], ["ell", "swap", "sums", "model"]], BOSS = [null, "undo", "change", "stack", "same"];
-  const FIRST5 = [["model", "order", "field", "smash"], ["sail", "change", "measure", "percent"], ["rate", "stack", "pen", "beam"], ["same", "tank", "swap", "undo"], ["group", "order", "path", "sail"]], BOSS5 = [null, "field", "percent", "rate", "same"];
+  const FIRST = [["model", "mirror", "smash", "undo"], ["group", "change", "pack", "beam"], ["shop", "stack", "pen", "chart"], ["same", "path", "tank", "clock"], ["ell", "swap", "sums", "model"], ["mirror", "group", "beam", "tank"], ["pack", "pen", "path", "chart"]], BOSS = [null, "undo", "change", "stack", "same", "swap", "group"];
+  const FIRST5 = [["model", "order", "field", "smash"], ["sail", "change", "measure", "percent"], ["rate", "stack", "pen", "beam"], ["same", "tank", "swap", "undo"], ["group", "order", "path", "sail"], ["percent", "measure", "tank", "change"], ["field", "rate", "order", "stack"]], BOSS5 = [null, "field", "percent", "rate", "same", "sail", "percent"];
   const GRADES = { 4: { name: "Primary 4", first: FIRST, boss: BOSS, lv: () => 0 }, 5: { name: "Primary 5", first: FIRST5, boss: BOSS5, lv: (k) => (k === "beam" ? 2 : 1) } };
+  Object.keys(GRADES).forEach((k) => { if (!RL.lab && !RL.schools.includes(+k)) delete GRADES[k]; });
   // Saves can be damaged or edited, so nothing in them is trusted: an unknown school level is Primary 4.
   const M = g.FracturaMastery, thing = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : {}), known = (x) => (Object.keys(GRADES).includes(String(x)) ? +x : 0), sv = (() => { try { return thing(M.state()); } catch (e) { return {}; } })(), isle = thing(sv.isle1), want = known(M.get("fractura.grade")); M.put("fractura.grade", "");
   if (want && want !== (known(isle.grade) || 4)) { sv.isle1 = isle; isle.grade = want; isle.plan = null; Object.values(thing(isle.runs)).forEach((r) => (thing(r).plan = null)); }      // chosen on the starting screen: new questions, same climb
@@ -51,11 +55,12 @@
   const mix = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   // Returns [[what you do, what you work out], …] for the four gates, and keeps the bag in the save.
   function draw(save, level) {
-    const box = grade === 4 ? save : (save["p" + grade] = thing(save["p" + grade])), seen = (box.drawn = thing(box.drawn)), again = seen[level], boss = POOL.boss[level - 1] || "model", foot = g.FracturaTrials.ON_FOOT; box.bag = (Array.isArray(box.bag) ? box.bag : mix(ALL.slice())).filter((k) => ALL.includes(k)); ALL.forEach((k) => box.bag.includes(k) || box.bag.unshift(k)); let asks = again ? [] : POOL.first[level - 1].slice();
+    const box = grade === 4 ? save : (save["p" + grade] = thing(save["p" + grade])), seen = (box.drawn = thing(box.drawn)), again = seen[level], boss = POOL.boss[level - 1] || "model", foot = g.FracturaTrials.ON_FOOT; box.bag = (Array.isArray(box.bag) ? box.bag : mix(ALL.slice())).filter((k) => ALL.includes(k)); ALL.forEach((k) => box.bag.includes(k) || box.bag.unshift(k)); let asks = again ? [] : (POOL.first[level - 1] || []).slice();      // a level without a row of its own draws all four from the bag
+   
     while (asks.length < 4) { const ok = box.bag.filter((k) => !asks.includes(k) && k !== boss && (!foot.includes(k) || asks.filter((q) => foot.includes(q)).length < 2)); asks.push(ok[Math.floor(Math.random() * Math.min(5, ok.length))]); } box.bag = box.bag.filter((k) => !asks.includes(k)).concat(asks); seen[level] = true; const acts = again ? mix(THEMES[level - 1].acts.slice()) : THEMES[level - 1].acts; return asks.map((q, i) => [acts[i], q]);
   }
   // Final fights share one shape of music: fast, driving, and in the key of the floor.
-  THEMES.forEach((t) => (t.fight = { bpm: t.id === "spire" ? 152 : 138, root: t.music.root, scale: t.music.scale, bass: "x.xxx.xxx.xxx.xx", lead: t.id === "spire" ? "0.2.0.4.0.5.4.2.0.2.0.6.7...6..." : "0..0..4.0..0..3.0..0..5.4.3.1.0.", kind: "sawtooth", soft: 0.28, drum: "K.h.S.hkK.hkS.h.", stab: "x.......x.....x." }));
+  THEMES.forEach((t) => (t.fight = Object.assign({ bpm: t.id === "spire" ? 152 : 138, root: t.music.root, scale: t.music.scale, bass: "x.xxx.xxx.xxx.xx", lead: t.id === "spire" ? "0.2.0.4.0.5.4.2.0.2.0.6.7...6..." : "0..0..4.0..0..3.0..0..5.4.3.1.0.", kind: "sawtooth", soft: 0.28, drum: "K.h.S.hkK.hkS.h.", stab: "x.......x.....x." }, t.fight)));
   const s = isle, level = Math.max(1, Math.min(THEMES.length, s.top ? s.tide || 1 : 1));
-  THEMES.forEach((t, i) => (t.boss.ask = POOL.boss[i])); Object.assign(FW, { THEMES, level, draw, GRADES, grade, kinds: ALL, theme: THEMES[level - 1], vec: (a, k) => `vec3(${a.map((x) => (x * (k || 1)).toFixed(5)).join(",")})` });
+  THEMES.forEach((t, i) => (t.boss.ask = POOL.boss[i] || null)); Object.assign(FW, { THEMES, BUILT, level, draw, GRADES, grade, kinds: ALL, theme: THEMES[level - 1], vec: (a, k) => `vec3(${a.map((x) => (x * (k || 1)).toFixed(5)).join(",")})` });
 })(window);

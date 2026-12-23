@@ -29,10 +29,10 @@
   const by = (list, id) => list.find((x) => x.id === id) || list[0], cds = {}, shots = [], fx = []; let api, scene, save;
   const LV = () => g.FracturaMastery.level(g.FracturaMastery.state().xp), might = () => 1 + 0.03 * (LV() - 1), dmg = () => weapon().dmg * might() * bite();      // every experience level: 3% more damage
   const weapon = () => by(WEAPONS, save.weapon), armour = () => by(ARMOUR, save.armour), hearts = () => 5 + armour().hearts, has = (id) => id === "heavy" || save.moves.includes(id);
-  // The castle's armour grows thicker as you climb: level 4 needs the Saber, level 5 needs the Flamebrand. A weaker blade barely scratches.
-  const NEED = [0, 0, 0, 0, 1, 2], rank = () => WEAPONS.indexOf(weapon()), need = () => WEAPONS[NEED[api.level]], bite = () => [1, 0.15, 0.06][Math.max(0, NEED[api.level] - rank())];
+  // The castle's armour grows thicker as you climb: level 4 needs the Saber, level 5 the Flamebrand, levels 6 and 7 the Stormfang. A weaker blade barely scratches.
+  const NEED = [0, 0, 0, 0, 1, 2, 3, 3], rank = () => WEAPONS.indexOf(weapon()), need = () => WEAPONS[NEED[Math.min(api.level, NEED.length - 1)]], bite = () => [1, 0.15, 0.06][Math.max(0, NEED[Math.min(api.level, NEED.length - 1)] - rank())];
   // The next thing worth owning, for a smith who keeps falling: [{ list, key, own, item }]
-  const upgrades = () => [[WEAPONS, "weapon", "weapons"], [ARMOUR, "armour", "armours"]].map(([list, key, own]) => { const at = list.indexOf(by(list, save[key])), low = Math.max(at + 1, key === "weapon" ? NEED[api.level] : 0), best = list.filter((x, i) => i >= low && save[own].includes(x.id)).pop(), can = list.filter((x, i) => i >= low && x.price <= api.coins()).pop(); return { key, own, item: best || can || list[low], mine: !!best }; }).filter((u) => u.item).sort((a, b) => (bite() < 1 ? 0 : (b.mine - a.mine) || (a.item.price > api.coins()) - (b.item.price > api.coins()) || a.item.price - b.item.price));
+  const upgrades = () => [[WEAPONS, "weapon", "weapons"], [ARMOUR, "armour", "armours"]].map(([list, key, own]) => { const at = list.indexOf(by(list, save[key])), low = Math.max(at + 1, key === "weapon" ? NEED[Math.min(api.level, NEED.length - 1)] : 0), best = list.filter((x, i) => i >= low && save[own].includes(x.id)).pop(), can = list.filter((x, i) => i >= low && x.price <= api.coins()).pop(); return { key, own, item: best || can || list[low], mine: !!best }; }).filter((u) => u.item).sort((a, b) => (bite() < 1 ? 0 : (b.mine - a.mine) || (a.item.price > api.coins()) - (b.item.price > api.coins()) || a.item.price - b.item.price));
   function init(a) { api = a; scene = a.scene; save = a.save; }
 
   // ---- effects ----

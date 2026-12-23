@@ -78,7 +78,7 @@
     const v = new Vox(S), ground = new Vox(S), f = new Vox(0.2), cx = I.x / S, cz = I.z / S, R = I.r / S, arena = n === 4, [dx, dz] = I.dir, prev = (n ? ISLES[n - 1] : HOME).dir, k = S / 0.2;
     for (let a = -R - 1; a <= R + 1; a++) for (let b = -R - 1; b <= R + 1; b++) {
       const d = Math.hypot(a, b), an = Math.atan2(b, a), lane = (Math.abs(a * dz + b * dx) <= 4 && a * dx + b * dz >= 0 && !arena) || (Math.abs(a * prev[1] + b * prev[0]) <= 4 && -(a * prev[0] + b * prev[1]) >= 0); const rim = R * (0.95 + 0.05 * Math.sin(an * 5 + n * 2)) - (hash(Math.round(an * 9), n, 3) > 0.7 ? 1.5 : 0);
-      if (d > (lane ? R + 1.5 : rim)) continue; const x = cx + a, z = cz + b, deep = d > rim - 3 || lane && d > R - 2; for (let y = -1; y >= (deep ? (BED > -6 ? -5 : -5 - Math.round(5 * hash(Math.round(an * 14), n, 8))) : -1); y--) ground.set(x, y, z, y === -1 ? (hash(x, 1, z) > 0.975 ? C.moss : C.flag) : C.dark); floor.add(ck(x, z));
+      if (d > (lane ? R + 1.5 : rim)) continue; const x = cx + a, z = cz + b, deep = d > rim - 3 || lane && d > R - 2; for (let y = -1; y >= (deep ? (BED > -6 ? -5 : -5 - Math.round(5 * hash(Math.round(an * 14), n, 8))) : -1); y--) ground.set(x, y, z, y === -1 ? (hash(x, 1, z) > 0.975 ? C.moss : (TH.tile && TH.tile(a, b, d / R, lane, n)) || C.flag) : C.dark); floor.add(ck(x, z));
     }
     // Everything on the rim stays clear of the two gateways.
     const free = (an, m) => { const x = Math.cos(an), z = Math.sin(an); return (arena ? z > -0.45 : x * dx + z * dz < (m || 0.62)) && -(x * prev[0] + z * prev[1]) < (m || 0.8); };
@@ -95,7 +95,7 @@
     const fm = f.mesh(); fm.userData.dull = true; scene.add(ground.mesh(0, 0, 0, FW.gfx.floor), v.mesh(), fm, h4.mesh());
     // Walls and arches out in the water frame the court without blocking it.
     const w = new Vox(S), q = new Vox(0.25), o = R + 6; (arena ? [] : [[-dx || dz, -dz || dx], [dz, dx], [-dz, -dx]]).forEach(([a, b], i) => { if ((a === -prev[0] && b === -prev[1]) || (a === dx && b === dz)) return; const x = Math.round(cx + a * o), z = Math.round(cz + b * o); if (Math.hypot(x * S - MID[0], z * S - MID[1]) < 12) return; if (i % 2 === 0) { wall(w, x - (b ? 15 : 0), z - (b ? 0 : 15), b ? 1 : 0, b ? 0 : 1, 30, TH.tall || 20, n + 2); for (let k2 = 0; k2 < 150; k2++) { const t = Math.floor(hash(k2, n, 1) * 58) - 28, y0 = 8 + Math.floor(hash(k2, n, 2) * 24), ix = x * 2 + (b ? t : a > 0 ? -1 : 4), iz = z * 2 + (b ? (b > 0 ? -1 : 4) : t); if (smooth(t + n * 50, 3, 9) < 0.45 || !w.has(Math.floor((ix + (b ? 0 : a)) / 2), Math.floor(y0 / 2), Math.floor((iz + (b ? b : 0)) / 2))) continue; for (let y = 0; y < 5; y++) q.set(ix + (b ? y % 2 : 0), y0 - y, iz + (b ? 0 : y % 2), C.ivy, { sway: 0.15 + y / 9 }); } } else { arch(w, x, z, 6, 15, !!b, C.pale); arch(w, x + (b ? 16 : 0), z + (b ? 0 : 16), 6, 15, !!b, C.pale); } });
-    if (n === 0) { deadTree(q, q4(I.x - 7.8), q4(I.z - 6.6), 3); block(I.x - 7.6, I.z - 6.4, 0.8); } if (n === 3) { deadTree(q, q4(I.x + 7.6), q4(I.z + 6.6), 8); block(I.x + 7.8, I.z + 6.8, 0.8); }
+    const tree = TH.tree ? (v, x, z, k) => TH.tree(v, x, z, k, kit()) : deadTree; if (n === 0) { tree(q, q4(I.x - 7.8), q4(I.z - 6.6), 3); block(I.x - 7.6, I.z - 6.4, 0.8); } if (n === 3) { tree(q, q4(I.x + 7.6), q4(I.z + 6.6), 8); block(I.x + 7.8, I.z + 6.8, 0.8); }
     [w, q].forEach((x) => { if (x.m.size) { const m = x.mesh(); m.position.y = x === w ? -1 : 0; scene.add(m); } });
   }
   // The starting camp: a fire, a tent, a weapon stall and the line that keeps enemies out.
@@ -176,10 +176,12 @@
       for (let a = 0; a < 720; a++) { const t = (a / 720) * 6.283, gap = hash(Math.floor(a / 24), 3, 1) > 0.88; if (gap) continue; for (let r = 8; r < 10.2; r += 0.8) for (let z = -1; z <= 1; z++) v.set(Math.round(Math.cos(t) * r), 9 + Math.round(Math.sin(t) * r), z, r < 8.5 ? C.rune : hash(a >> 3, z, 1) > 0.5 ? C.dark : C.stone, r < 8.5 ? { glow: 0.55 } : undefined); }
       for (let y = 0; y < 11; y++) { const r = 7.4 - y * 0.6; for (let a = -8; a <= 8; a++) for (let b = -8; b <= 8; b++) if (Math.hypot(a, b) < r + (hash(a, y, b) - 0.5)) v.set(a, -2 - y, b, C.dark); } [[-6, 6], [6, 6], [-7, -5], [7, -5]].forEach(([x, z], i) => { const h = 7 + i * 2; v.box(x - 1, -2, z - 1, x, h, z, C.pale).box(x - 1, h + 1, z - 1, x - 1, h + 3, z - 1, C.pale).set(x, h - 2, z, C.rune, { glow: 0.8 }); }); },
   };
-  function landmark(scene) { if (!GIANTS[TH.id]) return drownedKing(scene); const v = new Vox(1), o = new T.Group(); GIANTS[TH.id](v); const m = v.mesh(-0.5, 0, -0.5); o.add(m); o.position.set(MID[0], TH.at < -1 ? -0.6 : -0.4, MID[1]); o.rotation.y = -0.75; o.userData.moves = true; scene.add(o); }
+  // What a floor file is given to build its scenery with.
+  let live = null; const kit = () => ({ T, FW, Vox, hash, smooth, C, S, ISLES, HOME, MID, floor: (x, z) => floor.has(ck(ci(x), ci(z))), column, wall, arch, brazier, candles, banner, chain, deadTree, nest, swirl, torches, perches });
+  function landmark(scene) { const G = GIANTS[TH.id] || TH.giant; if (!G) return drownedKing(scene); const v = new Vox(1), o = new T.Group(); G(v, kit()); const m = v.mesh(-0.5, 0, -0.5); o.add(m); o.position.set(MID[0], TH.at < -1 ? -0.6 : -0.4, MID[1]); o.rotation.y = -0.75; o.userData.moves = true; scene.add(o); }
 
   function horizon(scene) {                                             // drowned city, fading into fog
-    if (TH.id === "sky") return peaks(scene); const sect = [0, 1, 2, 3, 4, 5].map(() => new Vox(1)), LOW = BED < -6 ? -9 : -2; let placed = 0;
+    if (TH.id === "sky") return peaks(scene); if (TH.far) { const sect = [0, 1, 2, 3, 4, 5].map(() => new Vox(TH.farSize || 1)); TH.far(sect, kit()); sect.forEach((v) => { if (!v.m.size) return; const m = v.mesh(0, 0, 0, FW.gfx.far); m.castShadow = false; scene.add(m); }); return; } const sect = [0, 1, 2, 3, 4, 5].map(() => new Vox(1)), LOW = BED < -6 ? -9 : -2; let placed = 0;
     for (let i = 0; i < 150 && placed < 74; i++) {
       const a = hash(i, 21, 0) * 6.283, d = 34 + hash(i, 22, 0) * 78, x = Math.round(16 + Math.cos(a) * d), z = Math.round(-40 + Math.sin(a) * d * 1.15); if (ISLES.some((I) => Math.hypot(x - I.x, z - I.z) < I.r + 9) || Math.hypot(x - HOME.x, z - HOME.z) < HOME.r + 9 || Math.hypot(x - MID[0], z - MID[1]) < 15 || Math.hypot(x + 66, z + 58) < 22 || (z < -92 && Math.abs(x) < 17) || (Math.abs(x) < 10 && z > -70 && z < -40)) continue; placed++;
       const v = sect[Math.floor((a / 6.284) * 6)], t = hash(i, 23, 0), h = 5 + Math.floor(hash(i, 24, 0) * (6 + d * 0.24));
@@ -231,12 +233,12 @@
       [[-46, 1], [46, -1]].forEach(([x, k]) => { for (let z = -196; z <= -122; z++) for (let y = -2; y < 34; y++) { const w = ((z + 196) % 19) - 9, top = 27 - Math.abs(w) * Math.abs(w) * 0.32, win = Math.abs(w) < 6 && y > 6 && y < top, lead = win && (Math.abs(w) % 3 === 0 || y % 6 === 0); if (y > 30 && (z & 3) > 1) continue; for (let t = 0; t < 3; t++) { if (win && t !== 1) continue; v.set(x - k * t, y, z, win ? (lead ? C.iron : GLASS[(Math.floor(y / 6) + Math.abs(w >> 1)) % 3]) : y % 8 === 0 ? C.pale : hash(z, y, t) > 0.6 ? C.dark : C.stone, win && !lead ? { glow: 0.16 } : undefined); } if (Math.abs(w) === 9) v.box(x + k, -2, z, x + k * 2, 28, z, C.pale); } });
       [[-42, 1], [42, -1]].forEach(([x, k]) => { for (let z = -187; z < -124; z += 19) { const X = x * 2, Z = z * 2 + 1; for (let y = -2; y < 17; y++) { const w = y < 11 ? 2 + (y + 2) * 0.22 : 5 - (y - 11) * 0.5; q.box(X, y, Math.round(Z - w), X + k * 3, y, Math.round(Z + w), y % 6 === 0 ? C.iron : C.wood); } q.box(X + k * 4, 4, Z, X + k * 4, 13, Z, C.gold).box(X + k * 4, 10, Z - 2, X + k * 4, 10, Z + 2, C.gold); } }); },
   };
-  function props(scene) { const v = new Vox(S), q = new Vox(0.25); PROPS[TH.id](v, q, scene); [v, q].forEach((x) => x.m.size && scene.add(x.mesh())); }
+  function props(scene) { const v = new Vox(S), q = new Vox(0.25); (PROPS[TH.id] || TH.props)(v, q, scene, kit()); [v, q].forEach((x) => x.m.size && scene.add(x.mesh())); }
 
   // ---- living things ----
   let colossus, crows = [], lanterns, flames, shafts = [], mist = [], motes, rain, moon;
   function walkers(scene) {
-    colossus = { o: new T.Group(), off: TH.id === "dungeon" || TH.id === "moat" || TH.id === "sky", legs: [], arms: [] }; const D = [0x2b3038, 0x31363f]; const part = (fn, x, y, z, p) => { const v = new Vox(1.4); fn(v); const m = v.mesh(-0.5, 0, -0.5); m.castShadow = false; const h = new T.Group(); h.position.set(x, y, z); h.add(m); (p || colossus.o).add(h); return h; };
+    colossus = { o: new T.Group(), off: TH.id === "dungeon" || TH.id === "moat" || TH.id === "sky" || !!TH.still, legs: [], arms: [] }; const D = [0x2b3038, 0x31363f]; const part = (fn, x, y, z, p) => { const v = new Vox(1.4); fn(v); const m = v.mesh(-0.5, 0, -0.5); m.castShadow = false; const h = new T.Group(); h.position.set(x, y, z); h.add(m); (p || colossus.o).add(h); return h; };
     colossus.legs = [-3, 3].map((x) => part((v) => v.box(-1, -12, -1, 1, 0, 1, D).box(-1, -13, -1, 1, -12, 3, D), x, 17, 0)); part((v) => v.box(-4, 0, -2, 4, 8, 2, D).box(-6, 6, -2, 6, 9, 2, D), 0, 17, 0); colossus.arms = [-8.5, 8.5].map((x) => part((v) => v.box(-1, -11, -1, 1, 0, 1, D), x, 29, 0)); part((v) => v.ball(0, 2, 0, 2.6, D).set(-1, 2, 3, C.candle, { glow: 1 }).set(1, 2, 3, C.candle, { glow: 1 }), 0, 30, 2); if (!colossus.off) scene.add(colossus.o);
     const wing = new Vox(0.09), body = new Vox(0.09), K = TH.light ? [0xe8e2d6, 0xf4efe4] : [0x14161b, 0x1b1e25]; wing.box(0, 0, -1, 5, 0, 1, K).box(6, 0, 0, 7, 0, 1, K); body.box(-1, 0, -3, 1, 1, 2, K).box(0, 1, 3, 0, 2, 4, K).set(0, 1, 5, C.gold).box(0, 0, -5, 0, 0, -4, K); if (TH.cave) { wing.m.clear(); body.m.clear(); wing.box(0, 0, -1, 2, 0, 0, 0xffb060); body.box(0, -1, -3, 0, 2, 3, [0xff8a3a, 0xf0a050]).box(-1, 0, -2, 1, 1, 2, [0xff8a3a, 0xffa04a]).box(0, -2, -6, 0, 3, -5, 0xffd890).box(0, 0, -4, 0, 1, -4, 0xff8a3a).box(0, 1, 3, 0, 1, 3, 0x10141c).box(-1, -1, 0, 1, 2, 0, 0xfff0d8); } const wg = wing.geometry(0, 0, -0.5), bg = body.geometry(-0.5, 0, -0.5);      // fish swim where birds would fly
     for (let i = 0; i < 8; i++) { const o = new T.Group(), b = new T.Mesh(bg, FW.gfx.solid), l = new T.Mesh(wg, FW.gfx.solid), r = new T.Mesh(wg, FW.gfx.solid); l.scale.x = -1; o.add(b, l, r); o.scale.setScalar(1.5); scene.add(o); const home = perches[(i * 3 + 1) % perches.length]; crows.push({ o, l, r, home, fly: TH.cave ? 1e9 : 0, t: i * 1.7, a: i }); o.position.copy(home); }
@@ -257,7 +259,7 @@
   }
   const fires = () => torches.map((t) => ({ p: t.p, up: 0.7, s: t.s * 27 })), teals = () => portals.map((p) => ({ p: p.light, s: 22 }));
   const bake = (o) => FW.gfx.bake(o, fires(), teals());
-  function build(scene) { light(scene); ISLES.forEach((I, n) => court(I, n, scene)); haven(scene); landmark(scene); horizon(scene); props(scene); walkers(scene); air(scene); bake(scene); openCauseway(-1, scene); }
+  function build(scene) { light(scene); ISLES.forEach((I, n) => court(I, n, scene)); haven(scene); landmark(scene); horizon(scene); props(scene); walkers(scene); if (TH.live) live = TH.live(scene, kit()); air(scene); bake(scene); openCauseway(-1, scene); }
 
   // ---- causeways: rows of stone that rise out of the water ----
   const rows = [];
@@ -286,6 +288,7 @@
     lanterns.forEach((l, i) => { l.a += dt * l.s; const r = l.c[2] ? l.c[2] + Math.sin(l.a * 3) * 1.5 + 4 : l.r; l.m.position.set(l.c[0] + Math.cos(l.a) * r, (TH.at < -1 ? 1.4 + (i % 4) * 1.1 : -0.36) + Math.sin(time * 1.1 + i) * (TH.at < -1 ? 0.35 : 0.05), l.c[1] + Math.sin(l.a) * (l.c[2] ? 4 : r)); l.m.rotation.set(Math.sin(time * 0.9 + i) * 0.07, l.a, Math.cos(time * 1.2 + i) * 0.07); });
     shafts.forEach((m) => { m.rotation.set(0, Math.atan2(cam.position.x - m.position.x, cam.position.z - m.position.z), -0.34, "YXZ"); });
     if (TH.storm) nextFlash -= dt; if (nextFlash <= 0) { nextFlash = 24 + Math.random() * 30; flash = 0.55; if (api) api.thunder(); } flash = Math.max(0, flash - dt * 0.55); FW.gfx.U.uFlash.value = flash * flash;      // slow, soft glow only: no strobing
+    if (live) live(dt, time, focus);
     motes.material.uniforms.uH.value = innerHeight * FW.gfx.scale();
   }
   FW.realm = { portals, ISLES, HOME, safe, C, build, update, path, pave, nearest, canWalk, clear, block, unblock, settle, chain, bake, isleAt, openCauseway, causeway, S };

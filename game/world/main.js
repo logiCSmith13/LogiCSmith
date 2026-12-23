@@ -13,7 +13,7 @@
     { id: "swift", name: "Swift Boots", text: "Run 45% faster.", sign: "➶" }, { id: "heart", name: "Ember Heart", text: "Beat an enemy: heal ½ a heart.", sign: "♥" },
   ], SHIELD = 8;
   // Higher levels pay more, so climbing always beats repeating an easy level.
-  const PAY = [1, 1.5, 2, 3, 4], RATE = PAY[FW.level - 1] || 1;
+  const PAY = [1, 1.5, 2].concat(Array.from({ length: 16 }, (_, k) => k + 3)), RATE = PAY[FW.level - 1] || 1;
   const NEED = 3, FEET = g.FracturaTrials.ON_FOOT, MV = FW.moves, OF = FW.onfoot;
   const sv = M.state(); sv.isle1 = Object.assign({ tide: 1, stage: 0, shards: [], skin: "ember", owned: ["ember"], clean: 0, boons: [], streak: 0, moves: [], weapon: "hammer", weapons: ["hammer"], armour: "cloth", armours: ["cloth"] }, sv.isle1); const save = sv.isle1;
   // A save from another version may name gear this one does not have. Swap it for the starter piece so the game always opens.
@@ -26,6 +26,8 @@
     const OLD = { sweep: 3, fire: 8, chain: 14, swords: 20 }, F = (save.found = {}), all = Math.min(20, save.relics + save.moves.reduce((t, m) => t + (OLD[m] || 0), 0)); let left = all; for (let n = 1; n <= FLOORS.length; n++) { F[n] = ((n === save.tide ? save.shards : (save.runs[n] || {}).shards) || []).slice(); left -= F[n].length; }
     for (let n = 1; n < save.top; n++) for (let c = 0; c < 4; c++) if (left > 0 && !F[n].includes(c)) { F[n].push(c); left--; } save.relics = Math.max(0, all - save.moves.reduce((t, m) => t + (FW.moves.SKILLS.find((k) => k.id === m) || { relics: 0 }).relics, 0));
   }
+  // A floor that opens after somebody has already finished the castle is waiting for them, not locked again.
+  save.top = Math.min(FLOORS.length, Math.max(save.top, ...save.told.filter((n) => Number.isInteger(n)).map((n) => n + 1)));
   delete save.shards; save.tide = LV; save.boons = save.boons.map((b) => (b === "luck" ? "heart" : b)); const FOUND = (save.found[LV] = save.found[LV] || []);
   
   // Four gates and a boss. Each court pairs something to DO with something to WORK OUT. The plan is drawn once per visit and saved, so a reload never changes it.
@@ -149,7 +151,8 @@
   let level = FW.grade, chose = false;                                    // the school level picked on the starting screen. It takes effect on Play.
   function castle() {
     $("grade").innerHTML = ""; Object.entries(FW.GRADES).forEach(([n, x]) => { const b = document.createElement("button"); b.type = "button"; b.dataset.grade = n; b.textContent = x.name; b.setAttribute("aria-pressed", +n === level); b.onclick = () => { level = +n; chose = true; castle(); }; $("grade").appendChild(b); }); const typed = chose ? $("name").value : M.user();
-    const w = $("floors"); w.innerHTML = ""; FLOORS.map((f, k) => [f, k + 1]).reverse().forEach(([f, n]) => { const b = document.createElement("button"), open = n <= opened1(), mine = M.board(BOARD(n, level)).find((x) => x.n === (M.user() || "Guest")); b.type = "button"; b.dataset.floor = n; b.disabled = !open; b.className = n === LV ? "on" : ""; b.innerHTML = `<i>${n}</i><span><b>${f.name}</b><small>${!open ? "Locked" : mine ? "Best time " + clock(mine.s) : n === LV && save.stage ? `Gate ${save.stage + 1}` : ""}${open ? `${mine || (n === LV && save.stage) ? ". " : ""}${cap(rate(n))}` : ""}</small></span>`; b.onclick = () => enter(n); w.appendChild(b); });
+    const w = $("floors"); w.innerHTML = ""; if (FLOORS.length < 19) { const b = document.createElement("button"); b.type = "button"; b.disabled = true; b.className = "soon"; b.innerHTML = `<i>${FLOORS.length + 1}</i><span><b>Coming soon</b></span>`; w.appendChild(b); }
+    FLOORS.map((f, k) => [f, k + 1]).reverse().forEach(([f, n]) => { const b = document.createElement("button"), open = n <= opened1(), mine = M.board(BOARD(n, level)).find((x) => x.n === (M.user() || "Guest")); b.type = "button"; b.dataset.floor = n; b.disabled = !open; b.className = n === LV ? "on" : ""; b.innerHTML = `<i>${n}</i><span><b>${f.name}</b><small>${!open ? "Locked" : n > 1 && n === save.top && !save.told.includes(n) && n !== LV && !tester() ? "New! " : mine ? "Best time " + clock(mine.s) : n === LV && save.stage ? `Gate ${save.stage + 1}` : ""}${open ? `${mine || (n === LV && save.stage) ? ". " : ""}${cap(rate(n))}` : ""}</small></span>`; b.onclick = () => enter(n); w.appendChild(b); });
     $("names").innerHTML = ""; M.users().filter((n) => n !== M.user()).slice(-4).forEach((n) => { const b = document.createElement("button"); b.type = "button"; b.textContent = n; b.onclick = () => { if (M.setUser(n)) { M.save = () => {}; again(false); } }; $("names").appendChild(b); }); $("name").value = typed;
   }
   function enter(n) {
@@ -296,7 +299,7 @@
     R.build(scene); initSparks(); QU.init({ scene, spot, roomy, power, burst, say, banner, tween, after, shake, hud, lit, ready: () => S.time > S.hold, anvil: (i) => ({ x: rifts[i].at.x, z: rifts[i].at.z, face: Math.atan2(-ISLES[i].dir[0], -ISLES[i].dir[1]) }), pin, pinIn, clearOf: (x, z, d) => [...ores, ...urns, ...QU.relics].every((o) => !o.live || Math.hypot(o.x - x, o.z - z) > d), stage: () => save.stage, started: (i) => rifts[i].started, found: (i) => { FOUND.push(i); save.relics++; const n = coins(15), k = MV.nextMove(); xp(5); M.save(); say(`Relic found! ` + (!k ? `+${n} coins.` : save.relics >= k.relics ? `Unlock ${k.name} in the Shop${coarse ? "" : " (B)"}.` : `${k.relics - save.relics} more to unlock ${k.name}.`), 4.5); } }); populate(); dress();
     beam = new T.Mesh(new T.CylinderGeometry(0.5, 0.9, 18, 16, 1, true), G.fxMat("void main(){ float a=pow(1.-vUv.y,2.2)*(.7+.3*sin(uTime*2.5+vUv.x*18.)); gl_FragColor=vec4(vec3(1.3,.55,.14)*a*.13,1.); }")); beam.layers.set(1); scene.add(beam);
     marker = new T.Mesh(new T.RingGeometry(0.62, 0.72, 28).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending })); marker.layers.set(1); marker.visible = false; scene.add(marker);
-    FW.story.init({ after, burst, shake, mode: setMode, shot: (e, l, fov, cut) => (S.shot = { eye: new T.Vector3(...e), look: new T.Vector3(...l), fov, range: 40, cut }) });
+    FW.story.init({ tween, after, burst, shake, mode: setMode, shot: (e, l, fov, cut) => (S.shot = { eye: new T.Vector3(...e), look: new T.Vector3(...l), fov, range: 40, cut }) });
     FW.boss.init(scene, { say, tide: LV, power: power(4), tween, after, shake, burst, banner, hud, playing: () => S.mode === "play", won: () => bossWon(), dodged: () => { burst(v.copy(pl.pos).setY(1), "#46e6dc", 14, 5); FW.audio.tick(); },
       cine: (sec) => { FW.player.stop(); setMode("cut"); const h = FW.boss.home(); S.shot = { eye: new T.Vector3(h.x - 8, 4.5, h.z + 27 + (TH.boss.far || 0)), look: new T.Vector3(h.x, 5.5 + (TH.boss.far || 0) * 0.25, h.z), fov: 40 }; after(sec, () => { if (S.mode === "cut") setMode("play"); }); }, resume: () => { if (S.mode === "play") openRift(rifts[4]); },
       shot: (e, l, fov) => { setMode("cut"); S.shot = { eye: new T.Vector3(...e), look: new T.Vector3(...l), fov, range: 40 }; }, free: () => { if (S.mode === "cut") setMode("play"); S.hp = HEARTS(); pl.shield = 2; hud(); }, size: (k) => hero.o.scale.setScalar(k), pose: (sec) => { FW.player.act("cast", sec); }, blow: (sec) => FW.player.act("heavy", sec) });
