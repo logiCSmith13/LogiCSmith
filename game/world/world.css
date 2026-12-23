@@ -127,3 +127,4 @@ body[data-ask] #labels, body[data-ask] #aim, body[data-ask] #aim2, body[data-ask
 @media (max-height: 520px) { #upgrade .sheet { width: min(780px, 100%); padding: 14px 20px; } #upgrade h2 { font-size: 1.9rem; } #upgrade .lead { margin: 6px 0 8px; font-size: 0.95rem; } #upgrade .big { font-size: 1.2rem; } #u-list { margin-top: 6px; grid-template-columns: 1fr 1fr; } #u-list button { padding: 8px 10px; } }
 #u-map { background: var(--iron3); padding: 9px 16px; border-radius: 3px; font-weight: 600; color: inherit; }
 @media (max-width: 1000px) { #u-list span { grid-template-columns: 1fr; } #u-list small { grid-column: 1; grid-row: auto; text-align: left; margin-top: 3px; } }
+#shop-note:empty { display: none; } #e-time em { font-style: normal; font-weight: 700; color: var(--ember-l); }

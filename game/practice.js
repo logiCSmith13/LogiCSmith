@@ -1,5 +1,5 @@
 /* FRACTURA — Training Grounds: 2D versions of all seven Rift types.
-   Screens: title → map → rift → decode; plus ledger (parents) and codex.
+   Screens: map (topics) → rift (question) → decode (solved); plus ledger (for parents).
    The 3D isle in world/ shares the same engine contract (engine/*.js)
    and the same save, so progress in either one shows in the Ledger. */
 (function (global) {
@@ -19,7 +19,6 @@
     renderHud();
     if (id === "map") renderMap();
     if (id === "ledger") renderLedger();
-    if (id === "codex") renderCodex();
   }
   function renderHud() {
     const s = M.state();
@@ -44,12 +43,10 @@
       const due = M.isDue(h), pct = Math.round(hs.p * 100);
       const card = el("button", "isle" + (due ? " due" : ""));
       card.type = "button";
-      card.innerHTML = `<div class="isle-emoji">${H.emoji}</div><div class="isle-body"><div class="isle-name">${esc(H.isle)}</div><div class="isle-sub">${esc(H.name)}</div><div class="isle-gear">🧰 ${esc(H.gear)} · tier ${M.levelFor(h)}</div><div class="bar"><div style="width:${pct}%"></div></div><div class="isle-meta">Mastery ${pct}% · ${hs.attempts} Rift${hs.attempts === 1 ? "" : "s"}${due ? " · 🔁 forge is cooling — double coins" : ""}${hs.p >= 0.5 ? " · 📜 Blueprint-first unlocked" : ""}</div></div>`;
+      card.innerHTML = `<div class="isle-emoji">${H.emoji}</div><div class="isle-body"><div class="isle-name">${esc(H.name)}</div><div class="bar"><div style="width:${pct}%"></div></div><div class="isle-meta">${hs.attempts ? `${hs.attempts} solved` : ""}${due ? " · 2× coins today" : ""}</div></div>`;
       card.onclick = () => { S.queue = null; startRift(h); };
       wrap.appendChild(card);
     });
-    const al = M.predictedAL();
-    $("#al-pill").textContent = al.score == null ? "Predicted band: play 3 isles to unlock" : `Predicted band ${al.band} (est.)`;
   }
   function startStorm() {
     const order = M.dueOrder(P.ORDER);
@@ -73,8 +70,8 @@
   function renderRift() {
     const r = S.rift, H = P.HEURISTICS[r.heuristic];
     Object.assign(S, { locked: false, step: 0, hints: 0, errors: 0, startedAt: Date.now(), onStep: null });
-    $("#rift-isle").textContent = `${H.emoji} ${H.isle}`;
-    $("#rift-gear").textContent = `🧰 ${H.gear} · ${r.marks} mark${r.marks > 1 ? "s" : ""} · tier ${r.level}${S.due ? " · 🔁 review" : ""}`;
+    $("#rift-isle").textContent = `${H.emoji} ${H.name}`;
+    $("#rift-gear").textContent = "";
     $("#rift-badge").hidden = !S.exam;
     const brief = $("#rift-brief");
     brief.textContent = S.exam ? r.word : r.hook;
@@ -101,10 +98,10 @@
     const r = S.rift;
     S.build = { rows: {}, placed: {}, selected: null };
     r.rows.forEach((row) => (S.build.rows[row.key] = { units: 0, extra: false }));
-    area.appendChild(el("p", "tip", "Tap <b>+ block</b> to add equal units. <b>+ extra</b> adds a 'more than' piece. Then tap a known value, and tap where it belongs."));
+    area.appendChild(el("p", "tip", "Build the bars. Then tap a number and tap where it belongs."));
     const rowsWrap = el("div", "rows"); area.appendChild(rowsWrap);
     const tray = el("div", "tray"); area.appendChild(tray);
-    area.appendChild(button("⚒️ Reforge", () => {
+    area.appendChild(button("Check", () => {
       if (S.locked) return;
       const res = V.validateBuilder(r, S.build);
       res.ok ? lockAndSteps("The model holds. Now the numbers.") : fail(t(res.problems[0]));
@@ -134,7 +131,7 @@
       tot.onclick = () => dropOn("total");
       rowsWrap.appendChild(tot);
       tray.innerHTML = "<span class='tray-title'>Known values:</span>";
-      if (!r.knowns.length) tray.appendChild(el("span", "muted small", "none to place — just build the BEFORE picture, then Reforge"));
+      if (!r.knowns.length) tray.appendChild(el("span", "muted small", "Build the BEFORE picture, then press Check"));
       r.knowns.forEach((k) => {
         if (S.build.placed[k.id]) return;
         const chip = button(esc(k.label), () => { if (S.locked) return; S.build.selected = S.build.selected === k.id ? null : k.id; draw(); }, "chip" + (S.build.selected === k.id ? " sel" : ""));
@@ -148,7 +145,7 @@
   function renderSplit(area) {
     const r = S.rift;
     const sp = (S.split = { stage: 0, n: 0, shaded: new Set(), m: 0, sub: new Set() });
-    area.appendChild(el("p", "tip", "Stage 1: split the whole and shade what was spent. Stage 2: split each REMAINING part again and shade what was spent from the remainder."));
+    area.appendChild(el("p", "tip", "Split the whole and shade what was spent. Then do the same to what is left."));
     const barWrap = el("div", "split-bar"); area.appendChild(barWrap);
     const ctl = el("div", "split-ctl"); area.appendChild(ctl);
     const numInput = (min, max, onChange) => { const i = el("input"); i.type = "number"; i.min = min; i.max = max; i.placeholder = "?"; i.oninput = () => onChange(parseInt(i.value, 10) || 0); return i; };
@@ -177,7 +174,7 @@
         }), button("↺ Start over", () => { Object.assign(sp, { stage: 0, n: 0, m: 0 }); sp.shaded.clear(); sp.sub.clear(); draw(); }, "btn-mini"));
       } else {
         ctl.append(el("span", "", "Split EACH remaining part into"), numInput(2, 6, (v) => { sp.m = v; sp.sub.clear(); draw(); }), el("span", "", "then tap the small parts spent, then"),
-          button("⚒️ Reforge", () => { const res = V.validateSplit(r, sp); res.ok ? lockAndSteps("The split holds. Count the small parts.") : fail(res.problems[0]); }),
+          button("Check", () => { const res = V.validateSplit(r, sp); res.ok ? lockAndSteps("Correct! Count the small parts.") : fail(res.problems[0]); }),
           button("↺ Start over", () => { Object.assign(sp, { stage: 0, n: 0, m: 0 }); sp.shaded.clear(); sp.sub.clear(); draw(); }, "btn-mini"));
       }
     }
@@ -188,7 +185,7 @@
   function renderScanner(area) {
     const r = S.rift, sc = r.scan;
     S.scan = { log: [] };
-    area.appendChild(el("p", "tip", `Slide to guess how many ${esc(sc.hiName)}s, press <b>Scan</b>, listen to the echo, adjust. Every scan becomes a row of your guess-and-check table.`));
+    area.appendChild(el("p", "tip", `Guess how many ${esc(sc.hiName)}s. Press <b>Scan</b> to test your guess.`));
     const row = el("div", "scan-row");
     const slider = el("input"); slider.type = "range"; slider.min = 0; slider.max = sc.n; slider.value = Math.floor(sc.n / 2);
     const readout = el("div", "readout");
@@ -216,7 +213,7 @@
   // Rewind Lens: timeline boxes filled from the end backwards.
   function renderRewind(area) {
     const r = S.rift;
-    area.appendChild(el("p", "tip", "Read the timeline left to right. You know the END. Rewind: undo the last change first, then the one before it."));
+    area.appendChild(el("p", "tip", "You know the END. Undo the last change first."));
     const chain = el("div", "chain"); const boxes = [];
     r.values.forEach((v, i) => {
       const box = el("div", "cbox" + (i === r.values.length - 1 ? " filled" : ""), i === r.values.length - 1 ? String(v) : "?");
@@ -225,16 +222,16 @@
     });
     area.appendChild(chain);
     S.onStep = (i) => { const idx = r.values.length - 2 - i; boxes[idx].textContent = r.values[idx]; boxes[idx].classList.add("filled"); };
-    lockAndSteps("Lens focused. Rewind step by step.");
+    lockAndSteps("Now undo it step by step.");
   }
 
   // Forge Bench: pick the ingredients of a formula.
   function renderRecipe(area) {
     const r = S.rift, rc = r.recipe;
     S.recipe = { slots: [] };
-    area.appendChild(el("p", "tip", `Tap ingredients to place them on the Bench. Tap a slot to remove. Craft <b>${esc(rc.name)}</b>.`));
+    area.appendChild(el("p", "tip", `Build the formula for <b>${esc(rc.name)}</b>.`));
     const slots = el("div", "slots"); const tiles = el("div", "tiles");
-    const craft = button("🔥 Craft", () => { if (S.locked) return; const res = V.validateRecipe(rc, S.recipe.slots); res.ok ? lockAndSteps(`Blueprint learned: ${rc.name} = ${rc.formula}.`) : fail(res.problems[0]); });
+    const craft = button("Check", () => { if (S.locked) return; const res = V.validateRecipe(rc, S.recipe.slots); res.ok ? lockAndSteps(`Correct! ${rc.name} = ${rc.formula}.`) : fail(res.problems[0]); });
     function draw() {
       slots.innerHTML = "";
       for (let i = 0; i < 4; i++) {
@@ -262,7 +259,7 @@
       else if (i === S.step) {
         const form = el("form", "step-form");
         const inp = el("input"); inp.type = "text"; inp.inputMode = "decimal"; inp.placeholder = "?"; inp.autocomplete = "off";
-        const go = el("button", "btn-primary", "Forge"); go.type = "submit";
+        const go = el("button", "btn-primary", "OK"); go.type = "submit";
         const hint = el("div", "hint"); hint.hidden = true;
         const hintBtn = button("💡 Hint", () => { if (hint.hidden) S.hints++; hint.hidden = false; hint.textContent = t(stepHint(st)); }, "btn-ghost small");
         form.onsubmit = (e) => {
@@ -272,12 +269,12 @@
           if (Math.abs(v - st.a) < 0.011) {
             if (S.onStep) S.onStep(i);
             S.step++;
-            const fb = $("#feedback"); fb.textContent = "✔ " + (S.step >= r.steps.length ? "Reforged!" : "Forged. Next."); fb.className = "feedback ok";
+            const fb = $("#feedback"); fb.textContent = "✔ " + (S.step >= r.steps.length ? "Solved!" : "Correct."); fb.className = "feedback ok";
             S.step >= r.steps.length ? finishRift() : renderSteps();
           } else {
             S.errors++; inp.value = ""; inp.classList.add("shake"); setTimeout(() => inp.classList.remove("shake"), 400);
             const fb = $("#feedback"); fb.className = "feedback bad";
-            fb.textContent = S.errors >= 2 ? "Not yet. " + t(stepHint(st)) : "Not yet — look at the picture again.";
+            fb.textContent = S.errors >= 2 ? "Not yet. " + t(stepHint(st)) : "Not yet. Look at the picture.";
           }
         };
         form.append(inp, go, hintBtn); line.append(form, hint);
@@ -293,56 +290,41 @@
     const res = M.record(r, { hints: S.hints, errors: S.errors, seconds: secs, exam: S.exam, due: S.due });
     const legend = (r.legend || []).map(([g, x]) => `<span>${esc(g)} = ${esc(x)}</span>`).join("");
     $("#decode-game").innerHTML = `<p>${esc(r.hook)}</p><div class="legend">${legend}</div>`;
-    $("#decode-exam").innerHTML = `<p><b>${esc(r.word)}</b></p><ol class="working">${r.working.map((w) => `<li>${esc(w)}</li>`).join("")}</ol><p><b>Answer: ${r.answer}</b></p><p class="small" style="opacity:.7">${esc(r.psle)} · ${esc(r.strand)} · ${r.marks} mark${r.marks > 1 ? "s" : ""}</p>`;
+    $("#decode-exam").innerHTML = `<p><b>${esc(r.word)}</b></p><ol class="working">${r.working.map((w) => `<li>${esc(w)}</li>`).join("")}</ol><p><b>Answer: ${r.answer}</b></p>`;
     const mp = (x) => Math.round(x * 100);
-    $("#decode-reward").innerHTML = `+${res.xp} XP · +${res.coins} 🪙 · ${esc(r.isle)} mastery ${mp(res.before)}% ➜ ${mp(res.after)}%${res.perfect ? " · ✨ Flawless" : ` · ${S.hints} hint${S.hints === 1 ? "" : "s"}, ${S.errors} retr${S.errors === 1 ? "y" : "ies"}`}${S.exam ? " · 📜 exam-format solve" : ""}`;
-    $("#btn-next").textContent = S.queue ? `Storm: Rift ${S.queue.i}/${S.queue.items.length} done — next ➜` : "Another Rift here ➜";
+    $("#decode-reward").innerHTML = `+${res.coins} 🪙 · Mastery ${mp(res.before)}% ➜ ${mp(res.after)}%`;
+    $("#btn-next").textContent = S.queue ? `Next (${S.queue.i} of ${S.queue.items.length} done) ➜` : "Next ➜";
     show("decode");
   }
 
-  // ---------- ledger ----------
+  // ---------- progress report, for parents ----------
   function renderLedger() {
-    const s = M.state(), al = M.predictedAL(), wrap = $("#ledger");
-    const total = s.history.length, clean = s.history.filter((e) => e.q === 1).length;
-    const act = M.activity(14), max = Math.max(1, ...act.map((a) => a.n));
-    const pts = act.map((a, i) => `${(i / 13) * 100},${60 - (a.n / max) * 55}`).join(" ");
-    const rows = P.LEDGER.map((h) => {
-      const H = P.HEURISTICS[h], x = s.h[h] || { p: 0, attempts: 0, clean: 0, last: 0 };
-      const exam = s.history.filter((e) => e.h === h && e.exam), examClean = exam.filter((e) => e.q === 1).length;
-      return `<tr><td>${H.emoji} <b>${esc(H.name)}</b><br><span class="muted small">${esc(H.strand)}</span></td><td><div class="bar"><div style="width:${Math.round(x.p * 100)}%"></div></div>${Math.round(x.p * 100)}%</td><td>${x.attempts}</td><td>${x.attempts ? Math.round((x.clean / x.attempts) * 100) + "%" : "—"}</td><td>${exam.length ? `${examClean}/${exam.length}` : "—"}</td><td>${x.last ? new Date(x.last).toLocaleDateString() : "—"}${M.isDue(h) ? " 🔁" : ""}</td></tr>`;
-    }).join("");
+    const s = M.state(), wrap = $("#ledger"), total = s.history.length, clean = s.history.filter((e) => e.q === 1).length;
+    const act = M.activity(14), max = Math.max(1, ...act.map((a) => a.n)), pts = act.map((a, i) => `${(i / 13) * 100},${60 - (a.n / max) * 55}`).join(" ");
+    const tried = P.LEDGER.filter((h) => s.h[h] && s.h[h].attempts), rest = P.LEDGER.filter((h) => !tried.includes(h)), pc = (x) => Math.round(x * 100) + "%";
+    const rows = tried.map((h) => { const H = P.HEURISTICS[h], x = s.h[h]; return `<tr><td>${H.emoji} <b>${esc(H.name)}</b></td><td><div class="bar"><div style="width:${pc(x.p)}"></div></div>${pc(x.p)}</td><td>${x.attempts}</td><td>${pc(x.clean / x.attempts)}</td></tr>`; }).join("");
     wrap.innerHTML = `
       <div class="ledger-grid">
-        <div class="stat"><div class="v">${al.band}</div><div class="l">Predicted PSLE band${al.score != null ? ` · score ${al.score} · coverage ${Math.round(al.coverage * 100)}%` : ""}</div></div>
-        <div class="stat"><div class="v">${total ? Math.round((clean / total) * 100) + "%" : "—"}</div><div class="l">Independence (no hints, no retries) over ${total} Rift${total === 1 ? "" : "s"}</div></div>
-        <div class="stat"><div class="v">${s.examSolves ? `${s.examClean}/${s.examSolves}` : "—"}</div><div class="l">Exam-wording solves done cleanly (Blueprint-first)</div></div>
-        <div class="stat"><div class="v">🔥 ${s.streak}</div><div class="l">Day streak · ${act.reduce((a, b) => a + b.n, 0)} Rifts in the last 14 days</div></div>
+        <div class="stat"><div class="v">${total}</div><div class="l">Question${total === 1 ? "" : "s"} solved</div></div>
+        <div class="stat"><div class="v">${total ? pc(clean / total) : "—"}</div><div class="l">Solved without help</div></div>
+        <div class="stat"><div class="v">${s.examSolves ? `${s.examClean} of ${s.examSolves}` : "—"}</div><div class="l">Exam questions right first time</div></div>
+        <div class="stat"><div class="v">${s.streak}</div><div class="l">Day${s.streak === 1 ? "" : "s"} in a row</div></div>
       </div>
-      <div class="stat"><div class="l">Rifts per day, last 14 days</div><svg class="spark" viewBox="0 0 100 64" preserveAspectRatio="none"><polyline fill="none" stroke="#00e5d4" stroke-width="1.5" points="${pts}"/></svg></div>
-      <table class="ltable"><tr><th>Heuristic</th><th>Mastery</th><th>Rifts</th><th>Independent</th><th>Exam-format clean</th><th>Last</th></tr>${rows}</table>
-      <div class="note"><b>How to read this.</b> ${esc(al.note)} Mastery moves with how independently each Rift was solved. 🔁 marks a heuristic that is due for review — the game pays double coins there. In production the band is calibrated against the weekly Paper Bridge exam sim; the prototype only shows the direction of travel.</div>
-      <p style="margin-top:14px"><button class="btn-ghost small" id="btn-reset">Reset this device's save</button></p>`;
+      <div class="stat"><div class="l">Questions per day, last 14 days</div><svg class="spark" viewBox="0 0 100 64" preserveAspectRatio="none"><polyline fill="none" stroke="#00e5d4" stroke-width="1.5" points="${pts}"/></svg></div>
+      ${tried.length ? `<table class="ltable"><tr><th>Topic</th><th>Mastery</th><th>Solved</th><th>Without help</th></tr>${rows}</table>` : ""}
+      ${rest.length ? `<p class="muted small">Not tried yet: ${rest.map((h) => esc(P.HEURISTICS[h].name.replace(/ \(.*/, ""))).join(", ")}</p>` : ""}
+      <p style="margin-top:14px"><button class="btn-ghost small" id="btn-reset">Erase progress</button></p>`;
     $("#btn-reset").onclick = () => { if (confirm("Erase all progress on this device?")) { M.reset(); renderLedger(); renderHud(); } };
-  }
-
-  // ---------- codex ----------
-  function renderCodex() {
-    const s = M.state(), wrap = $("#codex");
-    if (!s.codex.length) { wrap.innerHTML = "<p class='muted'>No cards yet. Reforge something.</p>"; return; }
-    wrap.innerHTML = s.codex.map((c) => `<div class="codex-card"><div class="tag">${P.HEURISTICS[c.h].emoji} ${esc(P.HEURISTICS[c.h].name)} · ${new Date(c.t).toLocaleDateString()}${c.exam ? " · 📜 solved from exam wording" : ""}</div>${esc(c.word)}<div class="tag" style="margin-top:6px">Answer: ${c.answer}</div></div>`).join("");
   }
 
   // ---------- boot ----------
   function init() {
     document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => show(b.dataset.go)));
-    $("#btn-start").onclick = () => show("map");
-    $("#btn-parent").onclick = () => show("ledger");
     $("#btn-storm").onclick = startStorm;
     $("#btn-abandon").onclick = () => { S.queue = null; show("map"); };
     $("#btn-next").onclick = () => (S.queue ? nextInQueue() : startRift(S.rift.heuristic));
-    if (M.state().history.length) $("#btn-start").textContent = "▶ Continue";
-    const want = location.hash.slice(1);   // the 3D isle links straight to #ledger, #codex or #map
-    show(["map", "ledger", "codex"].includes(want) ? want : "title");
+    const want = location.hash.slice(1);   // the 3D isle links straight to #ledger or #map
+    show(want === "ledger" ? want : "map");
   }
   document.addEventListener("DOMContentLoaded", init);
   global.Fractura = { S, startRift, show };

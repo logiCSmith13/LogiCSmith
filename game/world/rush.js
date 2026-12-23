@@ -15,7 +15,7 @@
   function appear(i, quiet) {
     const I = R.ISLES[i]; let at = null; const from = quiet ? [I.x, I.z] : [pl.pos.x, pl.pos.z]; for (let k = 0; k < 60 && !at; k++) { const a = k * 2.4, d = 2.8 + (k % 5) * 0.8, x = from[0] + Math.cos(a) * d, z = from[1] + Math.sin(a) * d; if (Math.hypot(x - I.x, z - I.z) < I.r - 2.5 && api.roomy(x, z)) at = [x, z]; } if (!at) at = R.nearest(I.x, I.z, 8); if (!at) return;
     door = { i, x: at[0], z: at[1], o: arch(0xfff0a0) }; door.o.position.set(at[0], 0, at[1]); door.o.rotation.y = quiet ? Math.PI / 4 : cam.yaw; scene.add(door.o); R.block(at[0], at[1], 0.5); R.settle(); if (quiet) return;
-    door.o.scale.setScalar(0.01); api.tween(0.9, (t) => door && door.o.scale.setScalar(Math.max(0.01, 1 - Math.pow(1 - t, 3)))); api.burst(v.set(at[0], 1.5, at[1]), "#ffd27a", 90, 9); FW.audio.gate(); api.shake(0.2); api.banner("A golden door!", "Quick-fire questions, and a treasure room behind them", 3.6);
+    door.o.scale.setScalar(0.01); api.tween(0.9, (t) => door && door.o.scale.setScalar(Math.max(0.01, 1 - Math.pow(1 - t, 3)))); api.burst(v.set(at[0], 1.5, at[1]), "#ffd27a", 90, 9); FW.audio.gate(); api.shake(0.2); api.banner("A golden door!", "Quick questions, big treasure", 3.6);
   }
   function shut() { if (!door) return; scene.remove(door.o); R.unblock(door.x, door.z, 0.5); R.settle(); door = null; }
   // ---- the room ----
@@ -48,13 +48,13 @@
   }
   function finish() {
     X.state = "loot"; X.ask = null; const great = X.right >= 8 && X.n - X.right <= 2; if (great) gift("king"); $("rush").hidden = true; const was = api.save.rush || 0, best = X.right > was; if (best) api.save.rush = X.right; exit.o.visible = true; R.block(exit.x, exit.z, 0.5); R.settle(); cam.yaw = 0; api.keep(); FW.audio.level();
-    if (!X.loot.length) gift("jar"); api.mode("play"); api.banner("The treasure room", `${X.right} right${best && was ? ", a new best" : ""}. Crack everything open!`, 3.4); api.hud();
+    if (!X.loot.length) gift("jar"); api.mode("play"); api.banner("The treasure room", `${X.right} right${best && was ? ", a new best" : ""}. Smash it all!`, 3.4); api.hud();
   }
   function leave() { if (!X.on || X.state !== "loot") return; X.loot.forEach((l) => { if (l.live) { api.coins(WORTH[l.kind]); l.live = false; } scene.remove(l.o); }); X.loot = []; X.on = false; X.state = "off"; pl.safe = false; FW.player.stop(); FW.player.teleport(...back); R.unblock(exit.x, exit.z, 0.5); FW.audio.gate(); api.keep(); api.hud(); }
   // Called for every swing: anything in reach cracks.
-  function hit(inReach, big) { let any = false; X.loot.forEach((l) => { if (!inReach(l)) return; any = true; l.hp -= big ? 2 : 1; api.burst(v.set(l.x, 0.7, l.z), "#ffd27a", 12, 6); if (l.hp > 0) { FW.audio.clang(); const o = l.o; api.tween(0.25, (t) => (o.rotation.z = Math.sin(t * 12) * 0.12 * (1 - t))); api.coins(Math.round(WORTH[l.kind] / HITS[l.kind] / 2)); return; } l.live = false; scene.remove(l.o); FW.audio.coin(); if (l.kind !== "jar") { FW.audio.forge(); api.shake(l.kind === "king" ? 0.7 : 0.3); } api.burst(v.set(l.x, 0.8, l.z), "#ffcf4a", { jar: 24, chest: 60, king: 140 }[l.kind], 8); api.coins(WORTH[l.kind]); if (!X.loot.some((q) => q.live)) { api.say("All yours! Step into the golden light to go back.", 6); FW.audio.level(); } api.hud(); }); return any; }
+  function hit(inReach, big) { let any = false; X.loot.forEach((l) => { if (!inReach(l)) return; any = true; l.hp -= big ? 2 : 1; api.burst(v.set(l.x, 0.7, l.z), "#ffd27a", 12, 6); if (l.hp > 0) { FW.audio.clang(); const o = l.o; api.tween(0.25, (t) => (o.rotation.z = Math.sin(t * 12) * 0.12 * (1 - t))); api.coins(Math.round(WORTH[l.kind] / HITS[l.kind] / 2)); return; } l.live = false; scene.remove(l.o); FW.audio.coin(); if (l.kind !== "jar") { FW.audio.forge(); api.shake(l.kind === "king" ? 0.7 : 0.3); } api.burst(v.set(l.x, 0.8, l.z), "#ffcf4a", { jar: 24, chest: 60, king: 140 }[l.kind], 8); api.coins(WORTH[l.kind]); if (!X.loot.some((q) => q.live)) { api.say("Step into the light to leave.", 6); FW.audio.level(); } api.hud(); }); return any; }
   function update(dt) {
-    if (door && !X.on) { if (api.playing() && Math.hypot(door.x - pl.pos.x, door.z - pl.pos.z) < 7 && !door.told) { door.told = true; api.say(api.coarse ? "Tap the golden door to go in. It costs nothing." : "Click the golden door to go in. It costs nothing.", 5); } }
+    if (door && !X.on) { if (api.playing() && Math.hypot(door.x - pl.pos.x, door.z - pl.pos.z) < 7 && !door.told) { door.told = true; api.say(api.coarse ? "Tap the golden door." : "Click the golden door.", 5); } }
     if (!X.on) return; if (X.state === "ask" || X.state === "shown") { if (!X.paused) X.t -= dt; const s = Math.max(0, Math.ceil(X.t)); if (s !== X.shown) { X.shown = s; $("qf-time").textContent = s; $("qf-bar").style.setProperty("--f", Math.max(0, X.t / SECS)); if (s <= 5 && s) FW.audio.tick(); } if (X.state === "shown" && (X.wait -= dt) <= 0) { X.paused = false; X.t > 0 ? next() : finish(); } else if (X.state === "ask" && X.t <= 0) finish(); }
     if (X.state === "loot" && api.playing()) pl.safe = true;
   }

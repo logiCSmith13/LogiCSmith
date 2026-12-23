@@ -18,7 +18,7 @@
   function back(rift, exam) { fill(rift, exam); }                        // already read: straight to the side
   function hide() { q = null; E.hidden = true; E.classList.remove("alone", "going"); delete document.body.dataset.ask; W.innerHTML = shown = ""; }
   function work(rift, step, ask, done) {
-    const html = rift.steps.map((s, i) => (i < step ? `<li class="done"><small>${ask(s)}</small><b>${s.w}</b></li>` : i === step && !done ? `<li class="now"><small>${ask(s)}</small></li>` : `<li class="todo"><small>Step ${i + 1}</small></li>`)).join(""); if (shown !== html) W.innerHTML = shown = html;
+    const html = rift.steps.map((s, i) => (i < step ? `<li class="done"><small>${ask(s)}</small><b>${s.w}</b></li>` : i === step && !done ? `<li class="now"><small>${ask(s)}</small></li>` : "")).join(""); if (shown !== html) W.innerHTML = shown = html;
   }
   function update(dt) { if (!q) return; if (q.away) { if ((q.away -= dt) <= 0) { const d = q.done; q = null; E.classList.remove("going"); if (d) d(); } return; } q.t += dt; $("q-bar").style.setProperty("--f", Math.min(1, q.t / q.need)); if (q.t >= q.need) dock(); }
   const visible = (on) => (E.style.visibility = on ? "" : "hidden");

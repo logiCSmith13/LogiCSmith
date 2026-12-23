@@ -27,12 +27,12 @@
   function wake() {
     if (B.state !== "asleep") return; B.state = "waking"; api.cine(4.2); FW.audio.roar(); api.shake(0.5);
     api.tween(2.9, (t) => { B.rise = 1 - Math.pow(1 - t, 2.2); if (Math.random() < 0.35) api.burst(new T.Vector3(home.x + (Math.random() - 0.5) * 9, 0, home.z + 2), STYLE.hex, 6, 7); }, () => { FW.audio.slam(); api.shake(0.8); hud(); });
-    api.banner(BO.name, BO.say, 3.4); api.after(4.4, wave); hud();
+    api.banner(BO.name, BO.say || "", 3.4); api.after(4.4, wave); hud();
   }
   // ---- waves ----
   const many = (k, n) => Array(Math.max(0, Math.min(5, Math.floor(n)))).fill(k), WAVES = (p) => [many("zero", 3 + p / 5).concat(many("seven", p / 5)), many("zero", 2 + p / 6).concat(many("seven", 2 + p / 7)), ["eight"].concat(many("zero", 1 + p / 5), many("seven", 1 + p / 6))];
   function wave() {
-    const again = B.keep && B.keep.length; B.state = "wave"; B.gap = 1.2; B.ringT = 4; B.dropT = 3; F().scatter(4); const list = again ? B.keep : F().mix(WAVES(api.power)[B.part], B.part, 4); B.keep = null; B.todo = list.slice(); B.left = list.length; B.cast = 1; FW.audio.warn(); api.banner(`Wave ${B.part + 1} of 3`, again ? `Only ${list.length} left. Finish them!` : "Clear it to reach the question", 2.6); B.wait = true;
+    const again = B.keep && B.keep.length; B.state = "wave"; B.gap = 1.2; B.ringT = 4; B.dropT = 3; F().scatter(4); const list = again ? B.keep : F().mix(WAVES(api.power)[B.part], B.part, 4); B.keep = null; B.todo = list.slice(); B.left = list.length; B.cast = 1; FW.audio.warn(); api.banner(`Wave ${B.part + 1} of 3`, again ? `${list.length} left` : "", 2.6); B.wait = true;
     list.forEach((q, n) => api.after(0.3 + n * 0.28, () => { if (B.state !== "wave") return; const p = FW.quests.far(4); if (p) { const f = F().spawn(q.kind, p[0], p[1], 4, api.power, false, q.rank); if (f) f.seen = true; } B.todo.shift(); if (n === list.length - 1) B.wait = false; })); hud();
   }
   function cleared() { B.state = "ask"; clear(); FW.audio.clang(); api.banner(ASK[B.part], `Part ${B.part + 1} of 3`, 1.8); hud(); api.after(1.5, () => B.state === "ask" && api.resume()); }
@@ -44,18 +44,18 @@
   function blow() {                                                      // a part is solved
     const pl = FW.player.pl, end = B.part === 2; B.state = "blow"; clear(); F().scatter(4); FW.player.stop(); FW.player.teleport(I.x, I.z + (end ? 1 : 4)); pl.face = Math.PI; hud();
     if (!end) {
-      const n = B.part === 0 ? 1 : 3; api.banner(B.part === 0 ? (bar ? "The model is true!" : "The picture is true!") : bar ? "The units are found!" : "The numbers are found!", LOOK().say, 2.4); api.shot([I.x + 9, 7, I.z + 19], [I.x, 6, I.z - 11], 46); api.pose(1.6 + n * 0.3);
+      const n = B.part === 0 ? 1 : 3; api.banner("Correct!", "", 2); api.shot([I.x + 9, 7, I.z + 19], [I.x, 6, I.z - 11], 46); api.pose(1.6 + n * 0.3);
       for (let k = 0; k < n; k++) FW.strikes.play(STYLE.strike, { x: pl.pos.x + (n > 1 ? (k - 1) * 5 : 0), z: pl.pos.z - 1, size: n > 1 ? 1.7 : 2.7, wait: 0.35 + k * 0.42, to: corePos, hit: (to) => struck(to, k === n - 1) }); api.after(3.4 + (n - 1) * 0.42, () => { B.part++; api.free(); api.after(0.8, wave); }); return;
     }
     // The last number: the smith becomes a giant.
-    api.banner("Solved!", "Grow. Finish this.", 2.4); api.shot([I.x + 16, 7, I.z + 1], [I.x - 2, 7.6, I.z - 13], 58); FW.audio.grow(); api.tween(1.7, (t) => { const e = 1 - Math.pow(1 - t, 3); api.size(1 + 6.2 * e); if (Math.random() < 0.6) api.burst(new T.Vector3(pl.pos.x + (Math.random() - 0.5) * 5, 0.3 + e * 5 * Math.random(), pl.pos.z + (Math.random() - 0.5) * 5), LOOK().hex[1], 6, 7); api.shake(0.18); });
+    api.banner("Solved!", "", 2); api.shot([I.x + 16, 7, I.z + 1], [I.x - 2, 7.6, I.z - 13], 58); FW.audio.grow(); api.tween(1.7, (t) => { const e = 1 - Math.pow(1 - t, 3); api.size(1 + 6.2 * e); if (Math.random() < 0.6) api.burst(new T.Vector3(pl.pos.x + (Math.random() - 0.5) * 5, 0.3 + e * 5 * Math.random(), pl.pos.z + (Math.random() - 0.5) * 5), LOOK().hex[1], 6, 7); api.shake(0.18); });
     api.after(1.9, () => { api.tween(0.55, (t) => { pl.pos.z = I.z + 1 - t * (I.r - 7); }); FW.audio.roar(); }); api.after(2.35, () => api.blow(1.25));
     api.after(3.12, () => { const c = corePos().clone(); wave0(c); FW.audio.slam(); FW.audio.clang(); B.flinch = 1; api.shake(1.4); B.hp = 0; for (let i = 0; i < 7; i++) api.burst(new T.Vector3(c.x + (Math.random() - 0.5) * 7, c.y + (Math.random() - 0.5) * 5, c.z + 1.5), LOOK().hex[i % 2], 40, 15); api.tween(0.9, (t) => (B.fall = t * t), die); }); api.after(4.9, () => api.tween(0.9, (t) => api.size(7.2 - 6.2 * t * t)));
   }
   function die() {
     B.state = "dead"; hud(); api.shake(1.2); FW.audio.roar(); m.o.updateMatrixWorld(true); const parts = []; m.o.traverse((o) => o.isMesh && parts.push(o)); const c = corePos().clone(); for (let i = 0; i < 6; i++) api.after(i * 0.16, () => api.burst(new T.Vector3(c.x + (Math.random() - 0.5) * 7, 1 + Math.random() * 2, c.z - Math.random() * 6), i % 2 ? LOOK().hex[1] : STYLE.hex, 40, 12)); aura.visible = false;
     parts.forEach((p) => { scene.attach(p); const y = p.position.y, rx = (Math.random() - 0.5) * 0.5; api.tween(3, (t) => { p.position.y = y - t * t * 15; p.rotation.x += rx * 0.02; p.rotation.z += rx * 0.015; }, () => scene.remove(p)); });
-    if (gate) { api.after(1.7, () => { api.shot([I.x, 5.5, I.z + 6], [I.x, 6.5, I.z - 26], 50); api.banner("The way is open", "The castle door is yours", 2.8); FW.audio.gate(); api.tween(2.2, gate.open); }); } api.after(gate ? 4.8 : 2.8, api.won);
+    if (gate) { api.after(1.7, () => { api.shot([I.x, 5.5, I.z + 6], [I.x, 6.5, I.z - 26], 50); api.banner("The castle is open", "", 2.8); FW.audio.gate(); api.tween(2.2, gate.open); }); } api.after(gate ? 4.8 : 2.8, api.won);
   }
   // ---- what it does during a wave ----
   function clear() { B.rings.concat(B.drops, B.lines, B.orbs).forEach((r) => scene.remove(r.mark, r.mesh)); B.rings.length = B.drops.length = B.lines.length = B.orbs.length = 0; }

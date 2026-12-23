@@ -69,17 +69,6 @@
   }
   function dueOrder(keys) { return keys.slice().sort((a, b) => (isDue(b) - isDue(a)) || (hs(a).p - hs(b).p)); }
 
-  // Predicted PSLE Achievement Level. PLACEHOLDER: maps mean heuristic mastery straight onto the MOE AL table.
-  // Production calibrates this against Paper Bridge exam sims and (with consent) real test scores. Say so in the UI.
-  function predictedAL() {
-    const H = global.FracturaProblems.HEURISTICS, NEW = ["grouping", "stacking", "repeated", "whole", "money", "time", "data", "symmetry", "shapes"], keys = Object.keys(H).filter((k) => !NEW.includes(k) || (s.h[k] && s.h[k].attempts > 0));      // the newer topics count once they have been tried
-    const attempted = keys.filter((k) => s.h[k] && s.h[k].attempts > 0);
-    if (attempted.length < 3) return { band: "—", score: null, coverage: attempted.length / keys.length, note: `Play at least 3 different isles to unlock an estimate (${attempted.length}/3).` };
-    const mean = keys.reduce((acc, k) => acc + (s.h[k] ? s.h[k].p : 0), 0) / keys.length;   // unplayed isles count as 0 → conservative
-    const score = Math.round(mean * 100);
-    const band = score >= 90 ? "AL1" : score >= 85 ? "AL2" : score >= 80 ? "AL3" : score >= 75 ? "AL4" : score >= 65 ? "AL5" : score >= 45 ? "AL6" : score >= 20 ? "AL7" : "AL8";
-    return { band, score, coverage: attempted.length / keys.length, note: "Uncalibrated estimate from in-game mastery. Unplayed isles count as zero, so this rises as coverage grows." };
-  }
 
   function activity(days) {
     const out = [];
@@ -102,5 +91,5 @@
   function addTime(lv, secs) { const all = json(BOARD, {}), n = user || "Guest", old = (all[lv] || []).find((r) => r.n === n), best = !old || secs < old.s, list = (all[lv] || []).filter((r) => r.n !== n).concat(best ? { n, s: secs, d: dayKey(Date.now()) } : old).sort((a, b) => a.s - b.s).slice(0, 50); all[lv] = list; put(BOARD, JSON.stringify(all)); return { list, best, rank: list.findIndex((r) => r.n === n) + 1, name: n }; }
   function reset() { s = fresh(); save(); }
 
-  global.FracturaMastery = { state: () => s, record, levelFor, level, levelProgress, isDue, dueOrder, predictedAL, activity, reset, save, addCoins, addXp, user: () => user, get, put, users, setUser, board, addTime };
+  global.FracturaMastery = { state: () => s, record, levelFor, level, levelProgress, isDue, dueOrder, activity, reset, save, addCoins, addXp, user: () => user, get, put, users, setUser, board, addTime };
 })(typeof window !== "undefined" ? window : globalThis);

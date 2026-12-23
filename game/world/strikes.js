@@ -5,8 +5,8 @@
   "use strict";
   const T = g.THREE, FW = g.FW; let scene, api; const v = new T.Vector3(), boxG = new T.BoxGeometry(1, 1, 1), ballG = new T.IcosahedronGeometry(1, 3), tubeG = new T.CylinderGeometry(1, 1, 1, 20, 1, true).rotateX(Math.PI / 2);
   const LOOK = {
-    swords: { say: "Your answer becomes steel", hex: ["#e4edf7", "#ffd27a"], ring: [2.6, 2.9, 3.6], orb: [0.7, 0.8, 1.1] }, lightning: { say: "Your answer calls the lightning", hex: ["#9fe0ff", "#ffffff"], ring: [1.1, 2.8, 4.4], orb: [0.35, 0.95, 1.7] },
-    ice: { say: "Your answer turns to ice", hex: ["#c4f2ff", "#6fd0ff"], ring: [1, 2.6, 3.6], orb: [0.3, 0.9, 1.4] }, stars: { say: "Your answer brings down the stars", hex: ["#fff0b8", "#ffb33a"], ring: [4, 2.6, 0.9], orb: [1.7, 1.1, 0.35] }, light: { say: "Your answer becomes light", hex: ["#ffffff", "#ffe08a"], ring: [3.6, 3.2, 2.2], orb: [1.6, 1.4, 1] },
+    swords: { hex: ["#e4edf7", "#ffd27a"], ring: [2.6, 2.9, 3.6], orb: [0.7, 0.8, 1.1] }, lightning: { hex: ["#9fe0ff", "#ffffff"], ring: [1.1, 2.8, 4.4], orb: [0.35, 0.95, 1.7] },
+    ice: { hex: ["#c4f2ff", "#6fd0ff"], ring: [1, 2.6, 3.6], orb: [0.3, 0.9, 1.4] }, stars: { hex: ["#fff0b8", "#ffb33a"], ring: [4, 2.6, 0.9], orb: [1.7, 1.1, 0.35] }, light: { hex: ["#ffffff", "#ffe08a"], ring: [3.6, 3.2, 2.2], orb: [1.6, 1.4, 1] },
   };
   const glow = (c, k, o) => new T.MeshBasicMaterial({ color: new T.Color(c[0] * k, c[1] * k, c[2] * k), transparent: true, opacity: o === undefined ? 1 : o, depthWrite: false, blending: T.AdditiveBlending }), top = (o) => { o.traverse((m) => m.layers.set(1)); return o; };
   let swordG, spearG, starG;

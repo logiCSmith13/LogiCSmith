@@ -20,9 +20,9 @@
   <div id="hud" hidden>
     <div id="goal"><b id="goal-k"></b><span id="goal-t"></span><div id="goal-bar" hidden></div><div id="hearts" aria-label="Health"></div><div id="h-xp" title="Experience"><b id="h-lv"></b><i></i></div></div>
     <div id="purse"><span id="h-time" title="Time on this level">0:00</span><span title="Forge Coins"><i class="ic coin"></i><b id="h-coin">0</b><em id="h-gain" hidden></em></span><span title="Relics"><i class="ic shard"></i><b id="h-shard">0</b></span></div>
-    <button type="button" id="b-menu" aria-label="Camp and menu">☰</button>
+    <button type="button" id="b-menu" aria-label="Shop and menu">☰</button>
     <div id="bosshp" hidden></div>
-    <div id="power"><div id="h-boons"></div><small id="h-streak"></small></div>
+    <div id="power"><div id="h-boons"></div></div>
     <div id="skills"></div>
     <button type="button" id="b-roll" aria-label="Roll"><b>Roll</b><small>Space</small></button>
     <div id="keys"><span><b>Left click</b> walk, strike</span><span><b>Right click</b> heavy</span><span><b>Hold and drag</b> turn</span><span><b>Scroll</b> zoom</span></div>
@@ -32,10 +32,10 @@
 
   <section id="rune" hidden aria-label="Rune crossing">
     <small id="r-step"></small><p id="r-ask"></p><div id="r-figs"></div>
-    <div id="r-row"><p id="r-say" role="status" aria-live="polite"></p><button type="button" id="r-set" hidden>Set the fence</button><button type="button" id="r-hint">Hint</button></div>
+    <div id="r-row"><p id="r-say" role="status" aria-live="polite"></p><button type="button" id="r-set" hidden>Check</button><button type="button" id="r-hint">Hint</button></div>
   </section>
 
-  <aside id="quest" hidden aria-label="The question"><div id="q-text"></div><div id="q-wait"><div id="q-bar"></div><small>Read it first. Tap when you are ready.</small></div><ol id="work"></ol></aside>
+  <aside id="quest" hidden aria-label="The question"><div id="q-text"></div><div id="q-wait"><div id="q-bar"></div><small>Tap when ready</small></div><ol id="work"></ol></aside>
 
   <section id="forge" hidden aria-label="Forge">
     <div id="fdock">
@@ -43,21 +43,21 @@
       <div id="fbuild">
         <div id="frows"></div>
         <div id="fside"><div id="ftags"></div><small id="ftagnote"></small></div>
-        <button type="button" id="f-reforge" class="big">Forge it</button>
+        <button type="button" id="f-reforge" class="big">Check</button>
         <small id="fnote"></small>
       </div>
       <div id="fsteps" hidden>
         <div id="fqn"><div id="fdots"></div><p id="fask"></p><output id="fval" class="empty">?</output></div>
         <div id="fpad"></div>
       </div>
-      <div id="fmore"><button type="button" id="f-hint">Hint</button><small id="fboon"></small><button type="button" id="f-leave">Step away</button></div>
+      <div id="fmore"><button type="button" id="f-hint">Hint</button><small id="fboon"></small><button type="button" id="f-leave">Close</button></div>
     </div>
   </section>
 
   <section id="title" class="over">
-    <div class="brand"><h1>Fractura</h1><p>A necromancer has taken the castle. Fight, build and think your way up, from the pit to the top of the tower.</p>
-      <div id="who"><label for="name">Your name</label><input id="name" maxlength="14" autocomplete="off" spellcheck="false" placeholder="A nickname is fine" /><button type="button" class="big" id="go">Enter</button></div><div id="names"></div>
-      <nav><a href="practice.html">Training Grounds</a><a href="practice.html#ledger">Parents: see progress</a></nav>
+    <div class="brand"><h1>Fractura</h1><p>Fight. Solve. Climb the castle.</p>
+      <div id="who"><label for="name">Your name</label><input id="name" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Nickname" /><button type="button" class="big" id="go">Play</button></div><div id="names"></div>
+      <nav><a href="practice.html#map">Practice</a><a href="practice.html#ledger">For parents</a></nav>
     </div>
     <div id="floors" aria-label="Castle levels"></div>
   </section>
@@ -66,28 +66,28 @@
 
   <section id="rush" hidden>
     <div id="qf-top"><b id="qf-time"></b><i id="qf-bar"></i><span id="qf-got"></span></div>
-    <div id="qf-ready"><h2>Quick fire</h2><p>45 seconds. Every right answer drops a jar. Three in a row drop a chest. The clock stops if you slip, so take a look at why.</p><button type="button" class="big" id="qf-start">Start</button></div>
+    <div id="qf-ready"><h2>Quick fire</h2><p>1 right = a jar of coins. 3 in a row = a chest.</p><button type="button" class="big" id="qf-start">Start</button></div>
     <div id="qf-card" hidden><small id="qf-topic"></small><b id="qf-text"></b><div id="qf-opts"></div><p id="qf-why" role="status" aria-live="polite"></p></div>
   </section>
 
   <section id="menu" class="over dim" hidden>
-    <div class="sheet camp"><div id="camp-top"><h2>Camp</h2><span id="purse2"></span></div>
+    <div class="sheet camp"><div id="camp-top"><h2>Shop</h2><span id="purse2"></span></div>
       <div id="tabs" role="tablist"><button type="button" role="tab" data-tab="weapons">Weapons</button><button type="button" role="tab" data-tab="armour">Armour</button><button type="button" role="tab" data-tab="moves">Moves</button><button type="button" role="tab" data-tab="cloaks">Cloaks</button><button type="button" role="tab" data-tab="settings">Settings</button></div>
       <p class="lead" id="shop-note" role="status" aria-live="polite"></p><div id="shop"></div>
       <div id="settings" hidden><h3>Picture</h3><div id="m-pic"></div><p class="lead" id="m-fps"></p>
-        <div class="row"><button type="button" id="m-sound">Sound: on</button><a href="practice.html#codex">How bar models work</a><a href="practice.html#ledger">Progress</a></div></div>
-      <div class="foot"><button type="button" class="big" id="m-close">Back to the game</button><button type="button" id="m-map">Castle map</button></div></div>
+        <div class="row"><button type="button" id="m-sound">Sound: on</button><a href="practice.html#ledger">For parents</a></div></div>
+      <div class="foot"><button type="button" class="big" id="m-close">Play</button><button type="button" id="m-map">Castle map</button></div></div>
   </section>
 
   <section id="upgrade" class="over dim" hidden>
-    <div class="sheet small"><h2>Three falls in a row</h2><p class="lead" id="u-text"></p><div id="u-list"></div><p class="lead" id="u-how"></p>
-      <div class="foot"><button type="button" class="big" id="u-go">Keep fighting</button><button type="button" id="u-map">Earn coins on another level</button></div></div>
+    <div class="sheet small"><h2>Time to upgrade?</h2><p class="lead" id="u-text"></p><div id="u-list"></div><p class="lead" id="u-how"></p>
+      <div class="foot"><button type="button" class="big" id="u-go">Keep fighting</button><button type="button" id="u-map">Earn more coins</button></div></div>
   </section>
   <section id="ending" class="over dim" hidden>
-    <div class="sheet small"><h2 id="e-head"></h2><p class="lead" id="e-text"></p><div id="e-time"></div><div id="e-board"></div><div id="e-stats"></div><p class="lead" id="e-pay"></p>
+    <div class="sheet small"><h2 id="e-head"></h2><div id="e-time"></div><div id="e-board"></div><div id="e-stats"></div>
       <div class="foot"><button type="button" class="big" id="e-go">Next level</button><button type="button" class="big" id="e-again"></button><button type="button" id="e-map">Castle map</button></div></div>
   </section>
-  <section id="nogl" class="over dim" hidden><div class="sheet small"><h2>This device can't show the 3D world</h2><p class="lead">The Training Grounds have the same puzzles in 2D.</p><div class="foot"><a class="big" href="practice.html">Open Training Grounds</a></div></div></section>
+  <section id="nogl" class="over dim" hidden><div class="sheet small"><h2>This device can't show the 3D world</h2><p class="lead">You can still practise in 2D.</p><div class="foot"><a class="big" href="practice.html">Open practice</a></div></div></section>
 
   <script src="vendor/three.global.min.js"></script>
   <script src="engine/problems.js"></script>

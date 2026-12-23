@@ -60,10 +60,10 @@
   function open() {
     cur.open = true; cur.rig.visible = true; $("forge").hidden = false; const c = cur;
     if (cur.read) FW.ask.back(cur.rift, cur.exam); else { cur.reading = true; FW.ask.show(cur.rift, cur.exam, () => { c.reading = false; c.read = true; if (cur === c && c.open) paint(); }); }
-    if (!cur.miss) say(cur.phase === "build" ? (cur.kit ? cur.kit.intro : opener()) : cur.step ? "Your working is still here. Keep going." : "Your model is still here. Now the numbers."); paint();
+    if (!cur.miss) say(cur.phase === "build" ? (cur.kit ? cur.kit.intro : opener()) : cur.step ? "Keep going." : "Now find the numbers."); paint();
   }
   const thing = () => { const l = cur.rift.legend[cur.rift.legend.length - 1]; return l[cur.exam ? 1 : 0].replace(/s$/, ""); };
-  function opener() { const r = cur.rift, one = r.rows.find((x) => x.units === 1); return r.rows.some((x) => cur.st.rows[x.key].units) ? "" : cur.coach ? fill(`Give {${one.key}} 1 block first. Then ask: how many times as many does {a} have?`) : ""; }
+  function opener() { const r = cur.rift, one = r.rows.find((x) => x.units === 1); return r.rows.some((x) => cur.st.rows[x.key].units) ? "" : cur.coach ? fill(`Give {${one.key}} 1 block. How many blocks does {a} need?`) : ""; }
   function close() { cur.open = false; FW.ask.hide(); cur.rig.visible = false; $("forge").hidden = true; hideLabels(); }
   function leave() { close(); api.left(); }
   function hideLabels() { [slotEls, nameEls, kitEls].forEach((m) => Object.values(m).forEach((e) => (e.hidden = true))); }
@@ -74,7 +74,7 @@
     if (!cur || cur.phase !== "build" || cur.reading) return;
     const s = cur.st.rows[key], ms = cur.meshes[key], i = cur.rift.rows.findIndex((r) => r.key === key);
     if (d > 0) {
-      if (s.units >= MAX) { say(`${MAX} is plenty. A block is one equal share, not one ${thing()}, so you need far fewer.`, "soft"); FW.audio.soft(); return; }
+      if (s.units >= MAX) { say(`That is plenty. 1 block is a share, not 1 ${thing()}.`, "soft"); FW.audio.soft(); return; }
       s.units++;
       const m = group(cur.rig, s.units - 0.5, rowY(i) + 4, 0); box(m, 0.94, 1, 1, "#f0791f", 0, 0, 0, 0.95); box(m, 0.95, 0.1, 1.02, "#ffce6b", 0, 0.46, 0, 1.3);
       const p = new T.Mesh(planeGeo, label("1 unit")); p.position.z = 0.53; p.layers.set(1); m.add(p); m.userData.face = p;
@@ -115,7 +115,7 @@
     if (cur.phase !== "build") return;
     if (cur.kit) {
       const res = TR.CHECK[cur.rift.kind](cur.rift, cur.kit.state); if (!res.ok) { FW.audio.soft(); if (!res.free) { cur.errors++; cur.fails++; } say(cur.fails > 1 || !res.nudge ? res.msg : res.nudge, "soft"); paint(); return; }
-      cur.phase = "steps"; FW.audio.right(); say("That is the picture! Now find the numbers.", "good"); cur.kit.begin(); paint(); if (cur.breaks.includes(0)) { cur.phase = "wait"; api.after(0.9, () => { cur.phase = "steps"; pause(0); }); } return;
+      cur.phase = "steps"; FW.audio.right(); say("Correct! Now find the numbers.", "good"); cur.kit.begin(); paint(); if (cur.breaks.includes(0)) { cur.phase = "wait"; api.after(0.9, () => { cur.phase = "steps"; pause(0); }); } return;
     }
     const res = V.validateBuilder(cur.rift, cur.st), rows = cur.rift.rows, st = cur.st.rows;
     // Right ratio in small blocks, like 9 and 3 for 3 times as many: correct thinking, so fuse them and carry on.
@@ -124,12 +124,12 @@
     const real = rows.find((x) => x.units * cur.rift.unit + x.extra === st[x.key].units && st[x.key].units !== x.units);
     if (real && !cur.toldShare) { cur.toldShare = true; FW.audio.soft(); say(fill(`${st[real.key].units} would be the real number of ${thing()}s. A block is an equal share. {${rows.find((x) => x.units === 1).key}} is 1 share, so how many shares is {${rows[0].key}}?`), "hint"); return; }
     if (!res.ok) { cur.errors++; cur.fails++; FW.audio.soft(); say(fill(cur.fails === 1 ? res.nudges[0] : res.problems[0]), "soft"); return; }
-    cur.phase = "steps"; cur.sel = null; FW.audio.right(); say(cur.breaks.includes(0) ? "Your model is true!" : "Your model is true! Now find the numbers.", "good"); paint();
+    cur.phase = "steps"; cur.sel = null; FW.audio.right(); say(cur.breaks.includes(0) ? "Correct!" : "Correct! Now find the numbers.", "good"); paint();
     if (cur.breaks.includes(0)) { cur.phase = "wait"; api.after(0.8, () => { cur.phase = "steps"; pause(0); }); }
   }
   function fuse(f) {
     const c = cur, was = c.rift.rows.map((x) => c.st.rows[x.key].units); c.phase = "wait"; FW.audio.forge();
-    say(`${was.slice(0, 2).join(" and ")} is the right ratio! Every ${f} small blocks fuse into 1 unit.`, "good");
+    say(`${was.slice(0, 2).join(" and ")} is the right ratio! Every ${f} blocks join into 1.`, "good");
     c.rift.rows.forEach((row) => { const ms = c.meshes[row.key], ex = ms.extra; ms.units.forEach((m, n) => { const x0 = m.position.x, x1 = Math.floor(n / f) + 0.5; api.after(0.5, () => api.tween(0.7, (t) => { m.position.x = x0 + (x1 - x0) * t * t; }, () => { if (n % f) c.rig.remove(m); else api.tween(0.3, (t) => m.scale.setScalar(1 + Math.sin(t * Math.PI) * 0.25)); })); }); void ex; });
     api.after(1.7, () => { if (cur !== c) return; c.rift.rows.forEach((row) => { const ms = c.meshes[row.key]; ms.units = ms.units.filter((_, n) => n % f === 0); c.st.rows[row.key].units = ms.units.length; layExtra(row.key); }); c.phase = "build"; tidyTags(); paint(); if (c.rift.knowns.every((k) => c.st.placed[k.id])) check(); else { const k = c.rift.knowns.find((q) => !c.st.placed[q.id]); c.sel = k.id; say(`Now it reads ${c.rift.rows.map((x) => c.st.rows[x.key].units).slice(0, 2).join(" and ")}. Place the ${k.label} tag.`, "hint"); paint(); } });
   }
@@ -147,7 +147,7 @@
     if (v !== st.a) {
       cur.errors++; cur.miss = (cur.miss || 0) + 1; FW.audio.soft(); if (cur.kit && cur.kit.wrong) cur.kit.wrong(cur.step, v); paint();
       const trap = (st.traps || []).find((t) => t.v === v);
-      say(fill(trap ? tell(trap.msg) : cur.miss > 1 ? tell(st.hint) : cur.kit ? "Not yet. Look at the picture again." : "Not yet. Look at your model again."), "soft"); return;
+      say(fill(trap ? tell(trap.msg) : cur.miss > 1 ? tell(st.hint) : cur.kit ? "Not yet. Look at the picture." : "Not yet. Look at your model."), "soft"); return;
     }
     cur.miss = 0; if (cur.kit) cur.kit.step(cur.step, v); cur.step++; let wait = 0.9;
     if (st.unit) { cur.unitShown = true; Object.values(cur.meshes).forEach((m) => m.units.forEach((b) => { b.userData.face.material = label(String(v)); api.tween(0.3, (t) => b.scale.setScalar(1 + Math.sin(t * Math.PI) * 0.18)); })); }
@@ -163,8 +163,8 @@
   function hint() {
     const id = cur.phase === "build" ? "b" + cur.fails : "s" + cur.step;
     if (!cur.paid.has(id)) { cur.paid.add(id); cur.hints++; paint(); }
-    if (cur.phase === "build" && cur.kit) { const res = TR.CHECK[cur.rift.kind](cur.rift, cur.kit.state); say(res.ok ? `That looks right. Press ${cur.kit.go || "Forge it"}.` : res.msg, "hint"); }
-    else if (cur.phase === "build") { const res = V.validateBuilder(cur.rift, cur.st); say(fill(res.ok ? "That looks right to me. Press Forge it!" : res.problems[0]), "hint"); }
+    if (cur.phase === "build" && cur.kit) { const res = TR.CHECK[cur.rift.kind](cur.rift, cur.kit.state); say(res.ok ? "That looks right. Press Check." : res.msg, "hint"); }
+    else if (cur.phase === "build") { const res = V.validateBuilder(cur.rift, cur.st); say(fill(res.ok ? "That looks right. Press Check." : res.problems[0]), "hint"); }
     else if (cur.phase === "steps") say(fill(tell(cur.rift.steps[cur.step].hint)), "hint");
   }
   const coarse = matchMedia("(pointer: coarse)").matches; function say(t, cls) { const e = $("fsay"); e.textContent = coarse ? String(t).replace(/\bClick\b/g, "Tap") : t; e.className = cls || ""; }
@@ -172,7 +172,7 @@
   // ---- painting ----
   function paint() {
     const r = cur.rift, build = cur.phase === "build"; $("fdock").hidden = !!cur.reading;
-    const help = cur.hints > 0 || cur.errors > 1; $("fboon").textContent = cur.boss ? (help ? "" : cur.prize) : help ? "You still earn a power for solving it." : cur.errors ? "One slip is fine. The bonus still stands." : cur.prize; $("fnote").textContent = cur.kit ? (cur.exam && r.examNote) || cur.kit.note : `1 block = 1 equal share, not 1 ${thing()}`; $("f-reforge").textContent = (cur.kit && cur.kit.go) || "Forge it"; $("fside").hidden = !!cur.kit;
+    const help = cur.hints > 0 || cur.errors > 1; $("fboon").textContent = cur.boss ? (help ? "" : cur.prize) : help ? "" : cur.prize; $("fnote").textContent = cur.kit ? (cur.exam && r.examNote) || cur.kit.note || "" : cur.coach ? `1 block = 1 share, not 1 ${thing()}` : ""; $("f-reforge").textContent = "Check"; $("fside").hidden = !!cur.kit;
     $("fbuild").hidden = !build; $("fsteps").hidden = build; FW.ask.work(r, build ? -1 : cur.step, (s) => esc(fill(cur.exam && s.qx ? s.qx : s.q)), cur.phase === "done"); if (cur.reading) return;
     if (build && cur.kit) { $("frows").innerHTML = ""; cur.kit.controls($("frows")); $("f-reforge").classList.toggle("wait", !cur.kit.ready()); return; }
     $("f-reforge").classList.remove("wait");
@@ -188,7 +188,7 @@
       const tags = $("ftags"); tags.innerHTML = "";
       const ready = targets().length > 0;
       r.knowns.forEach((k) => { if (cur.st.placed[k.id]) return; const b = document.createElement("button"); b.type = "button"; b.className = "ntag" + (cur.sel === k.id ? " on" : ""); b.textContent = k.label; b.onclick = () => { cur.sel = cur.sel === k.id ? null : k.id; paint(); }; tags.appendChild(b); });
-      $("ftagnote").textContent = r.knowns.every((k) => cur.st.placed[k.id]) ? "All tags placed." : !ready ? "Build a bar for each one first." : cur.sel ? "Tap the ? on your model that this number counts." : "Pick a number tag.";
+      $("ftagnote").textContent = r.knowns.every((k) => cur.st.placed[k.id]) ? "" : !ready ? "" : cur.sel ? "Tap the ? where it belongs." : "Tap the number.";
     } else {
       const st = r.steps[Math.min(cur.step, r.steps.length - 1)];
       $("fask").textContent = cur.phase === "done" ? "Done!" : fill(cur.exam && st.qx ? st.qx : st.q); $("fval").textContent = typed || "?"; $("fval").classList.toggle("empty", !typed);

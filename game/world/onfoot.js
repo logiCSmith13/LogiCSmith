@@ -37,11 +37,11 @@
     run.plates.forEach((p, k) => { if (!put[k]) return; p.x = put[k][0]; p.z = put[k][1]; p.y = -0.7; p.a.o.position.set(p.x, -0.7, p.z); });
   }
   const asks = (s) => (run && run.o.exam && s.qx ? s.qx : s.q);
-  const touch = matchMedia("(pointer: coarse)").matches, HOW = { smash: (touch ? "Tap" : "Click") + " a jar to smash it. Press Done when you have finished.", pen: "Walk away from the post to stretch the garden, then press Set the fence.", stones: "Walk to the stone with your answer." };
+  const touch = matchMedia("(pointer: coarse)").matches, HOW = { smash: (touch ? "Tap" : "Click") + " a jar to smash it. Press Done when you have finished.", pen: "Walk to stretch the garden. Then press Check.", stones: "Walk to the stone with your answer." };
   function set() {
     const r = run.Q.rift, s = step(), n = r.steps.length, last = run.step === n - 1, mode = s.mode || "stones"; run.wait = Math.max(run.wait, 0.7); run.smashed = 0; if (mode === "stones") scatter();
     run.plates.forEach((p, k) => { p.used = mode === "stones"; p.n = p.used ? s.options[k].v : null; p.off = p.armed = false; p.a.glow.visible = true; p.a.dead.visible = false; p.e.textContent = p.used ? p.n : ""; p.e.className = "plate"; });
-    $("r-step").textContent = r.kind === "path" ? (last ? `Step ${n} of ${n}: the real question` : `Step ${run.step + 1} of ${n}: build up to Figure ${r.v.far}`) : `Step ${run.step + 1} of ${n}`; $("r-ask").textContent = asks(s); $("r-set").hidden = mode === "stones"; $("r-set").textContent = mode === "pen" ? "Set the fence" : "Done smashing"; if (run.pen) run.pen.live = mode === "pen";
+    $("r-step").textContent = r.kind === "path" ? (last ? `Step ${n} of ${n}` : `Step ${run.step + 1} of ${n}`) : `Step ${run.step + 1} of ${n}`; $("r-ask").textContent = asks(s); $("r-set").hidden = mode === "stones"; $("r-set").textContent = mode === "pen" ? "Set the fence" : "Done smashing"; if (run.pen) run.pen.live = mode === "pen";
     if (r.kind === "path") { const a = last ? [r.v.seen - 1, r.v.seen] : [run.step + 1, run.step + 2, run.step + 3], f = (k) => (k < 4 ? r.v.first[k - 1] : r.steps[k - 4].a); $("r-figs").innerHTML = a.map((k) => `<figure>${figure(r, k)}<figcaption>Figure ${k}: <b>${f(k)}</b></figcaption></figure>`).join(""); } else $("r-figs").innerHTML = "";
     say(HOW[mode], ""); FW.ask.work(r, run.step, (q) => FW.ask.esc(asks(q))); run.how = mode; status();
   }
@@ -72,7 +72,7 @@
   }
   function lay(m, k) { const p = run.pen; m.scale.set(p.w + 2 * k, 1, p.d + 2 * k); m.position.set(p.x + (p.sx * p.w) / 2, 0.09 + k * 0.02, p.z + (p.sz * p.d) / 2); m.material.uniforms.uD.value.set(p.w + 2 * k, p.d + 2 * k); m.material.uniforms.uIn.value = k; }
   function lock() { const p = run.pen; p.live = false; lay(p.inner, 0); if (run.Q.rift.v.big) { lay(p.outer, 1); p.outer.visible = true; } api.burst(v.set(p.x, 1.4, p.z), "#ffb04a", 30, 6); }
-  function confirm() { if (!run || run.reading || run.wait > 0) return; if (run.how === "smash") return choose({ x: pl.pos.x, z: pl.pos.z }); if (run.how !== "pen") return; const p = run.pen, res = TR.CHECK.pen(run.Q.rift, { x: p.w, z: p.d }); if (res.ok) return solved(pl.pos.x, pl.pos.z, run.Q.rift.v.big ? "That is the garden! Now the path goes round it." : "That is the garden!"); slip(res.msg); }
+  function confirm() { if (!run || run.reading || run.wait > 0) return; if (run.how === "smash") return choose({ x: pl.pos.x, z: pl.pos.z }); if (run.how !== "pen") return; const p = run.pen, res = TR.CHECK.pen(run.Q.rift, { x: p.w, z: p.d }); if (res.ok) return solved(pl.pos.x, pl.pos.z, run.Q.rift.v.big ? "Correct! Now the path goes round it." : "Correct!"); slip(res.msg); }
 
   // ---- every frame ----
   function pinned(id, show, x, y, z, text) { let e = run.labels[id]; if (!e) { e = run.labels[id] = document.createElement("div"); e.className = "klabel"; $("labels").appendChild(e); } if (e._t !== text) e.textContent = e._t = text; e.hidden = !show || !api.pin(e, x, y, z, "-50%"); }

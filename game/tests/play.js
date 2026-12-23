@@ -98,7 +98,7 @@ async function session(part, url) {
     for (const row of r.rows) { for (let k = 0; k < row.units * f; k++) await add(row.key); if (row.extra) await p.click(`.frow[data-row=${row.key}] .ex`); }
     await run(30); if (how !== "double") await tags(r); await run(2); await shot(`model-${i}`); await p.click("#f-reforge");
     if (f > 1) { assert(/right ratio/.test(await say()), "fuse: " + await say()); assert.equal(await errors(), 0, "a scaled model is not a mistake"); await run(30); await shot("fuse"); await run(50); assert.equal(+(await p.textContent(".frow[data-row=a] output")), r.rows[0].units); await tags(r); await p.click("#f-reforge"); }
-    assert(/true/.test(await say()), `model ${i} rejected: ` + await say()); return r;
+    assert(/Correct/.test(await say()), `model ${i} rejected: ` + await say()); return r;
   }
   const facesShow = () => ev(() => Object.values(FW.forge.cur().meshes)[0].units[0].userData.face.material.map.image.getContext("2d") && FW.forge.cur().unitShown === true);
   async function solve(r, trap) {
@@ -133,13 +133,13 @@ async function session(part, url) {
   c0[2] = await ev(() => FW.player.pl.pos.x); await p.mouse.down(); await p.waitForTimeout(230); await p.mouse.move(640, 300, { steps: 3 }); await p.mouse.move(740, 300, { steps: 6 }); await p.mouse.up(); await p.mouse.wheel(0, -300); await run(5);
   const c1 = await ev(() => [FW.player.cam.yaw, FW.player.cam.wantDist, FW.player.pl.pos.x]); assert(Math.abs(c1[0] - c0[0]) > 0.3 && c1[1] < c0[1] && Math.abs(c1[2] - c0[2]) < 0.1, "drag and scroll: " + [c0, c1]); await p.mouse.wheel(0, 300);
   // A cold anvil explains itself.
-  const a0 = await ev(() => FW.test.rifts[0].at.toArray()); await click(a0[0], 1, a0[2]); await run(80); assert.equal(await mode(), "play"); assert(/cold/.test(await p.textContent("#tip")));
+  const a0 = await ev(() => FW.test.rifts[0].at.toArray()); await click(a0[0], 1, a0[2]); await run(80); assert.equal(await mode(), "play"); assert(/crystals first/.test(await p.textContent("#tip")));
   }
   const had = await ev(() => FW.test.save.relics); const [from, to] = { gates: [0, 2], late: [2, 4] }[part] || [0, 4]; let clean = 0;
   for (let i = from; i < to; i++) {
     await doAct(i); if (part === "late" && i === 2) await read("wait"); await shot(`court-${part}-${i}`); await relic(i); const r = await ev((i) => FW.test.rifts[i].rift, i), kind = r.kind || "model";
     if (await ev((k) => FracturaTrials.ON_FOOT.includes(k), kind)) { await cross(i, r); await run(60); } else {
-      await toAnvil(i); if (kind === "model") await build(i, part === "gates" ? "gems" : ""); else await setUp(i, r); await run(30); if (part === "l2" && i === 0) { await p.click("#f-hint"); assert(/still earn/.test(await p.textContent("#fboon"))); }
+      await toAnvil(i); if (kind === "model") await build(i, part === "gates" ? "gems" : ""); else await setUp(i, r); await run(30); if (part === "l2" && i === 0) { await p.click("#f-hint"); assert.equal(await p.textContent("#fboon"), "", "the no-hint bonus is gone once a hint is used"); }
       if (kind === "tank") { const st = r.steps; await solve({ steps: st.slice(0, 1) }); await run(5); await p.click("#f-leave"); await run(20); assert.equal(await mode(), "play"); await toAnvil(i); assert.equal(await ev(() => FW.forge.cur().step), 1, "stepping away keeps your place"); await solve({ steps: st.slice(1) }); } else await solve(r, i === 0 || kind === "swap"); await run(20); await shot(`${kind}-end`); await run(60); }
     await shot(`gate-${part}-${i}`); await run(120); const m = await mode(); if (m === "boon") { clean++; if (clean === 1) await shot("boons"); const n = await p.locator("#b-list button").count(); assert.equal(n, await ev(() => FW.test.save.streak) ? 3 : 2, "help narrows the choice, nothing more"); await p.click("#b-list button"); } else assert.fail("every gate gives a power, got " + m); assert.equal(await mode(), "play"); await run(10);
     const n = await ev((i) => { const I = FW.realm.ISLES[i + 1], d = FW.realm.ISLES[i].dir, q = FW.realm.nearest(I.x - d[0] * (I.r - 4), I.z - d[1] * (I.r - 4), 6); return q; }, i);
@@ -170,7 +170,7 @@ async function session(part, url) {
   // Nobody can leave the stone: run at every edge.
   for (const [x, z] of [[-1, 0], [0, 1], [0, -1], [1, 0]]) { await ev(([x, z]) => { const { pl } = FW.player; for (let k = 0; k < 90; k++) { pl.vel.set(x * 14, 0, z * 14); pl.stun = 0.2; FW.test.tick(1 / 30); } }, [x, z]); assert(await ev(() => { const q = FW.player.pl.pos; return FW.realm.canWalk(q.x, q.z); }), "left the walkable floor"); }
   // The Ledger in the Training Grounds sees the same save.
-  await p.goto(url.replace("index", "practice") + "#ledger"); assert(/1 Rift/.test(await p.textContent("#ledger")), "ledger shows progress");
+  await p.goto(url.replace("index", "practice") + "#ledger"); assert(/1\s*Question solved/.test(await p.textContent("#ledger")), "ledger shows progress");
   }
   assert.deepEqual(errs.filter((e) => !/ERR_/.test(e)), []); console.log(part, "ok", Math.round((Date.now() - t0) / 1000) + "s"); await b.close();
 }
