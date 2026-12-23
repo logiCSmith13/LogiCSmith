@@ -118,7 +118,7 @@ Every question is at Primary 4 level for now (one setting, `GRADE` in `world/mai
 ### The castle: the first five of 18 floors
 | Level | Look | Boss | Its question | The smith's answer |
 | --- | --- | --- | --- | --- |
-| 1 The Infernal Depths | Lava, burning chains, a spiked throne | The Devil | Bar model | Flying swords |
+| 1 The Infernal Depths | Lava, burning chains, a spiked throne | The Demon | Bar model | Flying swords |
 | 2 The Black Dungeon | Cells, hanging cages, green torchlight | The Black Dragon, chained to the walls | Working backwards | Lightning |
 | 3 The Drowned Abyss | Sunken ruins, coral, kelp, whirlpools | The Leviathan | Before and after | Ice spears |
 | 4 The Dragon's Perch | Cliffs, nests and eggs under a grey sky | The Red Dragon, in front of the castle gate | Stacked model | Falling stars |

@@ -32,7 +32,7 @@ The castle is a prison for 18 ancient beings. You wake up at the bottom with no 
 ## Floors 1 to 5: in the game
 | Floor | Place | Guardian | How it falls | Last words | The reveal |
 | --- | --- | --- | --- | --- | --- |
-| 1 | The Infernal Depths | The Devil | His fire goes out. He turns to stone and crumbles | "You think I rule here? I am locked in. Same as you." | This castle is a prison. 18 seals hold 18 ancient beings. One seal just broke. Above you, something heavy drags its chains |
+| 1 | The Infernal Depths | The Demon | His fire goes out. He turns to stone and crumbles | "You think I rule here? I am locked in. Same as you." | This castle is a prison. 18 seals hold 18 ancient beings. One seal just broke. Above you, something heavy drags its chains |
 | 2 | The Black Dungeon | The Black Dragon | Its chains burst. It lifts its head once and turns to green light | "At last. No more chains." | Every chain carries the same mark. A black crown. A king locked the dragon in. But why? Water drips down the stairs. It tastes of salt |
 | 3 | The Drowned Abyss | The Leviathan | The whirlpool drags it back down | "He drowned my city. Do not say his name." | A drowned statue shows the king. Somebody has smashed its face. Far above, huge wings beat against the wind |
 | 4 | The Dragon's Perch | The Red Dragon | It loses its grip and falls off the cliff | "I was not guarding the castle. I was warning you." | From this cliff you can see the whole castle. It has no way out. One window is lit, at the very top. The gate swings open. From the inside |
@@ -75,7 +75,7 @@ From here the castle has carpets, books and clocks. The guardians are not monste
 The fight is the dragon's last lesson. It uses one attack from each guardian so far, and each one is answered with a method learned on that floor. It does not die. It bows, and the seventeenth seal opens gently.
 > "Go. Finish it."
 
-*Why it matters:* every reveal since floor 1 changes meaning here. The Devil's "same as you", the smashed statue, the frozen stairs and the questions on the gates were all pointing at him, and at you.
+*Why it matters:* every reveal since floor 1 changes meaning here. The Demon's "same as you", the smashed statue, the frozen stairs and the questions on the gates were all pointing at him, and at you.
 
 ## Floor 18: The Throne of Eternity
 **The Dark King.** A floating throne under a black sun. He is the shape from floor 5, and his eyes open the same way.

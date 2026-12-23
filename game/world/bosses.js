@@ -1,5 +1,5 @@
 /* FRACTURA 3D — the five guardians. Each is its own creature with its own way of moving:
-     demon      the Devil: horns, crown, trident, a furnace in his chest      level 1
+     demon      the Demon: horns, crown, trident, a furnace in his chest      level 1
      black      black dragon with torn wings, chained to the dungeon          level 2
      serpent    leviathan: a scaled neck out of the deep, coils and tentacles level 3
      red        red dragon in front of the castle gate                        level 4

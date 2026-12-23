@@ -58,7 +58,9 @@ fighting, racing and building their way to each question: bar models, suppositio
 | `index.html` | The app: profile setup → chat tab (Claude) + call tab (ElevenLabs) |
 | `prompt.js` | **Your teaching style.** The system prompt, MOE levels/subjects, 8 learning styles |
 | `script.js` | Profile storage, chat streaming, history, daily limits, voice widget |
-| `worker.js` | Tiny Cloudflare Worker that keeps your Claude API key secret |
+| `worker.js` | The file you paste into Cloudflare. Keeps your Claude API key secret. Built, so do not edit it |
+| `worker.src.js`, `build-worker.js` | Where the worker is written, and the command that builds it |
+| `tests/worker.test.mjs` | Attacks the worker on your own machine |
 | `mock-proxy.js` | Local fake tutor brain — test the app with no API key (see Local development) |
 | `config.js` | Proxy URL, ElevenLabs agent ID, daily caps, starter questions |
 | `styles.css` | All styling |
@@ -128,6 +130,10 @@ the model imitates concrete examples far better than abstract instructions:
    tutor warns students about exactly those.
 4. **Your sectioning of each topic** — how YOU break "volume" or "differentiation"
    into sub-parts. This makes the narrow-down questions match your teaching flow.
+
+**After any change to `prompt.js`, run `node build-worker.js` and paste the new
+`worker.js` into Cloudflare.** The tutor reads its instructions from the worker, not
+from the website.
 
 Keep `prompt.js` focused (a few thousand words is fine). The improvement loop:
 students use it → you skim conversations with them / ask for feedback → you spot a
