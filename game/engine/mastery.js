@@ -14,10 +14,19 @@
   const LR = 0.3;   // how fast mastery moves toward the latest solve quality
 
   const fresh = () => ({ xp: 0, coins: 0, streak: 0, lastDay: null, h: {}, history: [], codex: [], examSolves: 0, examClean: 0, created: Date.now() });
+  // A save can be damaged, edited or from another version. Any part of the wrong kind is dropped, so it goes back to its starting value and the game always opens.
+  const table = (x) => !!x && typeof x === "object" && !Array.isArray(x), number = (x) => Number.isFinite(x) && x >= 0 && x < 1e9, words = (x) => Array.isArray(x) && x.every((y) => typeof y === "string"), counts = (x) => Array.isArray(x) && x.every((y) => Number.isInteger(y) && y >= 0), step = (max) => (x) => Number.isInteger(x) && x >= 0 && x <= max;
+  const WHOLE = { xp: number, coins: number, streak: number, examSolves: number, examClean: number, h: table, history: (x) => Array.isArray(x) && x.every(table), codex: (x) => Array.isArray(x) && x.every(table), isle1: table },
+    CLIMB = { top: step(99), tide: step(99), stage: step(4), relics: number, clean: number, streak: number, clock: number, slips: number, falls: number, rush: number, door: (x) => x === null || step(4)(x), dry: Number.isFinite, boons: words, moves: words, weapons: words, armours: words, owned: words, bag: words, told: counts, shards: counts, grade: (x) => typeof x !== "object", drawn: table, met: table, runs: table, found: table, p5: table };
+  function mend(x, kinds) { Object.keys(kinds).forEach((k) => { if (x[k] !== undefined && !kinds[k](x[k])) delete x[k]; }); return x; }
+  function whole(x) {
+    if (!table(x)) return {}; mend(x, WHOLE); const c = x.isle1; if (x.h) Object.keys(x.h).forEach((k) => { if (!table(x.h[k]) || !["p", "attempts", "clean", "last"].every((q) => Number.isFinite(x.h[k][q]))) delete x.h[k]; });
+    if (c) { mend(c, CLIMB); [[c.runs, table], [c.found, counts]].forEach(([t, ok]) => t && Object.keys(t).forEach((k) => { if (!ok(t[k])) delete t[k]; })); Object.values(c.runs || {}).forEach((r) => mend(r, CLIMB)); } return x;
+  }
   let s = load();
 
   function load() {
-    try { const raw = get(KEY); if (raw) return Object.assign(fresh(), JSON.parse(raw)); } catch (e) { /* private mode etc. */ }
+    try { const raw = get(KEY); if (raw) return Object.assign(fresh(), whole(JSON.parse(raw))); } catch (e) { /* private mode etc. */ }
     return fresh();
   }
   function save() { put(KEY, JSON.stringify(s)); }
@@ -80,15 +89,15 @@
   }
   function addCoins(n) { s.coins = Math.max(0, s.coins + n); save(); }
   function addXp(n) { const a = level(s.xp); s.xp += n; save(); return level(s.xp) - a; }
-  const users = () => json("fractura.users", []), clean = (n) => String(n || "").replace(/[^\p{L}\p{N} _.-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 14);
+  const users = () => { const l = json("fractura.users", []); return Array.isArray(l) ? l.filter((n) => typeof n === "string" && n) : []; }, clean = (n) => String(n || "").replace(/[^\p{L}\p{N} _.-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 14);
   // Returns true when the player changed, so the page must reload. The first name on a device takes over the guest's progress.
   function setUser(name) {
     name = clean(name); if (!name || name === user) return false; const list = users(), known = list.find((n) => n.toLowerCase() === name.toLowerCase()); if (known) name = known; if (name === user) return false;
     if (!known) { if (!list.length && !user && get(BASE)) { put(keyOf(name), get(BASE)); try { localStorage.removeItem(BASE); if (LOCAL) keep(BASE, null); } catch (e) { /* fine */ } } if (!put("fractura.users", JSON.stringify(list.concat(name)))) return false; } return put("fractura.user", name);
   }
   // Best time per player for each floor of the castle.
-  const board = (lv) => (json(BOARD, {})[lv] || []).slice();
-  function addTime(lv, secs) { const all = json(BOARD, {}), n = user || "Guest", old = (all[lv] || []).find((r) => r.n === n), best = !old || secs < old.s, list = (all[lv] || []).filter((r) => r.n !== n).concat(best ? { n, s: secs, d: dayKey(Date.now()) } : old).sort((a, b) => a.s - b.s).slice(0, 50); all[lv] = list; put(BOARD, JSON.stringify(all)); return { list, best, rank: list.findIndex((r) => r.n === n) + 1, name: n }; }
+  const times = () => { const all = json(BOARD, {}); if (!table(all)) return {}; Object.keys(all).forEach((k) => (all[k] = Array.isArray(all[k]) ? all[k].filter((r) => table(r) && typeof r.n === "string" && number(r.s)) : [])); return all; }, board = (lv) => times()[lv] || [];
+  function addTime(lv, secs) { const all = times(), n = user || "Guest", old = (all[lv] || []).find((r) => r.n === n), best = !old || secs < old.s, list = (all[lv] || []).filter((r) => r.n !== n).concat(best ? { n, s: secs, d: dayKey(Date.now()) } : old).sort((a, b) => a.s - b.s).slice(0, 50); all[lv] = list; put(BOARD, JSON.stringify(all)); return { list, best, rank: list.findIndex((r) => r.n === n) + 1, name: n }; }
   function reset() { s = fresh(); save(); }
 
   global.FracturaMastery = { state: () => s, record, levelFor, level, levelProgress, isDue, dueOrder, activity, reset, save, addCoins, addXp, user: () => user, get, put, users, setUser, board, addTime };

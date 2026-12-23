@@ -40,15 +40,22 @@
   ];
   // Questions. The first climb meets every kind once, and each boss asks something its own level or the one below has taught.
   // After that, a level draws from a bag: kinds seen longest ago come first, so nothing repeats until everything has had a turn.
-  const FIRST = [["model", "mirror", "smash", "undo"], ["group", "change", "pack", "beam"], ["shop", "stack", "pen", "chart"], ["same", "path", "tank", "clock"], ["ell", "swap", "sums", "model"]], BOSS = [null, "undo", "change", "stack", "same"], ALL = [...new Set(FIRST.flat())];
+  // Each school level has its own topics. lv: the number level its questions are made at (engine/*.js).
+  const FIRST = [["model", "mirror", "smash", "undo"], ["group", "change", "pack", "beam"], ["shop", "stack", "pen", "chart"], ["same", "path", "tank", "clock"], ["ell", "swap", "sums", "model"]], BOSS = [null, "undo", "change", "stack", "same"];
+  const FIRST5 = [["model", "order", "field", "smash"], ["sail", "change", "measure", "percent"], ["rate", "stack", "pen", "beam"], ["same", "tank", "swap", "undo"], ["group", "order", "path", "sail"]], BOSS5 = [null, "field", "percent", "rate", "same"];
+  const GRADES = { 4: { name: "Primary 4", first: FIRST, boss: BOSS, lv: () => 0 }, 5: { name: "Primary 5", first: FIRST5, boss: BOSS5, lv: (k) => (k === "beam" ? 2 : 1) } };
+  // Saves can be damaged or edited, so nothing in them is trusted: an unknown school level is Primary 4.
+  const M = g.FracturaMastery, thing = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : {}), known = (x) => (Object.keys(GRADES).includes(String(x)) ? +x : 0), sv = (() => { try { return thing(M.state()); } catch (e) { return {}; } })(), isle = thing(sv.isle1), want = known(M.get("fractura.grade")); M.put("fractura.grade", "");
+  if (want && want !== (known(isle.grade) || 4)) { sv.isle1 = isle; isle.grade = want; isle.plan = null; Object.values(thing(isle.runs)).forEach((r) => (thing(r).plan = null)); }      // chosen on the starting screen: new questions, same climb
+  const grade = known(isle.grade) || 4, POOL = GRADES[grade], ALL = [...new Set(POOL.first.flat())];
   const mix = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   // Returns [[what you do, what you work out], …] for the four gates, and keeps the bag in the save.
   function draw(save, level) {
-    const seen = (save.drawn = save.drawn || {}), again = seen[level], boss = BOSS[level - 1] || "model", foot = g.FracturaTrials.ON_FOOT; save.bag = (save.bag || mix(ALL.slice())).filter((k) => ALL.includes(k)); ALL.forEach((k) => save.bag.includes(k) || save.bag.unshift(k)); let asks = again ? [] : FIRST[level - 1].slice();
-    while (asks.length < 4) { const ok = save.bag.filter((k) => !asks.includes(k) && k !== boss && (!foot.includes(k) || asks.filter((q) => foot.includes(q)).length < 2)); asks.push(ok[Math.floor(Math.random() * Math.min(5, ok.length))]); } save.bag = save.bag.filter((k) => !asks.includes(k)).concat(asks); seen[level] = true; const acts = again ? mix(THEMES[level - 1].acts.slice()) : THEMES[level - 1].acts; return asks.map((q, i) => [acts[i], q]);
+    const box = grade === 4 ? save : (save["p" + grade] = thing(save["p" + grade])), seen = (box.drawn = thing(box.drawn)), again = seen[level], boss = POOL.boss[level - 1] || "model", foot = g.FracturaTrials.ON_FOOT; box.bag = (Array.isArray(box.bag) ? box.bag : mix(ALL.slice())).filter((k) => ALL.includes(k)); ALL.forEach((k) => box.bag.includes(k) || box.bag.unshift(k)); let asks = again ? [] : POOL.first[level - 1].slice();
+    while (asks.length < 4) { const ok = box.bag.filter((k) => !asks.includes(k) && k !== boss && (!foot.includes(k) || asks.filter((q) => foot.includes(q)).length < 2)); asks.push(ok[Math.floor(Math.random() * Math.min(5, ok.length))]); } box.bag = box.bag.filter((k) => !asks.includes(k)).concat(asks); seen[level] = true; const acts = again ? mix(THEMES[level - 1].acts.slice()) : THEMES[level - 1].acts; return asks.map((q, i) => [acts[i], q]);
   }
   // Final fights share one shape of music: fast, driving, and in the key of the floor.
   THEMES.forEach((t) => (t.fight = { bpm: t.id === "spire" ? 152 : 138, root: t.music.root, scale: t.music.scale, bass: "x.xxx.xxx.xxx.xx", lead: t.id === "spire" ? "0.2.0.4.0.5.4.2.0.2.0.6.7...6..." : "0..0..4.0..0..3.0..0..5.4.3.1.0.", kind: "sawtooth", soft: 0.28, drum: "K.h.S.hkK.hkS.h.", stab: "x.......x.....x." }));
-  const s = (() => { try { return g.FracturaMastery.state().isle1 || {}; } catch (e) { return {}; } })(), level = Math.max(1, Math.min(THEMES.length, s.top ? s.tide || 1 : 1));
-  THEMES.forEach((t, i) => (t.boss.ask = BOSS[i])); Object.assign(FW, { THEMES, level, draw, theme: THEMES[level - 1], vec: (a, k) => `vec3(${a.map((x) => (x * (k || 1)).toFixed(5)).join(",")})` });
+  const s = isle, level = Math.max(1, Math.min(THEMES.length, s.top ? s.tide || 1 : 1));
+  THEMES.forEach((t, i) => (t.boss.ask = POOL.boss[i])); Object.assign(FW, { THEMES, level, draw, GRADES, grade, kinds: ALL, theme: THEMES[level - 1], vec: (a, k) => `vec3(${a.map((x) => (x * (k || 1)).toFixed(5)).join(",")})` });
 })(window);

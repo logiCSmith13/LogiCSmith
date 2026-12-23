@@ -98,5 +98,6 @@
         if (!st) { h.box(K.root, 0.09, v.H * U + 0.9, 0.09, "#46e6dc", s.cut * U, (v.H * U) / 2, 0.45, 1.3); h.box(K.root, 0.5, 0.28, 0.2, GOLD, s.cut * U, v.H * U + 0.5, 0.45, 1); } if (st > 1) K.lab("A", `${v.A} m²`, (v.w * U) / 2, (v.H * U) / 2, "mini good", 0.4); if (st > 2) K.lab("x", `${v.x} m`, (v.w + v.x / 2) * U + gap, v.h * U + 0.42, "good"); if (st > 3) K.lab("B", `${v.B} m²`, (v.w + v.x / 2) * U + gap, (v.h * U) / 2, "mini good", 0.4); },
       api: (K, set) => ({ note: "Each square = 1 m²", go: "Cut here", intro: "Make 1 cut to get 2 rectangles.", ready: () => s.cut > 0, bounds: () => ({ x0: -1.3, x1: v.W * U + 1.6, y0: -0.9, y1: v.H * U + 0.9 }), controls: (el) => stepper(el, "cut", "Cut (m from the left)", s.cut, (d) => set("cut", d, v.W - 1, "That is the end of the shape.")) }) });
   }
+  FW.kitbox = { kit, brick, cap, ORANGE, TEAL, BLUE, RED, CREAM, SLATE, GOLD };      // for kits3.js
   Object.assign(FW.kits, { group, change, stack, same, undo, clock, chart, mirror, shop, ell });
 })(window);

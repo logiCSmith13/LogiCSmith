@@ -1,8 +1,9 @@
+@font-face { font-family: "Rubik"; src: url("vendor/fonts/rubik-latin-wght-normal.woff2") format("woff2"); font-weight: 300 900; font-display: swap; }
 :root {
   --bg: #0b0d17; --bg2: #10142a; --panel: #161b33; --panel2: #1d2344; --line: #2a3260;
   --text: #eef1ff; --muted: #9aa3c7; --ember: #ff7a3d; --ember2: #ffb347; --cyan: #00e5d4;
   --violet: #6c5ce7; --ok: #3ddc84; --bad: #ff5470; --gold: #ffd166;
-  --radius: 14px; --font-head: "Sora", system-ui, sans-serif; --font-body: "Inter", system-ui, sans-serif;
+  --radius: 14px; --font-head: "Rubik", system-ui, sans-serif; --font-body: "Rubik", system-ui, sans-serif;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: radial-gradient(1200px 600px at 20% -10%, #24184a 0%, var(--bg) 55%), var(--bg); color: var(--text); font-family: var(--font-body); min-height: 100%; }

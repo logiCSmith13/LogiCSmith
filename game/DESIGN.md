@@ -109,11 +109,21 @@ Playtesters found four crystal hunts and four bar models repetitive. Each court 
 | Light beam | Angles | Pick the rule for the shape. The answer aims the beam, and a wrong one visibly misses |
 | The king's vault (on foot) | Fraction of a remainder | Smash 1/3 of the jars, then 1/4 of what is left. Each jar is 1 unit, so the real total follows |
 | The queen's garden (on foot) | Area and perimeter | Walk out a rectangle from a post until fence and area both fit, then find the path around it |
+| So much off a price, how much to pay | Percentage | Mark blocks of 10% on a bar |
+| So many in so many minutes, how long for the rest | Rate | Share the pile into 1 group for each minute |
+| Cloth for a sail | Area of a triangle | Build the rectangle with the same base and height |
+| Part of a part of a field | Fraction of a fraction | Shade columns, then rows, and see where they cross |
+| A gate with a sum on it | Order of operations | Walk to the part that comes first |
+| Oil in litres, flasks in millilitres | Decimals and units | Change the unit, take away, share |
 
-Rune stones were the playtester's favourite, so three of the seven kinds are now answered with the body, not a keypad.
+Rune stones were the playtester's favourite, so many kinds are now answered with the body, not a keypad.
 **Your working** is written up on the left, one line per solved step, the way a student would set it out on paper.
 
-Every question is at Primary 4 level for now (one setting, `GRADE` in `world/main.js`). Primary 5 and 6 versions of each are built and tested.
+**School levels.** The player picks Primary 4 or Primary 5 on the starting screen. It changes the questions and nothing else: the climb, coins and gear carry over,
+best times are kept apart, and each name has its own level. One table, `GRADES` in `world/themes.js`, holds what each school level needs:
+its topics for each floor, its boss questions and the size of its numbers. Primary 5 uses the last six rows above plus the shared topics, at Primary 5 number size, and
+leaves out the topics that belong to Primary 4 alone (time, money, bar charts, symmetry). Ratio, average, algebra and circles are Primary 6 and must not appear in it.
+Primary 6 is one more row in that table plus its own question families, in a new `engine/p6.js` with matching anvil puzzles and quick fire set.
 
 ### The castle: the first five of 18 floors
 | Level | Look | Boss | Its question | The smith's answer |

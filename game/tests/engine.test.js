@@ -1,9 +1,9 @@
 /* Run: node game/tests/engine.test.js */
 const path = require("path"), assert = require("assert");
-["problems", "comparison", "model", "trials", "topics", "mastery"].forEach((f) => require(path.join(__dirname, "../engine", f + ".js")));
+["problems", "comparison", "model", "trials", "topics", "p5", "mastery"].forEach((f) => require(path.join(__dirname, "../engine", f + ".js")));
 const P = globalThis.FracturaProblems, C = globalThis.FracturaComparison, V = globalThis.FracturaModel, M = globalThis.FracturaMastery;
 const canon = (r) => { const st = { rows: {}, placed: {} }; r.rows.forEach((x) => (st.rows[x.key] = { units: x.units, extra: !!x.extra })); r.knowns.forEach((k) => (st.placed[k.id] = k.target)); return st; };
-const shown = (r, ctx) => r.steps.forEach((s) => assert(typeof s.w === "string" && !/undefined|NaN|\.\d/.test(s.w) && new RegExp(`(^|\\D)${s.a}(\\D|$)`).test(s.w), "working line must show the step's answer: " + ctx + s.w));
+const shown = (r, ctx) => r.steps.forEach((s) => assert(typeof s.w === "string" && !(r.kind === "measure" ? /undefined|NaN|\.\d\d/ : /undefined|NaN|\.\d/).test(s.w) && new RegExp(`(^|\\D)${s.a}(\\D|$)`).test(s.w), "working line must show the step's answer: " + ctx + s.w));
 let n = 0, traps = 0;
 
 for (const v of C.VARIANTS) for (let lv = 0; lv <= 3; lv++) for (let i = 0; i < 800; i++) {
@@ -63,6 +63,13 @@ for (const k of TR.KINDS) for (let lv = 0; lv <= 3; lv++) for (let i = 0; i < 60
   if (k === "ell") { const [W, H, a, b] = q1; want = W * H - (W - a) * (H - b); assert(TR.CHECK.ell(r, { cut: a }).ok && !TR.CHECK.ell(r, { cut: a + 1 }).ok, ctx); }
   if (k === "pack") { const [T, c] = q1; want = Math.ceil(T / c); assert(T % c > 0, ctx); }
   if (k === "sums") { const [a, d, x] = q1; want = a + (a - d) - x; }
+  // Primary 5, each worked out from the exam wording alone, by another route than the generator's.
+  if (k === "percent") { const p = +w.match(/(\d+)%/)[1], W = nums(w).find((x) => x !== p) || p; want = Math.round((W * (100 - p)) / 100); assert(Math.abs(want - W * (1 - p / 100)) < 1e-6 && r.hook.includes(p + "%"), ctx); assert(TR.CHECK.percent(r, { cut: p / 10 }).ok && !TR.CHECK.percent(r, { cut: 10 - p / 10 }).ok && TR.CHECK.percent(r, { cut: 0 }).free, ctx); }
+  if (k === "rate") { const [T, m, N, s] = q1; want = one((x) => x * T === (N - s) * m); assert(TR.CHECK.rate(r, { cols: m }).ok && !TR.CHECK.rate(r, { cols: m + 1 }).ok && T % m === 0, ctx); }
+  if (k === "sail") { const [b, h, sl, c] = q1, foot = Math.sqrt(sl * sl - h * h); want = 0; for (let t = 0; t < 1000; t++) want += (b * (1 - (t + 0.5) / 1000) * h) / 1000; want = Math.round(want * c * 1e6) / 1e6; assert(Number.isInteger(foot) && foot === v.foot && b !== foot && sl > h && b <= 12 && h <= 12, ctx); assert(TR.CHECK.sail(r, { b, h }).ok && !TR.CHECK.sail(r, { b, h: sl }).ok && !TR.CHECK.sail(r, { b: h, h: b }).ok, ctx); }
+  if (k === "field") { const T = q1[0], [[, a, b], [, c, d]] = [...w.matchAll(/(\d)\/(\d)/g)].map((m) => m.map(Number)); let x = 0; for (let t = 0; t < T; t++) if (t % b < a && Math.floor(t / b) % d < c) x++; want = x; assert(T % (b * d) === 0, ctx); assert(TR.CHECK.field(r, { a, c }).ok && !TR.CHECK.field(r, { a: 0, c }).ok && !TR.CHECK.field(r, { a, c: 0 }).ok, ctx); }
+  if (k === "order") { const sum = w.match(/of (.+)\.$/)[1]; want = Function("return " + sum.replace(/−/g, "-").replace(/×/g, "*").replace(/÷/g, "/"))(); assert(r.hook.includes(sum) && !r.steps.some((s) => s.a <= 0), ctx); }
+  if (k === "measure") { const [big, use, e] = w.match(/\d+(\.\d+)?/g).map(Number), per = / m long/.test(w) ? 100 : 1000, all = Math.round(big * per); want = 0; for (let q = all - use; q >= e; q -= e) want++; assert((all - use) % e === 0 && !Number.isInteger(big), ctx); }
   if (r.legend.length) r.steps.forEach((s) => [s.hint, ...s.traps.map((t) => t.msg)].forEach((t) => { const x = r.legend.reduce((m, [a, b]) => m.split(a).join(b), t); assert(!/\b[Tt]he (Ali|Ben|Devi|Farah|Hui|Kumar|Mei|Raj|Siti|Wei|Zara)\b|undefined/.test(x), x); }));
   shown(r, ctx); r.steps.forEach((s) => assert(!TR.ON_FOOT.includes(k) || s.mode || s.options, ctx));
   assert.strictEqual(r.answer, want, ctx); assert.strictEqual(r.steps[r.steps.length - 1].a, want, ctx); assert(P.HEURISTICS[r.heuristic] && r.marks && r.hook && r.working.length, ctx);
@@ -71,8 +78,16 @@ for (const k of TR.KINDS) for (let lv = 0; lv <= 3; lv++) for (let i = 0; i < 60
   if (k === "beam") { assert(TR.CHECK.beam(r, { rule: v.rule }).ok); assert(TR.CHECK.beam(r, { rule: null }).free); }
 }
 // Quick fire: four different answers, one of them right, and every topic comes round.
-const QF = globalThis.FracturaQuick, topics = new Set(); for (let i = 0; i < 12000; i++) { const x = QF.next(), ctx = JSON.stringify(x); topics.add(x.topic); n++; assert(x.options.length === 4 && new Set(x.options).size === 4 && x.options.includes(x.a) && x.why && !/undefined|NaN|\?/.test(x.options.join() + x.why), ctx); const m = x.q.match(/^(\d+) ([×÷+−]) (\d+)$/); if (m) assert.strictEqual(+x.a, { "×": m[1] * m[3], "÷": m[1] / m[3], "+": +m[1] + +m[3], "−": m[1] - m[3] }[m[2]], ctx); }
-assert.strictEqual(topics.size, 10); assert.strictEqual(TR.KINDS.length, 18);
+const QF = globalThis.FracturaQuick, topics = new Set(); for (const grade of [4, 5]) { topics.clear(); for (let i = 0; i < 12000; i++) { const x = QF.next(grade), ctx = JSON.stringify(x); topics.add(x.topic); n++; assert(x.options.length === 4 && new Set(x.options).size === 4 && x.options.includes(x.a) && x.why && !/undefined|NaN|\?/.test(x.options.join() + x.why), ctx); const m = x.q.match(/^(\d+) ([×÷+−]) (\d+)$/); if (m) assert.strictEqual(+x.a, { "×": m[1] * m[3], "÷": m[1] / m[3], "+": +m[1] + +m[3], "−": m[1] - m[3] }[m[2]], ctx);
+  if (grade === 5) { const q = nums(x.q), a = parseFloat(x.a.replace(/[$\u00a0]/g, "")), is = (w, e) => assert(Math.abs(a - w) < 1e-6, (e || "") + ctx), f = (t) => { const [w, y] = / /.test(t) ? t.split(" ") : [0, t], [b, c] = y.split("/"); return c ? +w + b / c : +w; }, d = x.q.match(/^[\d.]+/); assert(x.options.every((o) => !/-|^\$?0(\D|$)(?!\.)/.test(o) || /^0\.\d/.test(o)), "odd option " + ctx); const vals = x.options.map((o) => (/\//.test(o) ? f(o) : parseFloat(o.replace(/[$\u00a0]/g, "")))); if (x.id !== "back") assert(new Set(vals.map((y) => y.toFixed(5))).size === 4, "two right answers? " + ctx);
+    ({ pct: () => is((q[0] * q[1]) / 100), topct: () => is((q[0] / q[1]) * 100), frompct: () => assert(Math.abs(f(x.a) - q[0] / 100) < 1e-9, ctx), sale: () => is(q[0] * (1 - q[1] / 100)), gst: () => { const p = +x.q.match(/(\d+)%/)[1], W = +x.q.match(/\$(\d+)/)[1]; is((W * p) / 100); }, up: () => is(d[0] * +x.q.split("× ")[1]), down: () => is(d[0] / +x.q.split("÷ ")[1]), km: () => is(d[0] * (/m in cm/.test(x.q) && !/km/.test(x.q) ? 100 : 1000)), back: () => is(d[0] / 1000), cube: () => is(q[0] ** 3), cuboid: () => is(q[0] * q[1] * q[2]), tri: () => is((q[0] * q[1]) / 2),
+      fof: () => assert(Math.abs(f(x.a) - (q[0] * q[2]) / (q[1] * q[3])) < 1e-9, ctx), fn: () => is((q[0] / q[1]) * q[2]), mix: () => { const [l, r2] = x.q.split(" + "); assert(Math.abs(f(x.a) - f(l) - f(r2)) < 1e-9, ctx); }, opp: () => is(q[0]), point: () => is(360 - q[0] - q[1]), iso: () => is(180 - 2 * q[0]), para: () => is(180 - q[0]), per: () => is(q[0] / q[1]), fill: () => is(q[0] * q[2]), roundk: () => is(Math.round(+x.q.match(/[\d\u00a0]+/g).find((y) => /\d\u00a0\d/.test(y)).replace(/\u00a0/g, "") / 1000) * 1000), million: () => { const N = x.q.match(/[\d\u00a0]{6,}/)[0].replace(/\u00a0/g, ""), g = x.q.match(/digit (\d)/)[1]; is(+g * 10 ** (N.length - 1 - N.indexOf(g))); },
+      first: () => is(eval(x.q.replace(/−/g, "-").replace(/×/g, "*"))), brack: () => is(eval(x.q.replace(/×/g, "*"))), plusx: () => is(eval(x.q.replace(/×/g, "*"))) }[x.id] || (() => assert.fail("no check for " + x.id)))(); }
+  }
+  assert.strictEqual(topics.size, grade === 4 ? 10 : 9); } assert.strictEqual(TR.KINDS.length, 24);
+// The list of topics a school level can meet: nothing from Primary 6 in Primary 5, nothing from Primary 5 in Primary 4.
+for (const [k, h] of Object.entries(P.HEURISTICS)) assert(!h.grades || h.grades.every((g) => g === 4 || g === 5), k);
+for (let i = 0; i < 3000; i++) for (const k of TR.KINDS.slice(18)) { const r = TR.generate(k, 1), t = r.hook + r.word; assert(!/ratio|average|\bx\b|circle|radius|speed/i.test(t), t); assert(r.steps.every((s) => String(s.a).length <= 5), t); }
 // Reviews pay double coins, as the map says.
 const r = C.generate("total", 1), base = { hints: 0, errors: 0, seconds: 200 };
 const one = M.record(r, base), two = M.record(r, Object.assign({ due: true }, base));

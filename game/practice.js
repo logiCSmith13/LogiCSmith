@@ -301,7 +301,7 @@
   function renderLedger() {
     const s = M.state(), wrap = $("#ledger"), total = s.history.length, clean = s.history.filter((e) => e.q === 1).length;
     const act = M.activity(14), max = Math.max(1, ...act.map((a) => a.n)), pts = act.map((a, i) => `${(i / 13) * 100},${60 - (a.n / max) * 55}`).join(" ");
-    const tried = P.LEDGER.filter((h) => s.h[h] && s.h[h].attempts), rest = P.LEDGER.filter((h) => !tried.includes(h)), pc = (x) => Math.round(x * 100) + "%";
+    const tried = P.LEDGER.filter((h) => s.h[h] && s.h[h].attempts), grade = +((s.isle1 || {}).grade) || 4, rest = P.LEDGER.filter((h) => !tried.includes(h) && (P.HEURISTICS[h].grades || [grade]).includes(grade)), pc = (x) => Math.round(x * 100) + "%";
     const rows = tried.map((h) => { const H = P.HEURISTICS[h], x = s.h[h]; return `<tr><td>${H.emoji} <b>${esc(H.name)}</b></td><td><div class="bar"><div style="width:${pc(x.p)}"></div></div>${pc(x.p)}</td><td>${x.attempts}</td><td>${pc(x.clean / x.attempts)}</td></tr>`; }).join("");
     wrap.innerHTML = `
       <div class="ledger-grid">

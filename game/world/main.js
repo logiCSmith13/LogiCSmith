@@ -5,7 +5,7 @@
   const T = g.THREE, FW = g.FW, M = g.FracturaMastery, C = g.FracturaComparison, R = FW.realm, A = FW.actors, G = FW.gfx, { ISLES } = R, { pl, cam } = FW.player;
   const $ = (id) => document.getElementById(id), calm = matchMedia("(prefers-reduced-motion: reduce)").matches, coarse = matchMedia("(pointer: coarse)").matches;
 
-  const TH = FW.theme, FLOORS = FW.THEMES, LV = FW.level, GRADE = 0;      // GRADE 0: every question at Primary 4. 1 to 3 climb through Primary 5 and 6.
+  const TH = FW.theme, FLOORS = FW.THEMES, LV = FW.level, GRADE = FW.GRADES[FW.grade].lv, BOARD = (n, g) => ((g || FW.grade) === 4 ? n : `p${g || FW.grade}-${n}`);      // each school level has its own topics, number sizes and best times
   // Powers from the gates. They last for this level only. Each one must be big enough to feel, and must show on screen while it works.
   const BOONS = [
     { id: "wave", name: "Ember Wave", text: "Every swing hits all enemies around you.", sign: "✹" }, { id: "step", name: "Stormstep", text: "Roll 2× as far and 2× as often.", sign: "↯" },
@@ -29,7 +29,7 @@
   delete save.shards; save.tide = LV; save.boons = save.boons.map((b) => (b === "luck" ? "heart" : b)); const FOUND = (save.found[LV] = save.found[LV] || []);
   
   // Four gates and a boss. Each court pairs something to DO with something to WORK OUT. The plan is drawn once per visit and saved, so a reload never changes it.
-  if (!save.plan || save.plan.length !== 4) { save.plan = FW.draw(save, LV); M.save(); }
+  if (!Array.isArray(save.plan) || save.plan.length !== 4 || !save.plan.every((q) => Array.isArray(q) && FW.kinds.includes(q[1]))) { save.plan = FW.draw(save, LV); M.save(); }
   const COURTS = [{ kind: "chest" }, { kind: "golem" }, { kind: "tower" }, { kind: "golem", exam: true }].map((c, k) => Object.assign(c, { name: TH.courts[k], act: save.plan[k][0], ask: save.plan[k][1] })).concat({ name: TH.boss.name, boss: true, ask: TH.boss.ask || "model" });
   const HEARTS = () => MV.hearts(), S = { mode: "title", hold: 0, embers: 0, time: 0, ward: 0, court: -1, hp: 5, heal: 0, combo: 0, lastHit: -9, freeze: 0, ready: false }, TR = g.FracturaTrials, FO = FW.foes, QU = FW.quests, RU = FW.rush;
   const tweens = [], timers = [], ores = [], urns = [], rifts = [], tags = [];
@@ -69,7 +69,7 @@
     R.settle();
     ISLES.forEach((I, i) => {
       const D = COURTS[i], [dx, dz] = I.dir, k = D.boss ? -9 : 3.4, at = new T.Vector3(I.x + dx * k, 0, I.z + dz * k), face = Math.atan2(-dx, -dz), an = A.anvil(); put(an.o, at.x, at.z, face); R.block(at.x, at.z, 0.9); an.lit.visible = !!D.boss;
-      const kind = D.ask === "model" ? null : D.ask, rift = kind ? TR.generate(kind, GRADE) : C.generate(D.boss ? "trio" : TH.ask, GRADE, { pair: D.kind, boss: TH.boss.name });
+      const kind = D.ask === "model" ? null : D.ask, rift = kind ? TR.generate(kind, GRADE(kind)) : C.generate(D.boss ? "trio" : TH.ask, GRADE("model"), { pair: D.kind, boss: TH.boss.name });
       rifts.push({ i, D, kind, rift, an, at, dir: I.dir, started: false, boss: !!D.boss }); spots.push([at.x, at.z, 2.8]);
       if (!D.boss) [1, -1].forEach((s, n) => { const x = I.x + dx * 6 - dz * s * -5, z = I.z + dz * 6 + dx * s * -5, o = put(A.keeper(D.kind, !n), x, z, face); R.block(x, z, 0.8); spots.push([x, z, 1.9]); if (!D.exam && !kind) { const r = rift.rows; tag(o, { tower: n ? 3.2 : 4.6, golem: n ? 2.8 : 3.7, chest: 2.1 }[D.kind], n ? `<b>${r[1].game}</b>` : `<b>${r[0].game}</b>`, i); } });
     });
@@ -131,7 +131,7 @@
   const HELP = 10;                                                        // seconds added for each hint or slip
   function ranks(list, me) { return `<ol class="ranks">${list.slice(0, 5).map((x) => `<li${x.n === me ? ' class="me"' : ""}><span>${FW.ask.esc(x.n)}</span><b>${clock(x.s)}</b></li>`).join("")}</ol>`; }
   function bossWon(quiet) {
-    const w = reward(S.boss), extra = coins(50), last = LV === FLOORS.length, total = Math.round(save.clock) + save.slips * HELP, r = M.addTime(LV, total); M.addXp(50); $("e-head").textContent = `Level ${LV} cleared!`;
+    const w = reward(S.boss), extra = coins(50), last = LV === FLOORS.length, total = Math.round(save.clock) + save.slips * HELP, r = M.addTime(BOARD(LV), total); M.addXp(50); $("e-head").textContent = `Level ${LV} cleared!`;
     $("e-time").innerHTML = `<b>${clock(total)}</b><span>${r.best ? "<em>New best!</em> " : ""}${save.slips ? `${HELP} s added for each hint or mistake (${save.slips})` : "No hints, no mistakes!"}</span>`; $("e-board").innerHTML = `<h3>Fastest times</h3>` + ranks(r.list, r.name) + (r.rank > 5 ? `<p class="lead">You are number ${r.rank}.</p>` : ""); $("e-stats").textContent = `+${w.coins + extra} coins. Relics found: ${FOUND.length} of 4.${last ? " More floors are on the way." : ""}`; $("e-go").innerHTML = last ? "Castle map<small>Play any level</small>" : `Next level<small>${cap(rate(LV + 1))}</small>`; $("e-map").hidden = last;
     $("e-again").innerHTML = `Play again<small>New questions</small>`;
     delete save.runs[LV]; const next = last ? 1 : LV + 1; Object.assign(save, { top: Math.min(FLOORS.length, Math.max(save.top, LV + 1)), won: save.won || last, tide: next }, FRESH(), save.runs[next] || {}); const told = save.told.includes(LV); if (!told) save.told.push(LV); M.save();      // saved before the story plays, so closing the game now loses nothing
@@ -146,11 +146,17 @@
   // The same level once more: new questions, no powers, a new clock. Relics already found stay found.
   function replay() { if (save.tide !== LV && save.stage) stash(save.tide); delete save.runs[LV]; Object.assign(save, FRESH(), { tide: LV }); M.save(); again(true); }
   const tester = () => /^test(er)?$/i.test(M.user()), opened1 = () => (tester() ? FLOORS.length : save.top);      // the name Test opens every floor and always shows the story, for trying the game out
+  let level = FW.grade, chose = false;                                    // the school level picked on the starting screen. It takes effect on Play.
   function castle() {
-    const w = $("floors"); w.innerHTML = ""; FLOORS.map((f, k) => [f, k + 1]).reverse().forEach(([f, n]) => { const b = document.createElement("button"), open = n <= opened1(), mine = M.board(n).find((x) => x.n === (M.user() || "Guest")); b.type = "button"; b.dataset.floor = n; b.disabled = !open; b.className = n === LV ? "on" : ""; b.innerHTML = `<i>${n}</i><span><b>${f.name}</b><small>${!open ? "Locked" : mine ? "Best time " + clock(mine.s) : n === LV && save.stage ? `Gate ${save.stage + 1}` : ""}${open ? `${mine || (n === LV && save.stage) ? ". " : ""}${cap(rate(n))}` : ""}</small></span>`; b.onclick = () => enter(n); w.appendChild(b); });
-    $("names").innerHTML = ""; M.users().filter((n) => n !== M.user()).slice(-4).forEach((n) => { const b = document.createElement("button"); b.type = "button"; b.textContent = n; b.onclick = () => { if (M.setUser(n)) { M.save = () => {}; again(false); } }; $("names").appendChild(b); }); $("name").value = M.user();
+    $("grade").innerHTML = ""; Object.entries(FW.GRADES).forEach(([n, x]) => { const b = document.createElement("button"); b.type = "button"; b.dataset.grade = n; b.textContent = x.name; b.setAttribute("aria-pressed", +n === level); b.onclick = () => { level = +n; chose = true; castle(); }; $("grade").appendChild(b); }); const typed = chose ? $("name").value : M.user();
+    const w = $("floors"); w.innerHTML = ""; FLOORS.map((f, k) => [f, k + 1]).reverse().forEach(([f, n]) => { const b = document.createElement("button"), open = n <= opened1(), mine = M.board(BOARD(n, level)).find((x) => x.n === (M.user() || "Guest")); b.type = "button"; b.dataset.floor = n; b.disabled = !open; b.className = n === LV ? "on" : ""; b.innerHTML = `<i>${n}</i><span><b>${f.name}</b><small>${!open ? "Locked" : mine ? "Best time " + clock(mine.s) : n === LV && save.stage ? `Gate ${save.stage + 1}` : ""}${open ? `${mine || (n === LV && save.stage) ? ". " : ""}${cap(rate(n))}` : ""}</small></span>`; b.onclick = () => enter(n); w.appendChild(b); });
+    $("names").innerHTML = ""; M.users().filter((n) => n !== M.user()).slice(-4).forEach((n) => { const b = document.createElement("button"); b.type = "button"; b.textContent = n; b.onclick = () => { if (M.setUser(n)) { M.save = () => {}; again(false); } }; $("names").appendChild(b); }); $("name").value = typed;
   }
-  function enter(n) { if (M.setUser($("name").value)) { M.save = () => {}; return again(!n); } if (n) goFloor(n); else play(); }      // a new name has its own save, so load it fresh
+  function enter(n) {
+    const old = M.users().map((q) => q.toLowerCase()), move = M.setUser($("name").value), fresh = move && !old.includes(M.get("fractura.user").toLowerCase());
+    if (fresh || chose) M.put("fractura.grade", String(level));           // a new player starts at the level shown. A known one keeps theirs unless it was changed here.
+    if (move) { M.save = () => {}; return again(!n); } if (level !== FW.grade) { if (n && n !== LV) return goFloor(n); M.save(); return again(true); } M.put("fractura.grade", ""); if (n) goFloor(n); else play();
+  }      // a new name has its own save, so load it fresh
 
   // ---- modes and menus ----
   function setMode(m) { S.mode = m; $("hud").hidden = m !== "play"; Object.keys(FW.player.keys).forEach((k) => (FW.player.keys[k] = false)); if (m !== "play") { tags.forEach((t) => (t.e.hidden = true)); $("aim").hidden = $("aim2").hidden = true; } if (m === "forge") $("banner").hidden = $("tip").hidden = true; document.body.dataset.mode = m; if (m !== "forge" && !OF.run()) FW.ask.hide(); }
@@ -261,7 +267,7 @@
   }
   const pin = (e, x, y, z, base) => { v.set(x, y, z).project(camera); e.style.transform = `translate(-50%,${base}) translate(${((v.x + 1) / 2) * innerWidth}px,${((1 - v.y) / 2) * innerHeight}px)`; return v.z < 1; };
   // Like pin, but the label stops at the screen edge, so an answer is never hidden.
-  const pinIn = (e, x, y, z, top, left) => { v.set(x, y, z).project(camera); const px = Math.max(34 + (left || 0), Math.min(innerWidth - 34, ((v.x + 1) / 2) * innerWidth)), py = Math.max(top, Math.min(innerHeight - (px > innerWidth - 190 ? 128 : 26), ((1 - v.y) / 2) * innerHeight)); e.style.transform = `translate(-50%,-50%) translate(${px}px,${py}px)`; return [px, py]; };
+  const pinIn = (e, x, y, z, top, left, half) => { v.set(x, y, z).project(camera); const w = Math.max(34, half || 0), px = Math.max(w + (left || 0), Math.min(innerWidth - w, ((v.x + 1) / 2) * innerWidth)), py = Math.max(top, Math.min(innerHeight - (px > innerWidth - 190 ? 128 : 26), ((1 - v.y) / 2) * innerHeight)); e.style.transform = `translate(-50%,-50%) translate(${px}px,${py}px)`; return [px, py]; };
   function moveTags() {
     if (S.mode !== "play") return; tags.forEach((t) => { const p = t.obj.position, near = t.rel ? t.rel.live && Math.hypot(p.x - pl.pos.x, p.z - pl.pos.z) < 14 : Math.hypot(p.x - pl.pos.x, p.z - pl.pos.z) < 8.5 && (t.i === save.stage || t.i < 0); t.e.hidden = !near; if (near) pin(t.e, p.x, t.up, p.z, "-100%"); });
     // One arrow always points at the next thing to do.
@@ -301,7 +307,7 @@
     $("go").onclick = () => enter(); $("name").onkeydown = (e) => { if (e.key === "Enter") enter(); }; castle(); $("b-menu").onclick = () => menu(true); document.querySelectorAll("#tabs button").forEach((b) => (b.onclick = () => camp(b.dataset.tab))); pictures(); $("m-close").onclick = () => menu(false); $("u-go").onclick = advised; $("u-map").onclick = () => { M.save(); again(false); }; $("m-map").onclick = () => { M.save(); again(false); }; $("m-sound").onclick = () => { $("m-sound").textContent = "Sound: " + (FW.audio.toggle() ? "on" : "off"); }; $("e-go").onclick = () => again(LV < FLOORS.length); $("e-again").onclick = replay; $("e-map").onclick = () => again(false); addEventListener("pagehide", () => S.mode !== "title" && S.mode !== "end" && M.save());
     $("go").textContent = save.stage || LV > 1 ? "Continue" : "Play"; document.body.dataset.mode = "title"; document.body.dataset.theme = TH.id;
     G.compile(); G.probe(18); let last = performance.now(); const loop = (now) => { requestAnimationFrame(loop); const ms = now - last; last = now; if (FW.manual) return; if (G.probed(ms)) return; if (ms > 0 && ms < 500) fps += (1000 / ms - fps) * 0.05; tick(Math.min(0.05, ms / 1000)); if (!document.hidden && S.time > 1) G.pace(ms); render(); }; requestAnimationFrame(loop);
-    FW.test = { S, save, rifts, ores, foes: FO, quests: QU, urns, COURTS, LV, tick, render, camera, scene, info: () => G.info(), openRift, strike, bossWon: (res) => { S.boss = res; bossWon(true); } };       // used by tests/play.js
+    FW.test = { S, save, board: () => M.board(BOARD(LV)), rifts, ores, foes: FO, quests: QU, urns, COURTS, LV, tick, render, camera, scene, info: () => G.info(), openRift, strike, bossWon: (res) => { S.boss = res; bossWon(true); } };       // used by tests/play.js
     if (M.get("fractura.go")) { M.put("fractura.go", ""); play(); }
   }
   boot();

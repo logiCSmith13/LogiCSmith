@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
   <title>FRACTURA</title>
   <meta name="description" content="A dark-fantasy adventure where drawing the bar model opens the gate. PSLE maths problem solving for ages 10 to 12." />
@@ -58,7 +59,7 @@
 
   <section id="title" class="over">
     <div class="brand"><h1>Fractura</h1><p>Fight, solve and climb the castle</p>
-      <div id="who"><label for="name">Your name</label><input id="name" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Nickname" /><button type="button" class="big" id="go">Play</button></div><div id="names"></div>
+      <div id="who"><label for="name">Your name</label><input id="name" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Nickname" /><div id="grade" role="group" aria-label="School level"></div><button type="button" class="big" id="go">Play</button></div><div id="names"></div>
       <nav><a href="practice.html#map">Practice</a><a href="practice.html#ledger">For parents</a></nav>
     </div>
     <div id="floors" aria-label="Castle levels"></div>
@@ -98,6 +99,7 @@
   <script src="engine/model.js"></script>
   <script src="engine/trials.js"></script>
   <script src="engine/topics.js"></script>
+  <script src="engine/p5.js"></script>
   <script src="engine/mastery.js"></script>
   <script src="world/vox.js"></script>
   <script src="world/themes.js"></script>
@@ -111,6 +113,7 @@
   <script src="world/moves.js"></script>
   <script src="world/kits.js"></script>
   <script src="world/kits2.js"></script>
+  <script src="world/kits3.js"></script>
   <script src="world/forge.js"></script>
   <script src="world/onfoot.js"></script>
   <script src="world/quests.js"></script>

@@ -162,6 +162,7 @@
     return done(r, z, [`${a} − ${d} = ${b}`, `${a} + ${b} = ${t}`, `${t} − ${s} = ${z}`]);
   }
 
+  Object.assign(TR.kit, { some, qx, done, say, NAMES });                  // p5.js builds on the same parts
   // Is the player's picture right?
   const no = (msg, nudge) => ({ ok: false, msg, nudge }), free = (msg) => ({ ok: false, free: true, msg }), ok = { ok: true };
   TR.add("group", group, (r, s) => (s.a === r.v.a && s.b === r.v.b ? ok : !s.a && !s.b ? free("Put them in first, one kind at a time.") : no(`One set has ${r.v.a} of the first kind and ${r.v.b} of the second.`, "Read the first sentence again. What is in one set?")));
@@ -194,8 +195,9 @@
     round4: () => { const s = rnd(3, 12); return Q("Shapes", `A square has sides of ${s} cm. Its perimeter?`, `${4 * s} cm`, [s * s, 2 * s, 3 * s, 4 * s + 4, 4 * s + 2].map((v) => v + " cm"), `4 × ${s} = ${4 * s}`); }, area: () => { const a = rnd(3, 9), b = rnd(3, 9); return Q("Shapes", `A rectangle is ${a} cm by ${b} cm. Its area?`, `${a * b} cm²`, [2 * (a + b), a + b, a * b + a, a * b - b, a * b + 1].map((v) => v + " cm²"), `${a} × ${b} = ${a * b}`); }, sides: () => { const n = rnd(3, 6), [s, k] = pick([["triangle", 3], ["square", 4], ["pentagon", 5], ["hexagon", 6]]); return Q("Shapes", `How many sides do ${n} ${s}s have altogether?`, n * k, near(n * k, [k, -k, n, 1, -1]), `${n} × ${k} = ${n * k}`); },
     share: () => { const d = pick([2, 3, 4, 5]), n = d * rnd(3, 9); return Q("Fractions", `1/${d} of ${n}`, n / d, near(n / d, [1, -1, 2, d]), `${n} ÷ ${d} = ${n / d}`); }, next: () => { const a = rnd(2, 12), d = rnd(3, 9); return Q("Patterns", `${a}, ${a + d}, ${a + 2 * d}, ${a + 3 * d}, …?`, a + 4 * d, near(a + 4 * d, [1, -1, d, 2, -2]), `Add ${d} each time`); },
   };
-  let bag = [], last = "";
+  // sets: one for each school level. p5.js adds its own.
+  const sets = { 4: QUICK }, bags = {}; let last = "";
   // Every topic comes round before any comes twice.
-  function quick() { if (!bag.length) { bag = Object.keys(QUICK).sort(() => Math.random() - 0.5); if (bag[0] === last) bag.push(bag.shift()); } const k = (last = bag.shift()), x = QUICK[k](); x.id = k; for (let n = 1; x.wrong.length < 3; n++) { const m = String(x.a).match(/^(\$?)(\d+)(.*)$/), w = m ? `${m[1]}${+m[2] + n}${m[3]}` : "?"; if (w !== x.a && !x.wrong.includes(w)) x.wrong.push(w); } x.options = some(x.wrong, 3).concat(x.a).sort(() => Math.random() - 0.5); return x; }
-  global.FracturaQuick = { KINDS: Object.keys(QUICK), next: quick, make: (k) => QUICK[k]() };
+  function quick(grade) { const SET = sets[grade] || QUICK, id = sets[grade] ? grade : 4, bag = bags[id] || (bags[id] = []); if (!bag.length) { bag.push(...Object.keys(SET).sort(() => Math.random() - 0.5)); if (bag[0] === last) bag.push(bag.shift()); } const k = (last = bag.shift()), x = SET[k](); x.id = k; for (let n = 1; x.wrong.length < 3; n++) { const m = String(x.a).match(/^(\$?)(\d+)(.*)$/), w = m ? `${m[1]}${+m[2] + n}${m[3]}` : "?"; if (w !== x.a && !x.wrong.includes(w)) x.wrong.push(w); } x.options = some(x.wrong, 3).concat(x.a).sort(() => Math.random() - 0.5); return x; }
+  global.FracturaQuick = { KINDS: Object.keys(QUICK), sets, next: quick, make: (k, grade) => (sets[grade] || QUICK)[k]() };
 })(typeof window !== "undefined" ? window : globalThis);

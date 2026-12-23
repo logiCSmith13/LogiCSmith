@@ -20,18 +20,25 @@
     guess_check:  { name: "Supposition (guess & check)",          gear: "Echo Scanner",   isle: "Echo Fields",        emoji: "📡", strand: "Numbers · Whole numbers",         psle: "Supposition / systematic listing" },
     backwards:    { name: "Working backwards",                    gear: "Rewind Lens",    isle: "Rewind Ruins",       emoji: "⏪", strand: "Numbers · Money",                 psle: "Working backwards" },
     recipe:       { name: "Formulas (area, perimeter, volume)",   gear: "Forge Bench",    isle: "The Great Forge",    emoji: "🔥", strand: "Measurement & Geometry",          psle: "Formula recall & application" },
-    // Taught in the 3D game only, so far.
+    // Taught in the 3D game only, so far. grades: the school levels that meet it, when it is not all of them.
     patterns:     { name: "Number patterns (next and nth figure)", gear: "Rune Stones",    isle: "The Wisp Garden",    emoji: "🔢", strand: "Numbers · Patterns",              psle: "Patterns, find the nth figure", only3d: true },
     angles:       { name: "Angles (line, triangle, full turn)",   gear: "Sun Mirror",     isle: "The Lantern Court",  emoji: "📐", strand: "Measurement & Geometry",          psle: "Finding unknown angles", only3d: true },
     grouping:     { name: "Grouping (equal sets)",                gear: "Muster Horn",    isle: "The Parade Ground",  emoji: "🧺", strand: "Numbers · Whole numbers",         psle: "Grouping, number × value", only3d: true },
     stacking:     { name: "Stacking model (equal bars and extras)", gear: "Stone Stack",  isle: "The Counting House", emoji: "🧱", strand: "Numbers · Whole numbers",         psle: "Model drawing, stacking", only3d: true },
     repeated:     { name: "Repeated identity",                    gear: "Twin Seal",      isle: "The Hall of Echoes", emoji: "🔗", strand: "Numbers · Ratio",                 psle: "Repeated identity", only3d: true },
-    whole:        { name: "Whole numbers (+ − × ÷)",              gear: "Tally Stones",   isle: "The Ferry Landing",  emoji: "➗", strand: "Numbers · Whole numbers",         psle: "Four operations, word problems", only3d: true },
-    money:        { name: "Money",                                gear: "Merchant Scale", isle: "The Night Market",   emoji: "🪙", strand: "Numbers · Money",                 psle: "Cost and change", only3d: true },
-    time:         { name: "Time",                                 gear: "Bell Clock",     isle: "The Clock Tower",    emoji: "🕰️", strand: "Measurement & Geometry",          psle: "Duration, 24-hour clock", only3d: true },
-    data:         { name: "Tables and line graphs",               gear: "Watch Log",      isle: "The Watchtower",     emoji: "📈", strand: "Statistics",                      psle: "Reading tables and graphs", only3d: true },
-    symmetry:     { name: "Symmetry",                             gear: "Seal Mirror",    isle: "The Mirror Room",    emoji: "🦋", strand: "Measurement & Geometry",          psle: "Line symmetry", only3d: true },
-    shapes:       { name: "Shapes (cut into rectangles)",         gear: "Mason's Blade",  isle: "The Throne Floor",   emoji: "🔷", strand: "Measurement & Geometry",          psle: "Area of composite figures", only3d: true },
+    whole:        { name: "Whole numbers (+ − × ÷)",              gear: "Tally Stones",   isle: "The Ferry Landing",  emoji: "➗", strand: "Numbers · Whole numbers",         psle: "Four operations, word problems", only3d: true, grades: [4] },
+    money:        { name: "Money",                                gear: "Merchant Scale", isle: "The Night Market",   emoji: "🪙", strand: "Numbers · Money",                 psle: "Cost and change", only3d: true, grades: [4] },
+    time:         { name: "Time",                                 gear: "Bell Clock",     isle: "The Clock Tower",    emoji: "🕰️", strand: "Measurement & Geometry",          psle: "Duration, 24-hour clock", only3d: true, grades: [4] },
+    data:         { name: "Tables and line graphs",               gear: "Watch Log",      isle: "The Watchtower",     emoji: "📈", strand: "Statistics",                      psle: "Reading tables and graphs", only3d: true, grades: [4] },
+    symmetry:     { name: "Symmetry",                             gear: "Seal Mirror",    isle: "The Mirror Room",    emoji: "🦋", strand: "Measurement & Geometry",          psle: "Line symmetry", only3d: true, grades: [4] },
+    // From Primary 5.
+    percentage:   { name: "Percentage",                           gear: "Merchant Seal",  isle: "The Toll House",     emoji: "💯", strand: "Numbers · Percentage",            psle: "Percentage of a whole, discount", only3d: true, grades: [5] },
+    rate:         { name: "Rate",                                 gear: "Water Wheel",    isle: "The Mill",           emoji: "🚰", strand: "Numbers · Rate",                  psle: "Finding rate, total or time", only3d: true, grades: [5] },
+    triangle:     { name: "Area of a triangle",                   gear: "Sail Needle",    isle: "The Harbour",        emoji: "⛵", strand: "Measurement & Geometry",          psle: "Area of a triangle", only3d: true, grades: [5] },
+    fractions:    { name: "Fraction of a fraction",               gear: "Seed Plough",    isle: "The Queen's Field",  emoji: "🌾", strand: "Numbers · Fractions",             psle: "Multiplying fractions", only3d: true, grades: [5] },
+    order:        { name: "Order of operations",                  gear: "Gate Cipher",    isle: "The Cipher Gate",    emoji: "🔣", strand: "Numbers · Whole numbers",         psle: "Order of operations, brackets", only3d: true, grades: [5] },
+    units:        { name: "Decimals and units",                   gear: "Measuring Rod",  isle: "The Store Room",     emoji: "🫙", strand: "Numbers · Decimals",              psle: "Converting units, word problems", only3d: true, grades: [5] },
+    shapes:       { name: "Shapes (cut into rectangles)",         gear: "Mason's Blade",  isle: "The Throne Floor",   emoji: "🔷", strand: "Measurement & Geometry",          psle: "Area of composite figures", only3d: true, grades: [4] },
   };
   const LEDGER = Object.keys(HEURISTICS), ORDER = LEDGER.filter((h) => !HEURISTICS[h].only3d);     // LEDGER: everything parents see. ORDER: the 2D isles.
 
