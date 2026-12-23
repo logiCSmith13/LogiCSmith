@@ -164,9 +164,9 @@ Each level has its own light, sky, scenery, enemy colours, music and boss music,
 - **Climb or play again.** After a boss the player climbs, repeats the level with new questions, or opens the castle map. A repeat starts with no powers and a new clock.
 - **Pay rises with the level:** 1, 1.5, 2, 3, 4 and then one more for each level, times the coins, for everything that pays. Climbing always beats repeating an easy level.
 - **The question comes first.** It stands alone for 5 to 8 seconds, or until tapped. Then it moves to the side and the steps come out.
-- **Clock and leaderboard.** The clock runs only while fighting and moving, never while a question is open, so nobody is rushed through thinking. Each hint or slip adds 10 seconds. The board keeps each player's best time per level.
-- **Experience.** Kills, relics, questions and cleared levels give experience. A level gives 3% more damage, coins and full health.
-- **Player names** keep separate saves on one device. There is no server yet, so names, levels and leaderboards stay on that device. The name Test opens every level.
+- **Clock and leaderboards.** The clock runs only while fighting and moving, never while a question is open, so nobody is rushed through thinking. Each hint or slip adds 10 seconds. One board keeps each player's best time per level, and another ranks the players by experience level. Both open from the starting screen.
+- **Experience.** Kills, relics, questions and cleared levels give experience. A level gives 3% more damage, 2 Power, coins and full health.
+- **Player names** keep separate saves on one device. There is no server yet, so names, levels and leaderboards stay on that device. The name Test opens every level, with gear to match.
 
 ### The enemies
 - **Zero** hunts steadily, **Seven** crouches and lunges, **Eight** is heavy and slams a marked circle. Every attack has a windup, and a roll beats it.
@@ -178,11 +178,15 @@ Each level has its own light, sky, scenery, enemy colours, music and boss music,
 - Every third hit in a row lands heavier, and sets off the weapon's own trick.
 
 ### Growing stronger (Shop, B key)
-- **Coins** come from solving, fighting and urns. They buy five weapons (faster, flame sweep, chain lightning, dark swords) and five armours (20% to 60% less damage, extra hearts).
-- **Starter gear cannot finish the castle.** Level 4 needs the Dusk Saber and level 5 needs the Flamebrand, and levels 6 and 7 need Stormfang. A weaker blade barely scratches, and the game says so. Bots in the needed gear finish both levels with a few knockdowns, and bots in starter gear do not.
-- **Three falls in a row** open an offer: the strongest weapon and armour the player can afford, or how many coins are missing and where to earn them.
+- **Coins** come from solving, fighting and urns. They buy five weapons (faster, flame sweep, chain lightning, dark swords) and five armours (20% to 60% less damage, extra hearts). Each piece is made stronger three times, and at +3 the next piece can be bought. That is 38 steps, so nearly every level cleared buys something.
+- **Power** is one number for everything the player has built: 10, plus 5 for each gear step, plus 2 for each experience level. Each level asks for an amount: 25, 50, 90, 140, 180 and 215 for levels 2 to 7, then 35 more a level. Below it, blows weaken and hits hurt more, a little at first and then a lot. Nothing is locked, but bots in the gear of two levels earlier cannot pass levels 4, 5 or 7.
+- **Upper levels hit harder:** 15% on level 2, then 30%, 50%, 75%, 100% and 125% on level 7. Armour is as useful as a weapon.
+- **The grind is measured.** `tests/campaign.js` plays the climb from nothing and spends the coins. A new level first falls after about 2, 5, 12, 21, 30 and 36 clears in all, for levels 2 to 7. The first four hold for all three school levels, levels 6 and 7 were measured on Primary 4. The bots answer almost every question right, so real players may need a few more.
+- **The bounty.** One cleared level pays half as much again as the best one, until it is played. Then it moves. So going back is worth it, and the same level is not played all day.
+- **The end screen** shows the Power the next level needs, the next weapon and armour step with a button to buy each, both leaderboards and the bounty.
+- **Three falls in a row** open an offer: the next weapon and armour step, or how many coins are missing and where to earn them.
 - **Relics** are hidden one to a court, four a level. They unlock moves in order: Whirl 2, Fire burst 4, Chain lightning 5, Dark swords 7. Each relic can be taken once, ever, so five levels hold 20 and the full set of 18 needs level 5. A missed relic waits until it is found.
-- **Prices** (one setting each in `world/moves.js` and `world/actors.js`): weapons 300, 1200, 3200, 7000. Armour 250, 900, 2800, 6500. Cloaks 100 to 2000. A first clear of level 1 buys the first weapon or armour. The full set needs about ten more clears of the top level.
+- **Prices** are one line, `COST` in `world/moves.js`: 350 for the first step up to 7100 for the last, the same for weapons and armour. Cloaks (`world/actors.js`) are 100 to 2000 and only for looks.
 - **The golden door.** After a gate opens there is a 5% chance of a golden door, always. It is a bonus: the levels alone pay for the gear each next level needs. Behind it are 45 seconds of quick-fire questions from ten topics. A right answer drops a jar, three in a row drop a chest, and a great round earns the king's chest. A mistake stops the clock and shows why. The door is free and never for sale.
 - None of it touches the maths. One blow always breaks exactly one jar, whatever is in hand.
 

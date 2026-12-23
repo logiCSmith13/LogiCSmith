@@ -60,7 +60,7 @@
   <section id="title" class="over">
     <div class="brand"><h1>Fractura</h1><p>Fight, solve and climb the castle</p>
       <div id="who"><label for="name">Your name</label><input id="name" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Nickname" /><div id="grade" role="group" aria-label="School level"></div><button type="button" class="big" id="go">Play</button></div><div id="names"></div>
-      <nav><a href="practice.html#map">Practice</a><a href="practice.html#ledger">For parents</a></nav>
+      <nav><button type="button" id="b-ranks">Leaderboard</button><a href="practice.html#map">Practice</a><a href="practice.html#ledger">For parents</a></nav>
     </div>
     <div id="floors" aria-label="Castle levels"></div>
   </section>
@@ -87,9 +87,10 @@
       <div class="foot"><button type="button" class="big" id="u-go">Keep fighting</button><button type="button" id="u-map">Earn more coins</button></div></div>
   </section>
   <section id="ending" class="over dim" hidden>
-    <div class="sheet small"><h2 id="e-head"></h2><div id="e-time"></div><div id="e-board"></div><div id="e-stats"></div>
-      <div class="foot"><button type="button" class="big" id="e-go">Next level</button><button type="button" class="big" id="e-again"></button><button type="button" id="e-map">Castle map</button></div></div>
+    <div class="sheet small"><h2 id="e-head"></h2><div id="e-time"></div><div id="e-stats"></div><div id="e-power"></div><div id="e-list"></div><div id="e-board"></div>
+      <div class="foot"><button type="button" class="big" id="e-go">Next level</button><button type="button" class="big" id="e-again"></button><button type="button" class="big" id="e-bounty" hidden></button><button type="button" id="e-map">Castle map</button></div></div>
   </section>
+  <section id="lb" class="over dim" hidden><div class="sheet small"><h2 id="lb-head"></h2><div id="lb-tabs"></div><div id="lb-list"></div><div class="foot"><button type="button" class="big" id="lb-close">Close</button></div></div></section>
   <section id="cine" hidden aria-label="Story"><i></i><div id="c-line" role="status" aria-live="polite"><b id="c-who"></b><p id="c-say"></p></div><button type="button" id="c-skip">Skip</button></section>
   <section id="nogl" class="over dim" hidden><div class="sheet small"><h2>This device can't show the 3D world</h2><p class="lead">You can still practise in 2D.</p><div class="foot"><a class="big" href="practice.html">Open practice</a></div></div></section>
 

@@ -38,7 +38,7 @@
   }
   function cleared() { B.state = "ask"; clear(); FW.audio.clang(); api.banner(ASK[B.part], `Part ${B.part + 1} of 3`, 1.8); hud(); api.after(1.5, () => B.state === "ask" && api.resume()); }
   // Knocked down: minions already beaten stay beaten. The rest come back rested, and each crown is one step lower, so no wave is a wall.
-  function reset() { clear(); if (B.state === "wave") { B.keep = FW.moves.bite() < 1 ? null : F().list.filter((n) => n.i === 4 && n.live).map(F().again).concat(B.todo || []); F().scatter(4); B.state = "hold"; api.after(2.6, () => B.state === "hold" && wave()); } }
+  function reset() { clear(); if (B.state === "wave") { B.keep = FW.moves.bite() < 0.7 ? null : F().list.filter((n) => n.i === 4 && n.live).map(F().again).concat(B.todo || []); F().scatter(4); B.state = "hold"; api.after(2.6, () => B.state === "hold" && wave()); } }
   // ---- the answer strikes ----
   function struck(to, last) { const L = LOOK(); for (let i = 0; i < 5; i++) api.burst(new T.Vector3(to.x + (Math.random() - 0.5) * 5, to.y + (Math.random() - 0.5) * 4, to.z + 1), L.hex[i % 2], 34, 14); wave0(to); B.flinch = 1; FW.audio.slam(); FW.audio.roar(); api.shake(1); if (last) { B.hp--; hud(); } }
   function wave0(p) { const r = new T.Mesh(ringGeo, tint(0.9, LOOK().ring)); r.position.copy(p).setZ(p.z + 2); r.layers.set(1); scene.add(r); api.tween(0.7, (t) => { r.scale.set(1 + t * 9, 1 + t * 9, 8 * (1 - t) + 0.1); r.material.opacity = 0.9 * (1 - t); }, () => scene.remove(r)); }
