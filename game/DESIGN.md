@@ -112,13 +112,17 @@ Rune stones were the playtester's favourite, so three of the seven kinds are now
 Every question is at Primary 4 level for now (one setting, `GRADE` in `world/main.js`). Primary 5 and 6 versions of each are built and tested.
 
 ### The castle: five levels to the top
-| Level | Look | Boss | Question types |
-| --- | --- | --- | --- |
-| 1 The Burning Pit | Lava, embers | The Cinder Warden | Bar model, supposition, fractions, patterns |
-| 2 The Black Dungeon | Green torchlight | The Bone Gaoler | Angles, area, volume, patterns |
-| 3 The Drowned Moat | Rain and dark water | The Null Titan | Supposition, fractions, bar model, area |
-| 4 The Sky Bridges | Daylight above the clouds | The Storm Knight | Patterns, volume, angles, fractions |
-| 5 The Necromancer's Spire | Violet storm, green fire | The Necromancer | Bar model, area, supposition, patterns |
+| Level | Look | Boss | Its question | The smith's answer |
+| --- | --- | --- | --- | --- |
+| 1 The Burning Pit | Lava, embers | The Fire Demon | Bar model | Flying swords |
+| 2 The Black Dungeon | Green torchlight | The Bone Dragon | Working backwards | Lightning |
+| 3 The Drowned Moat | Rain and dark water | The Leviathan | Before and after | Ice spears |
+| 4 The Sky Bridges | Daylight above the clouds | The Golden Dragon, who guards the castle gate | Stacked model | Falling stars |
+| 5 The Necromancer's Spire | Violet storm, green fire | The Necromancer | Repeated identity | A beam of light |
+
+Bosses also fight differently: falling rock, bone spikes, water spouts, lightning, runes, shock rings, a line of breath, and souls that follow.
+
+**Which questions come up.** There are 18 kinds: bar model, grouping, before and after, stacked model, repeated identity, working backwards, supposition, fractions, patterns, angles, symmetry, time, line graphs, money, shapes (area, L-shapes, volume), whole numbers and the four operations. Each level draws four, plus the boss. A first climb never asks the same kind twice at its gates. After that the kinds seen longest ago come first.
 
 Each level has its own light, sky, scenery, enemy colours, music and boss music, all described in one file, `world/themes.js`. A sixth level is one more entry there.
 
@@ -132,6 +136,8 @@ Each level has its own light, sky, scenery, enemy colours, music and boss music,
 
 ### The Hollow
 - **Zero** hunts steadily, **Seven** crouches and lunges, **Eight** is heavy and slams a marked circle. Every attack has a windup, and a roll beats it.
+- **One** throws from a distance (level 2), **Four** hides behind a shield that a heavy blow breaks (level 3), **Nine** blinks behind the smith (level 4).
+- **Crowns.** Iron, golden and cursed Hollow have 1.5, 2 and 2.7 times the health and pay 2, 4 and 6 times the coins. Higher levels have more of them.
 - The first courts are gentle: few, slow, half a heart a hit. Numbers, health, damage, speed and recovery climb with the court and the level. In the beacon run and the circle they keep arriving until the job is done.
 - The smith has five hearts. Losing them all resets part of the activity. Coins, relics, powers and question progress are never lost.
 - They vanish when a question opens, so thinking is never rushed. Wrong answers never cost health.
@@ -139,8 +145,11 @@ Each level has its own light, sky, scenery, enemy colours, music and boss music,
 
 ### Growing stronger (Camp, B key)
 - **Coins** come from solving, fighting and urns. They buy five weapons (faster, flame sweep, chain lightning, dark swords) and five armours (20% to 60% less damage, extra hearts).
+- **Starter gear cannot finish the castle.** Level 4 needs the Dusk Saber and level 5 needs the Flamebrand. A weaker blade barely scratches, and the game says so. Bots in the needed gear finish both levels with a few knockdowns, and bots in starter gear do not.
+- **Three falls in a row** open an offer: the strongest weapon and armour the player can afford, or how many coins are missing and where to earn them.
 - **Relics** are hidden one to a court, four a level. They unlock moves in order: Whirl 2, Fire burst 4, Chain lightning 5, Dark swords 7. Each relic can be taken once, ever, so the castle holds 20 and the full set of 18 needs level 5. A missed relic waits until it is found.
 - **Prices** (one setting each in `world/moves.js` and `world/actors.js`): weapons 300, 1200, 3200, 7000. Armour 250, 900, 2800, 6500. Cloaks 100 to 2000. A first clear of level 1 buys the first weapon or armour. The full set needs about ten more clears of the top level.
+- **The golden door.** After a gate opens there is a chance of a golden door: 35%, rising by 25 points after each gate without one. Behind it are 45 seconds of quick-fire questions from ten topics. A right answer drops a jar, three in a row drop a chest, and a great round earns the king's chest. A mistake stops the clock and shows why. The door is free and never for sale.
 - None of it touches the maths. One blow always breaks exactly one jar, whatever is in hand.
 
 ---
@@ -163,7 +172,7 @@ Each PSLE heuristic is a tool with a *feel*. Matching tool to Rift is the meta-s
 Design rules:
 - Gear is **earned in its isle** by the first tutorial Rift, then usable everywhere. Later isles mix Rifts so choosing gear matters.
 - Every Rift is tagged with heuristic, MOE strand, PSLE mark weight (1–5) and difficulty tier. The tag is what the Ledger reads.
-- **Bosses** hold one 4-mark question in three parts, with a wave of minions before each. Drawing the model throws a giant fireball. The first numbers throw three. The last answer turns the smith into a giant who ends the fight.
+- **Bosses** hold one 4-mark question in three parts, with a wave of minions before each. Each part solved is one strike, in that level's own weapon, and the last one ends the fight.
   Only solved maths hurts a boss, and no part is ever interrupted halfway, because that confused the first playtester.
 - **A block is a share, not an object.** The first playtester tried to lay one block per gem. The dock now says so, the forge accepts
   a right ratio drawn with extra blocks (9 and 3 fuse into 3 and 1), and 1 unit never shares its value with a block count.

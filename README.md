@@ -48,7 +48,7 @@ fighting, racing and building their way to each question: bar models, suppositio
 | `game/practice.html` | Training Grounds: all seven heuristics in 2D, plus the parent Ledger |
 | `game/engine/` | The maths: question generators, bar-model checking, mastery. No drawing code |
 | `game/DESIGN.md`, `game/ROADMAP.md` | Game design, and what to build next |
-| `game/tests/` | `sh game/tests/all.sh` runs everything. Or one at a time: `node game/tests/engine.test.js` (questions), `node game/tests/powers.js` (powers, safe zone, replay, relics, pay), `node game/tests/play.js` (plays the whole 3D game), `node game/tests/foes.js` (enemy movement), `node game/tests/touch.js` (phones and tablets) and `node game/tests/practice.js` (2D puzzles) |
+| `game/tests/` | `sh game/tests/all.sh` runs everything. Or one at a time: `node game/tests/engine.test.js` (questions), `node game/tests/powers.js` (powers, safe zone, replay, relics, pay), `node game/tests/play.js` (plays the whole 3D game), `node game/tests/rush.js` (golden door, treasure room, upgrade offer), `node game/tests/foes.js` (enemy movement), `node game/tests/touch.js` (phones and tablets) and `node game/tests/practice.js` (2D puzzles) |
 | `game/vendor/` | Three.js and two fonts, stored locally so no outside server is needed |
 
 ## Files

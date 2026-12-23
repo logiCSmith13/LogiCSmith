@@ -29,7 +29,7 @@
     if (r.kind === "smash") { const at = places(i, Qr.at, r.v.N); for (const [x, z] of at) { const o = A.jar(), j = { x, z, live: true, o, by: 0 }; o.position.set(x, 0, z); o.rotation.y = x * 7; scene.add(o); api.tween(0.5 + run.jars.length * 0.05, (t) => o.scale.setScalar(Math.min(1, t * 1.3))); run.jars.push(j); } }
     if (r.kind === "pen") pen(i, Qr);
     const c = run; FW.ask.show(r, o.exam, () => { if (run !== c) return; c.reading = false; c.wait = 0.8; });
-    $("r-hint").onclick = () => { if (!run) return; const s = step(); if (!run.paid.has(run.step)) { run.paid.add(run.step); run.hints++; } say(s.hint, "hint"); }; $("r-set").onclick = confirm; set(); if (r.intro) say(r.intro, "");
+    $("r-hint").onclick = () => { if (!run) return; const s = step(); if (!run.paid.has(run.step)) { run.paid.add(run.step); run.hints++; } say(FW.ask.tell(run.Q.rift, run.o.exam, s.hint), "hint"); }; $("r-set").onclick = confirm; set(); if (r.intro) say(r.intro, "");
   }
   // Fresh stones for every step, never under the player: the right one is always a new stone to walk to.
   function scatter() {
@@ -55,7 +55,7 @@
   }
   function choose(p) {
     const s = step(); if (s.mode === "smash") { const n = run.smashed; run.wait = 0.4; if (n === s.a) return solved(p.x, p.z, `Yes, ${n}!`); const t = s.traps.find((q) => q.v === n); slip(n === 0 ? "Nothing is smashed yet. " + HOW.smash : (t ? t.msg : `You smashed ${n}. ${n < s.a ? "Not enough" : "Too many"}. ${s.hint.split(":")[0]}.`) + " The jars are back."); if (n === 0) run.errors--; run.jars.forEach((j) => { if (!j.live && j.by === run.step) { j.live = true; j.o.visible = true; api.burst(v.set(j.x, 0.6, j.z), "#5fe3d8", 6, 3); } }); run.smashed = 0; status(); return; }
-    if (p.n !== s.a) { p.off = true; p.a.glow.visible = false; p.a.dead.visible = true; p.e.className = "plate off"; const t = s.options.find((q) => q.v === p.n); slip((t && t.msg) || s.hint); return; } solved(p.x, p.z, `Yes, ${p.n}!`);
+    if (p.n !== s.a) { p.off = true; p.a.glow.visible = false; p.a.dead.visible = true; p.e.className = "plate off"; const t = s.options.find((q) => q.v === p.n); slip(FW.ask.tell(run.Q.rift, run.o.exam, (t && t.msg) || s.hint)); return; } solved(p.x, p.z, `Yes, ${p.n}!`);
   }
   // One blow breaks one jar, whatever weapon is in hand, so the count is always the player's own.
   function hit(x, z) { if (!run || run.reading || run.how !== "smash") return false; const t = pl.target && pl.target.jar, j = t && t.live ? t : run.jars.filter((q) => q.live).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0]; if (!j || Math.hypot(j.x - pl.pos.x, j.z - pl.pos.z) > 2.3) return false; j.live = false; j.by = run.step; j.o.visible = false; run.smashed++; api.burst(v.set(j.x, 0.6, j.z), "#e6e0cf", 22, 6); FW.audio.mine(); status(); return true; }

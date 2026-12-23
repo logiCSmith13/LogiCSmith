@@ -44,7 +44,7 @@
     if (o.rift.kind) {                                               // not a bar model: hand the anvil to its kit
       const c = cur; c.hits = []; const hitGeo = new T.BoxGeometry(1, 1, 1), hitMat = new T.MeshBasicMaterial({ visible: false });
       c.kit = FW.kits[o.rift.kind](c, { box, group, cube, flat, say, tween: api.tween, after: (t, f) => api.after(t, () => cur === c && f()), paint: () => cur === c && paint(), pop: (m) => api.tween(0.3, (t) => m.scale.setScalar(1 + Math.sin(t * Math.PI) * 0.3)),
-        hit: (p, w, h, data) => { const m = new T.Mesh(hitGeo, hitMat); m.scale.set(w, h, 1); m.position.y = 0.25; m.userData = data; m.layers.set(1); p.add(m); c.hits.push(m); } });
+        hit: (p, w, h, data) => { const m = new T.Mesh(hitGeo, hitMat); m.scale.set(w, h, 1); m.position.y = 0.25; m.userData = data; m.layers.set(1); p.add(m); m.updateWorldMatrix(true, false); c.hits.push(m); } });
       return open();
     }
     o.rift.rows.forEach((row, i) => {
@@ -115,7 +115,7 @@
     if (cur.phase !== "build") return;
     if (cur.kit) {
       const res = TR.CHECK[cur.rift.kind](cur.rift, cur.kit.state); if (!res.ok) { FW.audio.soft(); if (!res.free) { cur.errors++; cur.fails++; } say(cur.fails > 1 || !res.nudge ? res.msg : res.nudge, "soft"); paint(); return; }
-      cur.phase = "steps"; FW.audio.right(); say("That is the picture! Now find the numbers.", "good"); cur.kit.begin(); paint(); return;
+      cur.phase = "steps"; FW.audio.right(); say("That is the picture! Now find the numbers.", "good"); cur.kit.begin(); paint(); if (cur.breaks.includes(0)) { cur.phase = "wait"; api.after(0.9, () => { cur.phase = "steps"; pause(0); }); } return;
     }
     const res = V.validateBuilder(cur.rift, cur.st), rows = cur.rift.rows, st = cur.st.rows;
     // Right ratio in small blocks, like 9 and 3 for 3 times as many: correct thinking, so fuse them and carry on.
@@ -147,7 +147,7 @@
     if (v !== st.a) {
       cur.errors++; cur.miss = (cur.miss || 0) + 1; FW.audio.soft(); if (cur.kit && cur.kit.wrong) cur.kit.wrong(cur.step, v); paint();
       const trap = (st.traps || []).find((t) => t.v === v);
-      say(fill(trap ? trap.msg : cur.miss > 1 ? st.hint : cur.kit ? "Not yet. Look at the picture again." : "Not yet. Look at your model again."), "soft"); return;
+      say(fill(trap ? tell(trap.msg) : cur.miss > 1 ? tell(st.hint) : cur.kit ? "Not yet. Look at the picture again." : "Not yet. Look at your model again."), "soft"); return;
     }
     cur.miss = 0; if (cur.kit) cur.kit.step(cur.step, v); cur.step++; let wait = 0.9;
     if (st.unit) { cur.unitShown = true; Object.values(cur.meshes).forEach((m) => m.units.forEach((b) => { b.userData.face.material = label(String(v)); api.tween(0.3, (t) => b.scale.setScalar(1 + Math.sin(t * Math.PI) * 0.18)); })); }
@@ -159,12 +159,13 @@
     FW.audio.right(); say(st.unit ? `Every block is worth ${v}.` : "Yes. Next.", "good"); paint();
     if (cur.breaks.includes(cur.step)) { cur.phase = "wait"; api.after(0.8, () => { cur.phase = "steps"; pause(cur.step); }); }
   }
+  const tell = (t) => FW.ask.tell(cur.rift, cur.exam, t);
   function hint() {
     const id = cur.phase === "build" ? "b" + cur.fails : "s" + cur.step;
     if (!cur.paid.has(id)) { cur.paid.add(id); cur.hints++; paint(); }
     if (cur.phase === "build" && cur.kit) { const res = TR.CHECK[cur.rift.kind](cur.rift, cur.kit.state); say(res.ok ? `That looks right. Press ${cur.kit.go || "Forge it"}.` : res.msg, "hint"); }
     else if (cur.phase === "build") { const res = V.validateBuilder(cur.rift, cur.st); say(fill(res.ok ? "That looks right to me. Press Forge it!" : res.problems[0]), "hint"); }
-    else if (cur.phase === "steps") say(fill(cur.rift.steps[cur.step].hint), "hint");
+    else if (cur.phase === "steps") say(fill(tell(cur.rift.steps[cur.step].hint)), "hint");
   }
   const coarse = matchMedia("(pointer: coarse)").matches; function say(t, cls) { const e = $("fsay"); e.textContent = coarse ? String(t).replace(/\bClick\b/g, "Tap") : t; e.className = cls || ""; }
 

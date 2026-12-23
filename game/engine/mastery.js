@@ -72,7 +72,7 @@
   // Predicted PSLE Achievement Level. PLACEHOLDER: maps mean heuristic mastery straight onto the MOE AL table.
   // Production calibrates this against Paper Bridge exam sims and (with consent) real test scores. Say so in the UI.
   function predictedAL() {
-    const keys = Object.keys(global.FracturaProblems.HEURISTICS);
+    const H = global.FracturaProblems.HEURISTICS, NEW = ["grouping", "stacking", "repeated", "whole", "money", "time", "data", "symmetry", "shapes"], keys = Object.keys(H).filter((k) => !NEW.includes(k) || (s.h[k] && s.h[k].attempts > 0));      // the newer topics count once they have been tried
     const attempted = keys.filter((k) => s.h[k] && s.h[k].attempts > 0);
     if (attempted.length < 3) return { band: "—", score: null, coverage: attempted.length / keys.length, note: `Play at least 3 different isles to unlock an estimate (${attempted.length}/3).` };
     const mean = keys.reduce((acc, k) => acc + (s.h[k] ? s.h[k].p : 0), 0) / keys.length;   // unplayed isles count as 0 → conservative

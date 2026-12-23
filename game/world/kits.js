@@ -77,5 +77,5 @@
       bounds: () => b, labels: () => tags, begin() { told = true; h.say(`${g.FracturaTrials.RULES[v.rule].text}. Now find the numbers.`, "good"); }, step() {},
       wrong(i, val) { if (i === cur.rift.steps.length - 1 && val > 0 && val < 360) aim(val); }, finish() { void told; tags.filter((t) => t.id === "x" || t.id === "y").forEach((t) => { t.html = `<b>${v.x}°</b>`; t.cls = "good"; }); aim(v.x, true); return 1.9; } };
   }
-  Object.assign(FW, { kits: { swap, tank, beam } });
+  Object.assign(FW, { kits: { swap, tank, beam, stepper } });      // kits2.js adds the rest
 })(window);

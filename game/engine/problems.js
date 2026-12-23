@@ -23,6 +23,15 @@
     // Taught in the 3D game only, so far.
     patterns:     { name: "Number patterns (next and nth figure)", gear: "Rune Stones",    isle: "The Wisp Garden",    emoji: "🔢", strand: "Numbers · Patterns",              psle: "Patterns, find the nth figure", only3d: true },
     angles:       { name: "Angles (line, triangle, full turn)",   gear: "Sun Mirror",     isle: "The Lantern Court",  emoji: "📐", strand: "Measurement & Geometry",          psle: "Finding unknown angles", only3d: true },
+    grouping:     { name: "Grouping (equal sets)",                gear: "Muster Horn",    isle: "The Parade Ground",  emoji: "🧺", strand: "Numbers · Whole numbers",         psle: "Grouping, number × value", only3d: true },
+    stacking:     { name: "Stacking model (equal bars and extras)", gear: "Stone Stack",  isle: "The Counting House", emoji: "🧱", strand: "Numbers · Whole numbers",         psle: "Model drawing, stacking", only3d: true },
+    repeated:     { name: "Repeated identity",                    gear: "Twin Seal",      isle: "The Hall of Echoes", emoji: "🔗", strand: "Numbers · Ratio",                 psle: "Repeated identity", only3d: true },
+    whole:        { name: "Whole numbers (+ − × ÷)",              gear: "Tally Stones",   isle: "The Ferry Landing",  emoji: "➗", strand: "Numbers · Whole numbers",         psle: "Four operations, word problems", only3d: true },
+    money:        { name: "Money",                                gear: "Merchant Scale", isle: "The Night Market",   emoji: "🪙", strand: "Numbers · Money",                 psle: "Cost and change", only3d: true },
+    time:         { name: "Time",                                 gear: "Bell Clock",     isle: "The Clock Tower",    emoji: "🕰️", strand: "Measurement & Geometry",          psle: "Duration, 24-hour clock", only3d: true },
+    data:         { name: "Tables and line graphs",               gear: "Watch Log",      isle: "The Watchtower",     emoji: "📈", strand: "Statistics",                      psle: "Reading tables and graphs", only3d: true },
+    symmetry:     { name: "Symmetry",                             gear: "Seal Mirror",    isle: "The Mirror Room",    emoji: "🦋", strand: "Measurement & Geometry",          psle: "Line symmetry", only3d: true },
+    shapes:       { name: "Shapes (cut into rectangles)",         gear: "Mason's Blade",  isle: "The Throne Floor",   emoji: "🔷", strand: "Measurement & Geometry",          psle: "Area of composite figures", only3d: true },
   };
   const LEDGER = Object.keys(HEURISTICS), ORDER = LEDGER.filter((h) => !HEURISTICS[h].only3d);     // LEDGER: everything parents see. ORDER: the 2D isles.
 

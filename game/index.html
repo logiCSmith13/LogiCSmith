@@ -64,6 +64,12 @@
 
   <section id="boons" class="over dim" hidden><div class="sheet"><h2 id="b-head"></h2><p class="lead" id="b-lead"></p><div id="b-list"></div></div></section>
 
+  <section id="rush" hidden>
+    <div id="qf-top"><b id="qf-time"></b><i id="qf-bar"></i><span id="qf-got"></span></div>
+    <div id="qf-ready"><h2>Quick fire</h2><p>45 seconds. Every right answer drops a jar. Three in a row drop a chest. The clock stops if you slip, so take a look at why.</p><button type="button" class="big" id="qf-start">Start</button></div>
+    <div id="qf-card" hidden><small id="qf-topic"></small><b id="qf-text"></b><div id="qf-opts"></div><p id="qf-why" role="status" aria-live="polite"></p></div>
+  </section>
+
   <section id="menu" class="over dim" hidden>
     <div class="sheet camp"><div id="camp-top"><h2>Camp</h2><span id="purse2"></span></div>
       <div id="tabs" role="tablist"><button type="button" role="tab" data-tab="weapons">Weapons</button><button type="button" role="tab" data-tab="armour">Armour</button><button type="button" role="tab" data-tab="moves">Moves</button><button type="button" role="tab" data-tab="cloaks">Cloaks</button><button type="button" role="tab" data-tab="settings">Settings</button></div>
@@ -73,6 +79,10 @@
       <div class="foot"><button type="button" class="big" id="m-close">Back to the game</button><button type="button" id="m-map">Castle map</button></div></div>
   </section>
 
+  <section id="upgrade" class="over dim" hidden>
+    <div class="sheet small"><h2>Three falls in a row</h2><p class="lead" id="u-text"></p><div id="u-list"></div><p class="lead" id="u-how"></p>
+      <div class="foot"><button type="button" class="big" id="u-go">Keep fighting</button><button type="button" id="u-map">Earn coins on another level</button></div></div>
+  </section>
   <section id="ending" class="over dim" hidden>
     <div class="sheet small"><h2 id="e-head"></h2><p class="lead" id="e-text"></p><div id="e-time"></div><div id="e-board"></div><div id="e-stats"></div><p class="lead" id="e-pay"></p>
       <div class="foot"><button type="button" class="big" id="e-go">Next level</button><button type="button" class="big" id="e-again"></button><button type="button" id="e-map">Castle map</button></div></div>
@@ -84,6 +94,7 @@
   <script src="engine/comparison.js"></script>
   <script src="engine/model.js"></script>
   <script src="engine/trials.js"></script>
+  <script src="engine/topics.js"></script>
   <script src="engine/mastery.js"></script>
   <script src="world/vox.js"></script>
   <script src="world/themes.js"></script>
@@ -96,10 +107,14 @@
   <script src="world/foes.js"></script>
   <script src="world/moves.js"></script>
   <script src="world/kits.js"></script>
+  <script src="world/kits2.js"></script>
   <script src="world/forge.js"></script>
   <script src="world/onfoot.js"></script>
   <script src="world/quests.js"></script>
+  <script src="world/bosses.js"></script>
+  <script src="world/strikes.js"></script>
   <script src="world/boss.js"></script>
+  <script src="world/rush.js"></script>
   <script src="world/main.js"></script>
 </body>
 </html>

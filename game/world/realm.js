@@ -39,6 +39,7 @@
     const out = []; let a = 0; while (a < pts.length - 1) { let b = pts.length - 1; while (b > a + 1 && !clear(pts[a][0], pts[a][1], pts[b][0], pts[b][1])) b--; out.push(pts[b]); a = b; }
     if (out.length && pts.length && !clear(x0, z0, out[0][0], out[0][1])) out.unshift(pts[0]); return out;      // off-centre start: step to the middle of the square first
   }
+  const pave = (x, z, r) => { for (let i = ci(x - r); i <= ci(x + r); i++) for (let j = ci(z - r); j <= ci(z + r); j++) if (Math.hypot((i + 0.5) * S - x, (j + 0.5) * S - z) <= r) floor.add(ck(i, j)); };
   const isleAt = (x, z) => ISLES.findIndex((I) => Math.hypot(x - I.x, z - I.z) < I.r + 1);
 
   // ---- voxel props. V.* use half-metre blocks; small props use their own finer grid ----
@@ -167,7 +168,7 @@
   function horizon(scene) {                                             // drowned city, fading into fog
     const sect = [0, 1, 2, 3, 4, 5].map(() => new Vox(1)), LOW = BED < -6 ? -9 : -2; let placed = 0;
     for (let i = 0; i < 150 && placed < 74; i++) {
-      const a = hash(i, 21, 0) * 6.283, d = 34 + hash(i, 22, 0) * 78, x = Math.round(16 + Math.cos(a) * d), z = Math.round(-40 + Math.sin(a) * d * 1.15); if (ISLES.some((I) => Math.hypot(x - I.x, z - I.z) < I.r + 9) || Math.hypot(x - HOME.x, z - HOME.z) < HOME.r + 9 || Math.hypot(x - MID[0], z - MID[1]) < 15 || (Math.abs(x) < 10 && z > -70 && z < -40)) continue; placed++;
+      const a = hash(i, 21, 0) * 6.283, d = 34 + hash(i, 22, 0) * 78, x = Math.round(16 + Math.cos(a) * d), z = Math.round(-40 + Math.sin(a) * d * 1.15); if (ISLES.some((I) => Math.hypot(x - I.x, z - I.z) < I.r + 9) || Math.hypot(x - HOME.x, z - HOME.z) < HOME.r + 9 || Math.hypot(x - MID[0], z - MID[1]) < 15 || Math.hypot(x + 66, z + 58) < 22 || (z < -92 && Math.abs(x) < (TH.id === "sky" ? 34 : 17)) || (Math.abs(x) < 10 && z > -70 && z < -40)) continue; placed++;
       const v = sect[Math.floor((a / 6.284) * 6)], t = hash(i, 23, 0), h = 5 + Math.floor(hash(i, 24, 0) * (6 + d * 0.24));
       if (t < 0.42) { const w = 2 + Math.floor(hash(i, 25, 0) * 3); v.box(x - w, LOW, z - w, x + w, h, z + w, C.stone, { skip: (p, y, q) => (Math.abs(p - x) < w && Math.abs(q - z) < w) || (y > h - 4 && smooth(p * 2, q * 2 + y, 3) > 0.5) || (y % 5 > 1 && y % 5 < 4 && ((p - x) % 2 === 0) && Math.abs(q - z) === w && Math.abs(p - x) < w) }); if (t < 0.14) for (let y = 0; y < w * 2 + 3; y++) { const s = Math.max(0, w - Math.floor(y / 2)); v.box(x - s, h + y - 2, z - s, x + s, h + y - 2, z + s, C.dark, { skip: (p, yy, q) => Math.abs(p - x) < s && Math.abs(q - z) < s }); } if (t > 0.3) v.set(x, Math.min(h - 3, 5), z + w, C.candle, { glow: 0.7 }).set(x, Math.min(h - 3, 5) + 1, z + w, C.candle, { glow: 0.7 }); }
       else if (t < 0.66) { for (let s = 0; s < 3; s++) { const ax = t < 0.54; for (let p = -4; p <= 4; p++) for (let y = LOW; y <= h; y++) { if (Math.abs(p) < 4 && y < h - 1 - (p * p) / 5) continue; if (s === 2 && y > h * 0.6 + hash(p, y, i) * 3) continue; v.set(ax ? x + p + s * 8 : x, y, ax ? z : z + p + s * 8, C.pale); v.set(ax ? x + p + s * 8 : x + 1, y, ax ? z + 1 : z + p + s * 8, C.stone); } } }
@@ -234,5 +235,5 @@
     if (TH.storm) nextFlash -= dt; if (nextFlash <= 0) { nextFlash = 24 + Math.random() * 30; flash = 0.55; if (api) api.thunder(); } flash = Math.max(0, flash - dt * 0.55); FW.gfx.U.uFlash.value = flash * flash;      // slow, soft glow only: no strobing
     motes.material.uniforms.uH.value = innerHeight * FW.gfx.scale();
   }
-  FW.realm = { portals, ISLES, HOME, safe, C, build, update, path, nearest, canWalk, clear, block, unblock, settle, bake, isleAt, openCauseway, causeway, S };
+  FW.realm = { portals, ISLES, HOME, safe, C, build, update, path, pave, nearest, canWalk, clear, block, unblock, settle, bake, isleAt, openCauseway, causeway, S };
 })(window);

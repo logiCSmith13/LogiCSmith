@@ -10,6 +10,8 @@
     const t = exam ? rift.word : rift.hook.replace(" Step on the right number for each figure to cross.", ` How many ${rift.v && rift.v.thing} are in Figure ${rift.v && rift.v.far}?`);
     E.classList.toggle("paper", !!exam); TXT.innerHTML = (exam ? "<small>Exam wording</small>" : "") + (exam ? esc(t) : esc(t).replace(/(\d+(?:\/\d+)?)/g, "<b>$1</b>")); E.hidden = false;
   }
+  // Hints and mistakes are written with the names of the game; in exam wording the exam names take their place.
+  const tell = (rift, exam, t) => (exam && rift.kind ? (rift.legend || []).reduce((s, [a, b]) => s.split(a).join(b), String(t)) : t);
   const words = (t) => t.split(/\s+/).length;
   function show(rift, exam, done) { fill(rift, exam); q = { t: 0, need: Math.max(5, Math.min(8, words(TXT.textContent) * 0.2)), done }; W.innerHTML = shown = ""; E.classList.add("alone"); document.body.dataset.ask = "alone"; FW.audio.place(3); }
   function dock() { if (!q || q.away) return; q.away = 0.5; E.classList.replace("alone", "going"); delete document.body.dataset.ask; FW.audio.tick(); }      // the steps come out once it has arrived
@@ -24,5 +26,5 @@
   // Worked out from where it will settle, not from where it is, so the camera does not chase it while it slides.
   const side = () => (E.hidden || q || narrow() ? 0 : 16 + Math.max(230, Math.min(330, innerWidth * 0.24))), top = () => (E.hidden || q || !narrow() ? 0 : Math.min(E.offsetHeight + 60, E.getBoundingClientRect().bottom));
   E.addEventListener("click", dock);
-  FW.ask = { show, back, hide, dock, work, update, visible, side, top, reading: () => !!q, esc };
+  FW.ask = { tell, show, back, hide, dock, work, update, visible, side, top, reading: () => !!q, esc };
 })(window);

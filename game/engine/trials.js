@@ -166,5 +166,6 @@
     pen: (r, s) => { const v = r.v, x = s.x, z = s.z; if ((x === v.L && z === v.W) || (x === v.W && z === v.L)) return { ok: true }; return { ok: false, msg: x + z !== v.L + v.W ? `${x} m by ${z} m needs ${2 * (x + z)} m of fence. You have ${v.P} m.` : v.big ? `The fence fits! But ${x} × ${z} is ${x * z} m². You need ${v.A} m².` : `The fence fits! But the garden must be ${v.L} m long.` }; },
     beam: (r, s) => (s.rule === r.v.rule ? { ok: true } : s.rule ? { ok: false, msg: `Look at the shape again. It is ${{ corner: "a square corner", line: "a flat floor, so a straight line", triangle: "a triangle", turn: "rays all the way around a point" }[r.v.rule]}.`, nudge: "Look at the shape. Where do its angles sit?" } : { ok: false, free: true, msg: "Pick the rule that fits this shape." }),
   };
-  global.FracturaTrials = { KINDS: Object.keys(KINDS), ON_FOOT, RULES, CHECK, generate: (kind, level) => KINDS[kind](level === 0 ? 0 : Math.max(1, Math.min(3, level || 1))) };
+  const names = Object.keys(KINDS), add = (kind, make, check, foot) => { KINDS[kind] = make; names.push(kind); if (check) CHECK[kind] = check; if (foot) ON_FOOT.push(kind); };      // topics.js adds the rest
+  global.FracturaTrials = { KINDS: names, ON_FOOT, RULES, CHECK, add, kit: { rnd, pick, step, lines, stones, base }, generate: (kind, level) => KINDS[kind](level === 0 ? 0 : Math.max(1, Math.min(3, level || 1))) };
 })(typeof window !== "undefined" ? window : globalThis);

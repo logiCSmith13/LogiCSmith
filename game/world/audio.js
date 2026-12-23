@@ -56,6 +56,7 @@
     soft: () => { tone(247, 0.2, { vol: 0.16 }); tone(220, 0.26, { at: 0.12, vol: 0.16 }); },
     right: () => [523, 784].forEach((f, i) => tone(f, 0.22, { at: i * 0.09, vol: 0.22 })),
     forge: () => [262, 330, 392, 523, 659, 784].forEach((f, i) => tone(f, 0.5, { at: i * 0.07, vol: 0.2 })), level: () => [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, 0.7, { at: i * 0.09, vol: 0.17 })), grow: () => { tone(60, 1.8, { to: 240, vol: 0.4, type: "sawtooth" }); [196, 247, 294, 392, 494, 587].forEach((f, i) => tone(f, 1, { at: i * 0.22, vol: 0.14 })); },
+    gate: () => { noise(2.2, 0.4, 260); tone(62, 2, { to: 48, vol: 0.3, type: "sawtooth" }); [392, 523, 659, 784].forEach((f, i) => tone(f, 0.9, { at: 1 + i * 0.14, vol: 0.08 })); },
     slam: () => { noise(0.6, 0.8, 300); tone(90, 0.6, { to: 35, vol: 0.6, type: "sine" }); },
     coin: () => { tone(988, 0.07, { vol: 0.12, type: "square" }); tone(1319, 0.18, { at: 0.07, vol: 0.12, type: "square" }); },
     chime: () => [1568, 2093, 2637].forEach((f, i) => tone(f, 0.5, { at: i * 0.12, vol: 0.05, type: "sine" })), warn: () => tone(310, 0.22, { to: 520, vol: 0.09, type: "sawtooth" }),

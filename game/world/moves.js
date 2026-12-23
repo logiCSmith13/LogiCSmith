@@ -27,8 +27,12 @@
     { id: "swords", name: "Dark swords", key: "V", relics: 7, cd: 14, text: "Five swords fly out and hunt from far away." },
   ];
   const by = (list, id) => list.find((x) => x.id === id) || list[0], cds = {}, shots = [], fx = []; let api, scene, save;
-  const LV = () => g.FracturaMastery.level(g.FracturaMastery.state().xp), might = () => 1 + 0.03 * (LV() - 1), dmg = () => weapon().dmg * might();      // every experience level: 3% more damage
+  const LV = () => g.FracturaMastery.level(g.FracturaMastery.state().xp), might = () => 1 + 0.03 * (LV() - 1), dmg = () => weapon().dmg * might() * bite();      // every experience level: 3% more damage
   const weapon = () => by(WEAPONS, save.weapon), armour = () => by(ARMOUR, save.armour), hearts = () => 5 + armour().hearts, has = (id) => id === "heavy" || save.moves.includes(id);
+  // The castle's armour grows thicker as you climb: level 4 needs the Saber, level 5 needs the Flamebrand. A weaker blade barely scratches.
+  const NEED = [0, 0, 0, 0, 1, 2], rank = () => WEAPONS.indexOf(weapon()), need = () => WEAPONS[NEED[api.level]], bite = () => [1, 0.15, 0.06][Math.max(0, NEED[api.level] - rank())];
+  // The next thing worth owning, for a smith who keeps falling: [{ list, key, own, item }]
+  const upgrades = () => [[WEAPONS, "weapon", "weapons"], [ARMOUR, "armour", "armours"]].map(([list, key, own]) => { const at = list.indexOf(by(list, save[key])), low = Math.max(at + 1, key === "weapon" ? NEED[api.level] : 0), best = list.filter((x, i) => i >= low && save[own].includes(x.id)).pop(), can = list.filter((x, i) => i >= low && x.price <= api.coins()).pop(); return { key, own, item: best || can || list[low], mine: !!best }; }).filter((u) => u.item).sort((a, b) => (bite() < 1 ? 0 : (b.mine - a.mine) || (a.item.price > api.coins()) - (b.item.price > api.coins()) || a.item.price - b.item.price));
   function init(a) { api = a; scene = a.scene; save = a.save; }
 
   // ---- effects ----
@@ -81,5 +85,5 @@
   let bar, els = {}; function buttons() { bar = document.getElementById("skills"); bar.innerHTML = ""; els = {}; SKILLS.filter((s) => has(s.id)).forEach((s) => { const e = document.createElement("button"); e.type = "button"; e.title = `${s.name}. ${s.text}`; e.dataset.skill = s.id; e.setAttribute("aria-label", s.name); e.innerHTML = icon(s.id) + `<small>${s.key}</small><i></i>`; e.addEventListener("pointerdown", (q) => { q.preventDefault(); api.use(s.id); }); bar.appendChild(e); els[s.id] = e; }); }
   function paint() { Object.keys(els).forEach((k) => { const f = Math.ceil(((cds[k] || 0) / by(SKILLS, k).cd) * 40) / 40, e = els[k]; if (e._f !== f) { e._f = f; e.style.setProperty("--cd", f); e.classList.toggle("cool", f > 0); } }); }
   const nextMove = () => SKILLS.find((s) => !has(s.id));
-  Object.assign(FW, { moves: { WEAPONS, ARMOUR, SKILLS, icon, init, weapon, dmg, armour, hearts, has, use, cast, special, update, buttons, nextMove, cds, shots } });
+  Object.assign(FW, { moves: { WEAPONS, ARMOUR, SKILLS, icon, init, weapon, dmg, armour, hearts, has, use, cast, special, update, buttons, bite, need, upgrades, nextMove, cds, shots } });
 })(window);
