@@ -41,7 +41,7 @@
   function set() {
     const r = run.Q.rift, s = step(), n = r.steps.length, last = run.step === n - 1, mode = s.mode || "stones"; run.wait = Math.max(run.wait, 0.7); run.smashed = 0; if (mode === "stones") scatter();
     run.plates.forEach((p, k) => { p.used = mode === "stones"; p.n = p.used ? s.options[k].v : null; p.off = p.armed = false; p.a.glow.visible = true; p.a.dead.visible = false; p.e.textContent = p.used ? p.n : ""; p.e.className = "plate"; });
-    $("r-step").textContent = r.kind === "path" ? (last ? `Step ${n} of ${n}` : `Step ${run.step + 1} of ${n}`) : `Step ${run.step + 1} of ${n}`; $("r-ask").textContent = asks(s); $("r-set").hidden = mode === "stones"; $("r-set").textContent = mode === "pen" ? "Set the fence" : "Done smashing"; if (run.pen) run.pen.live = mode === "pen";
+    $("r-step").textContent = r.kind === "path" ? (last ? `Step ${n} of ${n}` : `Step ${run.step + 1} of ${n}`) : `Step ${run.step + 1} of ${n}`; $("r-ask").textContent = asks(s); $("r-set").hidden = mode === "stones"; $("r-set").textContent = mode === "pen" ? "Check" : "Done"; if (run.pen) run.pen.live = mode === "pen";
     if (r.kind === "path") { const a = last ? [r.v.seen - 1, r.v.seen] : [run.step + 1, run.step + 2, run.step + 3], f = (k) => (k < 4 ? r.v.first[k - 1] : r.steps[k - 4].a); $("r-figs").innerHTML = a.map((k) => `<figure>${figure(r, k)}<figcaption>Figure ${k}: <b>${f(k)}</b></figcaption></figure>`).join(""); } else $("r-figs").innerHTML = "";
     say(HOW[mode], ""); FW.ask.work(r, run.step, (q) => FW.ask.esc(asks(q))); run.how = mode; status();
   }

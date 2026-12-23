@@ -82,7 +82,7 @@
 
   // ---- things the player can click ----
   function usable() {
-    const out = [], near = (x, z) => Math.hypot(x - pl.pos.x, z - pl.pos.z) < 34; const thing = (o, reach, up, big) => out.push({ x: o.x, y: up, z: o.z, big, attack: true, reach, pos: () => (o.live ? o : null) });
+    const out = [], near = (x, z) => Math.hypot(x - pl.pos.x, z - pl.pos.z) < 34; const thing = (o, reach, up, big) => out.push({ x: o.x, y: up, z: o.z, big, foe: !!o.K, attack: true, reach, pos: () => (o.live ? o : null) });
     FO.list.forEach((o) => o.live && near(o.x, o.z) && thing(o, 1.35 + o.K.body, o.K.up, o.kind === "eight" ? 1.6 : 1.15)); QU.relics.forEach((o) => o.live && near(o.x, o.z) && out.push({ x: o.x, y: 1.5, z: o.z, reach: 1.2, big: 1.4, pos: () => (o.live ? o : null), use: () => {} })); { const q = QU.Q[save.stage]; if (q && q.kind === "relay" && q.state === "run") q.items.forEach((o) => !o.on && out.push({ x: o.x, y: 1.4, z: o.z, reach: 1.5, big: 1.3, beacon: true, pos: () => (o.on ? null : o), use: () => QU.light(q, o) })); } OF.jars().forEach((o) => out.push({ x: o.x, y: 0.5, z: o.z, big: 0.9, attack: true, jar: o, reach: 1.4, pos: () => (o.live && OF.jars().includes(o) ? o : null) })); ores.forEach((o) => o.live && near(o.x, o.z) && thing(o, 1.6, 0.7)); urns.forEach((o) => o.live && near(o.x, o.z) && thing(o, 1.5, 0.5));
     { const [x, z] = R.HOME.stall, at = { x, z }; if (near(x, z)) out.push({ x, y: 1.4, z, reach: 2.4, big: 1.8, pos: () => at, use: () => menu(true) }); }
     RU.targets(thing, out); const Q = rifts[save.stage]; if (Q && !(S.ready && FEET.includes(Q.kind)) && near(Q.at.x, Q.at.z)) out.push({ x: Q.at.x, y: 1, z: Q.at.z, reach: 2.3, anvil: true, pos: () => Q.at, use: () => useAnvil(Q) });
@@ -91,8 +91,10 @@
   const v = new T.Vector3(), ray = new T.Raycaster(), nd = new T.Vector2(), floorPlane = new T.Plane(new T.Vector3(0, 1, 0), 0);
   const ground = (x, y) => { nd.set((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2); ray.setFromCamera(nd, camera); return ray.ray.intersectPlane(floorPlane, v) || v.copy(pl.pos); };
   function pick(x, y, touch) { let best = null, bd = 1; usable().forEach((u) => { v.set(u.x, u.y, u.z).project(camera); if (v.z > 1) return; const px = innerHeight / cam.dist * 1.9 * (u.big || 1), d = Math.hypot(((v.x + 1) / 2) * innerWidth - x, ((1 - v.y) / 2) * innerHeight - y) / Math.max(px, touch ? 34 : 20); if (d < bd) { bd = d; best = u; } }); return best; }
+  // A pot beside a number stone must never steal the click that was meant for the answer.
+  const onPad = (x, y) => { const q = OF.run(), p = q && !q.reading && ground(x, y); return !!p && q.plates.some((k) => k.used && !k.off && Math.hypot(k.x - p.x, k.z - p.z) < 1.15); };
   // The button went down. Things you can hit or use react at once; true means this press is spent.
-  function press(x, y, type) { if (S.mode === "forge") { FW.forge.tap(x, y); return true; } if (S.mode !== "play") return false; const u = pick(x, y, type !== "mouse"); if (!u) return false; S.moved = true; FW.player.engage(u); mark(u.x, u.z, true); return true; }
+  function press(x, y, type) { if (S.mode === "forge") { FW.forge.tap(x, y); return true; } if (S.mode !== "play") return false; const u = pick(x, y, type !== "mouse"); if (!u || (!u.foe && onPad(x, y))) return false; S.moved = true; FW.player.engage(u); mark(u.x, u.z, true); return true; }
   function tap(x, y) { if (S.mode !== "play") return; S.moved = true; const p = ground(x, y).clone(); if (FW.player.walkTo(p.x, p.z)) { const e = pl.path[pl.path.length - 1]; mark(e[0], e[1]); } }
   // Right click: walk up and land a heavy blow, or swing where you point.
   function heavy(x, y, type) { if (S.mode !== "play") return false; const u = pick(x, y, type !== "mouse"); if (u && u.attack) { u.heavy = !u.jar; FW.player.engage(u); mark(u.x, u.z, true); return true; } const p = ground(x, y); pl.face = Math.atan2(p.x - pl.pos.x, p.z - pl.pos.z); FW.player.stop(); MV.use("heavy"); return true; }
