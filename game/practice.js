@@ -21,10 +21,10 @@
     if (id === "ledger") renderLedger();
   }
   function renderHud() {
-    const s = M.state();
-    $("#hud-level").textContent = "Lv " + M.level(s.xp);
-    $("#hud-xp").style.width = Math.round(M.levelProgress(s.xp) * 100) + "%";
-    $("#hud-coins").textContent = s.coins;
+    const s = M.state(), climb = M.peek(4);      // practice questions are Primary 4 questions, so they pay into that climb only
+    $("#hud-level").textContent = "Lv " + M.level(climb.xp || 0);
+    $("#hud-xp").style.width = Math.round(M.levelProgress(climb.xp || 0) * 100) + "%";
+    $("#hud-coins").textContent = climb.coins || 0;
     $("#hud-streak").textContent = s.streak;
   }
 
@@ -287,7 +287,7 @@
   // ---------- decode ----------
   function finishRift() {
     const r = S.rift, secs = Math.round((Date.now() - S.startedAt) / 1000);
-    const res = M.record(r, { hints: S.hints, errors: S.errors, seconds: secs, exam: S.exam, due: S.due });
+    const res = M.record(r, { hints: S.hints, errors: S.errors, seconds: secs, exam: S.exam, due: S.due, school: 4 });
     const legend = (r.legend || []).map(([g, x]) => `<span>${esc(g)} = ${esc(x)}</span>`).join("");
     $("#decode-game").innerHTML = `<p>${esc(r.hook)}</p><div class="legend">${legend}</div>`;
     $("#decode-exam").innerHTML = `<p><b>${esc(r.word)}</b></p><ol class="working">${r.working.map((w) => `<li>${esc(w)}</li>`).join("")}</ol><p><b>Answer: ${r.answer}</b></p>`;

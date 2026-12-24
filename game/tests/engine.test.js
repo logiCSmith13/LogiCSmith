@@ -1,15 +1,23 @@
 /* Run: node game/tests/engine.test.js */
 const path = require("path"), assert = require("assert");
-["problems", "comparison", "model", "trials", "topics", "p5", "p6", "mastery"].forEach((f) => require(path.join(__dirname, "../engine", f + ".js")));
+["problems", "comparison", "model", "equation", "trials", "topics", "p5", "p6", "mastery"].forEach((f) => require(path.join(__dirname, "../engine", f + ".js")));
 const P = globalThis.FracturaProblems, C = globalThis.FracturaComparison, V = globalThis.FracturaModel, M = globalThis.FracturaMastery;
 const canon = (r) => { const st = { rows: {}, placed: {} }; r.rows.forEach((x) => (st.rows[x.key] = { units: x.units, extra: !!x.extra })); r.knowns.forEach((k) => (st.placed[k.id] = k.target)); return st; };
 const shown = (r, ctx) => r.steps.forEach((s) => assert(typeof s.w === "string" && !(r.kind === "measure" ? /undefined|NaN|\.\d\d/ : /undefined|NaN|\.\d/).test(s.w) && new RegExp(`(^|\\D)${s.a}(\\D|$)`).test(s.w), "working line must show the step's answer: " + ctx + s.w));
+// Every step that is typed: its own sum is accepted, in either order where order does not matter, and a wrong number, sign or order is not.
+const EQ = globalThis.FracturaEquation; let typed = 0;
+function sums(r, from, ctx) {
+  let known = EQ.digits(from); r.steps.forEach((s) => {
+    if (s.options || s.mode) return; typed++; const e = EQ.of(s), v = e.boxes.map((b) => b.v), L = e.lines[e.lines.length - 1], at = ctx + " | " + s.w, met = known.concat(EQ.digits(s.q)), ok = (x) => EQ.mark(e, x, s, met); assert(ok(v).ok, "own working refused: " + at + JSON.stringify(ok(v)));
+    const off = v.slice(); off[L.out] += 1; const no = ok(off); assert(!no.ok && no.bad.length, "wrong answer accepted: " + at);
+    const [i, j] = L.nums.filter((x) => x !== L.out && typeof x === "number"), g = L.signs.find((x) => typeof x === "number"); if (g === undefined) return known = known.concat(EQ.digits(s.w)); EQ.SIGNS.filter((x) => x !== v[g]).forEach((x) => { const q = v.slice(); q[g] = x; assert(!ok(q).ok, "wrong sign accepted: " + at + x); });
+    if (j !== undefined && L.signs.length === 1 && v[i] !== v[j]) { const q = v.slice(); q[i] = v[j]; q[j] = v[i]; assert.strictEqual(ok(q).ok, "+×".includes(v[g]), "order: " + at); } known = known.concat(EQ.digits(s.w)); }); }
 let n = 0, traps = 0; const stories = new Set();
 
 for (const v of C.VARIANTS) for (let lv = 0; lv <= 3; lv++) for (let i = 0; i < 800; i++) {
   const r = C.generate(v, lv); n++;
   const ctx = `${v} L${lv} ${r.word}`;
-  assert(V.validateBuilder(r, canon(r)).ok, "canonical model rejected: " + ctx);
+  assert(V.validateBuilder(r, canon(r)).ok, "canonical model rejected: " + ctx); sums(r, r.word, ctx);
   // Solve independently of the generator: find u from the known tag on the model, then check the story.
   const U = r.rows.map((x) => x.units), k = U[0], N = r.knowns[0].value, d = v === "trio" ? r.rows[2].extra : 0, three = v === "trio" && r.word.match(/^(.+) has (\d+) times as many .+? as (.+?)\. (.+) has (\d+) (more|times as many) .+? \3\. They have (\d+) /);
   if (three) { const [, A, a, , c, x, how, T] = three, got = []; for (let one = 1; one <= T; one++) { const cs = how === "more" ? one + +x : one * x; if (one * a + one + cs === +T) got.push([one * a, cs]); } assert.strictEqual(got.length, 1, "one answer only: " + ctx); const ask = r.word.split(". ").pop(), [big, cs] = got[0]; assert.strictEqual(r.answer, ask.startsWith("How many more") ? big - cs : ask.includes(`does ${A} have`) ? big : (assert(ask.includes(`does ${c} have`), ctx), cs), "boss answer: " + ctx); assert(r.steps.length >= 3 && r.hook.includes(` ${T} `) && (lv || T <= 80), ctx); stories.add(r.cast + ask.replace(/\d+/g, "").split(" ")[2] + how); } else assert(v !== "trio", "boss wording: " + ctx);
@@ -81,6 +89,7 @@ for (const k of TR.KINDS) for (let lv = 0; lv <= 3; lv++) for (let i = 0; i < 60
   if (k === "pie") { const [[, a, b], [, c, d]] = [...w.matchAll(/(\d+)\/(\d+)/g)].map((m) => m.map(Number)), N = +w.match(/There are (\d+)/)[1]; want = Math.round((N - (N * a) / b - (N * c) / d) * 1e6) / 1e6; assert(TR.CHECK.pie(r, { a: (12 * a) / b, b: (12 * c) / d }).ok && !TR.CHECK.pie(r, { a: (12 * c) / d, b: (12 * a) / b }).ok, ctx); }
   if (k === "share") { const [W, a, b, m] = q1; let left = W * b, c = 0; while (left >= a) { left -= a; c++; } assert.strictEqual(left, 0, ctx); want = c - m; assert(r.hook.includes(`${a}/${b}`), ctx); }
   if (k === "markup") { const [p, now] = q1; want = one((x) => x * (100 + (/increased/.test(w) ? p : -p)) === now * 100); }
+  sums(r, r.word, ctx);
   if (r.legend.length) r.steps.forEach((s) => [s.hint, ...s.traps.map((t) => t.msg)].forEach((t) => { const x = r.legend.reduce((m, [a, b]) => m.split(a).join(b), t); assert(!/\b[Tt]he (Ali|Ben|Devi|Farah|Hui|Kumar|Mei|Raj|Siti|Wei|Zara)\b|undefined/.test(x), x); }));
   shown(r, ctx); r.steps.forEach((s) => assert(!TR.ON_FOOT.includes(k) || s.mode || s.options, ctx));
   assert.strictEqual(r.answer, want, ctx); assert.strictEqual(r.steps[r.steps.length - 1].a, want, ctx); assert(P.HEURISTICS[r.heuristic] && r.marks && r.hook && r.working.length, ctx);
@@ -108,4 +117,17 @@ for (let i = 0; i < 3000; i++) for (const k of TR.KINDS.slice(24)) { const r = T
 const r = C.generate("total", 1), base = { hints: 0, errors: 0, seconds: 200 };
 const one = M.record(r, base), two = M.record(r, Object.assign({ due: true }, base));
 assert.strictEqual(two.coins, Math.round(two.xp / 2) * 2); assert(two.coins > one.coins);
-console.log(`ENGINE_OK ${n} questions, ${traps} mistake traps checked`);
+// Easy to read: no broken words, no "1 dots", no step a child must read twice, and no last step that only multiplies by 1.
+const T9 = globalThis.FracturaTrials, plain = (x) => String(x || "").replace(/<[^>]+>/g, ""), count = (t) => t.split(/\s+/).length;
+for (const k of ["model"].concat(T9.KINDS)) for (let lv = 0; lv <= 3; lv++) for (let i = 0; i < 300; i++) {
+  const r = k === "model" ? C.generate(C.VARIANTS[i % 4], lv) : T9.generate(k, lv), texts = [r.hook, r.word, r.intro].concat(r.steps.flatMap((x) => [x.q, x.qx, x.hint, x.w].concat(x.traps.map((t) => t.msg)))).filter(Boolean).map(plain), at = `${k} L${lv} `;
+  texts.forEach((t) => { assert(!/undefined|NaN|\[object|  |\.\.|\?\./.test(t), at + t); assert(!/(^|[ (])1 (dots|sticks|slices|units|cubes|blocks|jars|coins)\b/.test(t) || /Figure 1/.test(t) && !/uses 1 dots/.test(t), at + t); });
+  assert(count(plain(r.hook)) <= 50 && /[?.]$/.test(plain(r.hook)), at + r.hook); r.steps.forEach((x) => assert(count(plain(x.q)) <= 24 && /[?.]$/.test(plain(x.q)), at + x.q)); assert(!/( × 1|^1 × \d+)$/.test(plain(r.steps[r.steps.length - 1].w).split(" = ")[0]), at + "last step only multiplies by 1: " + r.steps[r.steps.length - 1].w);
+}
+// Primary 4, 5 and 6 are separate climbs: what is earned in one is not there in another, and nothing is lost by going away and back.
+{
+  const x = M.state(); M.reset(); const S = M.state(); void x; S.isle1 = { top: 5, tide: 4, told: [0, 1, 2, 3, 4], weapon: "gale", grade: 6 }; S.xp = 900; S.coins = 1234; assert.strictEqual(M.school(6), false); assert.strictEqual(M.school(4), true);
+  assert.deepStrictEqual([S.xp, S.coins, S.isle1.grade, S.isle1.top, S.isle1.told], [0, 0, 4, undefined, [0]]); M.addCoins(50); M.addXp(60); assert.deepStrictEqual([M.peek(6).coins, M.peek(4).coins, M.peek(5).coins], [1234, 50, undefined]); assert.strictEqual(M.players(6)[0].xp, 900); assert.strictEqual(M.players(4)[0].xp, 60);
+  const c0 = S.coins; M.school(5); M.record(C.generate("total", 1), { hints: 0, errors: 0, seconds: 200, school: 4 }); assert(S.coins === 0 && M.peek(4).coins > c0, "practice pays into Primary 4"); M.school(6); assert.deepStrictEqual([S.xp, S.coins, S.isle1.top, S.isle1.weapon], [900, 1234, 5, "gale"]); assert.strictEqual(M.school(7), false);
+}
+assert(typed > 100000); console.log(`ENGINE_OK ${n} questions, ${traps} mistake traps checked`);

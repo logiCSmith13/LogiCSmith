@@ -7,7 +7,7 @@
 (function (g) {
   "use strict";
   const T = g.THREE, FW = g.FW, cap = (s) => s[0].toUpperCase() + s.slice(1);
-  function stepper(el, id, name, value, set) { const d = document.createElement("div"); d.className = "frow"; d.dataset.row = id; d.innerHTML = `<span>${name}</span><button type="button" data-d="-1" aria-label="Less: ${name}">−</button><output>${value}</output><button type="button" data-d="1" aria-label="More: ${name}">+</button>`; d.querySelectorAll("button").forEach((b) => (b.onclick = () => set(+b.dataset.d))); el.appendChild(d); }
+  function stepper(el, id, name, value, set, dot) { const d = document.createElement("div"); d.className = "frow"; d.dataset.row = id; d.innerHTML = `<span>${dot ? `<i class="dot" style="background:${dot}"></i>` : ""}${name}</span><button type="button" data-d="-1" aria-label="Less: ${name}">−</button><output>${value}</output><button type="button" data-d="1" aria-label="More: ${name}">+</button>`; d.querySelectorAll("button").forEach((b) => (b.onclick = () => set(+b.dataset.d))); el.appendChild(d); return d; }
 
   // ---- beasts, side on so every leg can be counted ----
   const toys = {}, SHADE = [0.62, 0.55, 1.45, 0.4, 1.05, 0.5];
@@ -30,7 +30,7 @@
     const beast = (i, big) => { const o = h.group(root, (i % cols) * CW, (rowsN - 1 - Math.floor(i / cols)) * CH - 0.45, 0), name = big ? v.hi : v.lo, m = new T.Mesh(toy(name), h.flat); m.layers.set(1); m.rotation.y = name === "spider" ? 0 : -0.42; o.add(m); return o; };
     for (let i = 0; i < v.n; i++) { const o = h.group(root, (i % cols) * CW, (rowsN - 1 - Math.floor(i / cols)) * CH, 0); h.hit(o, CW, CH, { beast: i }); h.box(o, 1.9, 0.06, 0.7, "#4a5560", 0, -0.5, 0, 0.6); at.push({ big: false, o: beast(i, false), t: 0 }); }
     const count = (k) => `${k ? `${k} ${v.hi}${k > 1 ? "s" : ""}: ` : ""}${v.a * v.n + k * (v.b - v.a)} of ${v.total} legs`, set = (i, big, quiet) => { const a = at[i]; if (a.big === big) return; root.remove(a.o); a.big = big; a.o = beast(i, big); hi += big ? 1 : -1; if (!quiet) { FW.audio.place(big ? 5 : 2); h.pop(a.o); } };
-    const user = (i, big) => { if (cur.phase !== "build" || i < 0) return; set(i, big); const d = v.b - v.a; if (big) { s.tried++; h.say(`One ${v.lo} out, one ${v.hi} in: ${d} more legs. Still ${v.n} beasts.`, "good"); } else h.say(`Back to a ${v.lo}: ${d} fewer legs. Still ${v.n} beasts.`, "good"); h.paint(); };
+    const user = (i, big) => { if (cur.phase !== "build" || i < 0) return; set(i, big); const d = v.b - v.a; if (big) { s.tried++; h.say(`One ${v.lo} out, one ${v.hi} in: ${d} more legs. Still ${v.n} beasts.`); } else h.say(`Back to a ${v.lo}: ${d} fewer legs. Still ${v.n} beasts.`); h.paint(); };
     return { state: s, note: "", ready: () => s.tried > 0, intro: `Here are ${v.n} ${v.lo}s. Click one to swap it for a ${v.hi}. Watch the legs.`,
       controls: (el) => stepper(el, "swap", `${cap(v.hi)}s in the pit`, hi, (d) => (d > 0 ? user(at.findIndex((a) => !a.big), true) : user(at.map((a) => a.big).lastIndexOf(true), false))),
       tap: (d) => { const a = at[d.beast], now = performance.now(); if (cur.phase !== "build") return; if (now - a.t < 380) return; a.t = now; user(d.beast, !a.big); },      // a double click counts once, so it never turns straight back
@@ -52,7 +52,7 @@
     const nudge = (k, max) => (d) => { const q = s[k] + d; if (q < (k === "h" ? 0 : 1)) return; if (q > max) { h.say(k === "h" ? `It is only ${v.H} m ${v.blocks ? "deep" : "high"}.` : "That is too big. Read the size again.", "soft"); FW.audio.soft(); return; } s[k] = q; d > 0 ? FW.audio.place(q) : FW.audio.remove(); draw(); h.paint(); };
     draw(); const P = new T.Vector3(), pt = (x, y, z) => { P.set(x, y, z).applyMatrix4(root.matrix); return { x: P.x, y: P.y, z: P.z }; };
     return { state: s, note: v.blocks ? "Each block is 1 m wide, long and high" : "Lines are 1 m apart", ready: () => s.L * s.W > 1, intro: v.blocks ? "Lay the floor, then stack the layers." : "Lay the floor, then raise the water.",
-      controls(el) { stepper(el, "L", "Length (m)", s.L, nudge("L", 8)); stepper(el, "W", "Width (m)", s.W, nudge("W", 8)); stepper(el, "h", v.blocks ? "Layers of blocks" : `Water depth (m), out of ${v.H}`, s.h, nudge("h", v.H)); },
+      controls(el) { stepper(el, "L", "Length (m)", s.L, nudge("L", 8)); stepper(el, "W", "Breadth (m)", s.W, nudge("W", 8)); stepper(el, "h", v.blocks ? "Layers of blocks" : `Water depth (m), out of ${v.H}`, s.h, nudge("h", v.H)); },
       bounds: () => { const c = [0, s.L * U].flatMap((x) => [0, v.H * U].flatMap((y) => [0, -s.W * U].map((z) => pt(x, y, z)))), X = c.map((q) => q.x), Y = c.map((q) => q.y); return { x0: Math.min(...X) - 0.8, x1: Math.max(...X) + 0.8, y0: Math.min(...Y) - 0.6, y1: Math.max(...Y) + 0.3 }; },
       labels: () => [Object.assign({ id: "L", html: `<b>${s.L} m</b>` }, pt((s.L * U) / 2, -0.45, 0.2)), Object.assign({ id: "W", html: `<b>${s.W} m</b>` }, pt(s.L * U + 0.35, -0.4, (-s.W * U) / 2)), Object.assign({ id: "H", html: `<b>${v.H} m</b>` }, pt(-0.55, (v.H * U) / 2, 0))],
       begin() { level = v.blocks ? 1 : s.h; draw(); }, step() {}, finish() { const a = level, b = v.pour ? v.h + v.up : v.H; h.tween(1.4, (t) => { level = a + (b - a) * t; draw(); }); return 2; } };
@@ -74,7 +74,7 @@
     const RULE = { corner: "A square corner", line: "A straight line", triangle: "A triangle", turn: "A full turn" }; delete RULE[cur.rift.level ? "corner" : "triangle"];
     return { state: s, note: "", ready: () => !!s.rule, intro: "Which rule fits the picture?",
       controls(el) { const d = document.createElement("div"); d.className = "rules"; Object.keys(RULE).forEach((k) => { const e = document.createElement("button"); e.type = "button"; e.dataset.rule = k; e.textContent = RULE[k]; e.className = s.rule === k ? "on" : ""; e.onclick = () => { s.rule = k; FW.audio.place(4); h.paint(); }; d.appendChild(e); }); el.appendChild(d); },
-      bounds: () => b, labels: () => tags, begin() { told = true; h.say(`${g.FracturaTrials.RULES[v.rule].text}. Now find the numbers.`, "good"); }, step() {},
+      bounds: () => b, labels: () => tags, begin() { told = true; h.say(`${g.FracturaTrials.RULES[v.rule].text}.`, "hint"); }, step() {},
       wrong(i, val) { if (i === cur.rift.steps.length - 1 && val > 0 && val < 360) aim(val); }, finish() { void told; tags.filter((t) => t.id === "x" || t.id === "y").forEach((t) => { t.html = `<b>${v.x}°</b>`; t.cls = "good"; }); aim(v.x, true); return 1.9; } };
   }
   Object.assign(FW, { kits: { swap, tank, beam, stepper } });      // kits2.js adds the rest

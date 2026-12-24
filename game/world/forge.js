@@ -2,7 +2,7 @@
    Maths rules live in engine/model.js and engine/comparison.js; this file only draws them. */
 (function (g) {
   "use strict";
-  const T = g.THREE, FW = g.FW, V = g.FracturaModel;
+  const T = g.THREE, FW = g.FW, V = g.FracturaModel, EQ = g.FracturaEquation;
   const $ = (id) => document.getElementById(id);
   const { esc } = FW.ask;
   const ROW = 1.95, MAX = 12, SC = 0.5, FOV = 45;
@@ -12,26 +12,22 @@
   const flat = (mats.v = new T.MeshBasicMaterial({ vertexColors: true }));
   function box(p, w, h, d, hex, x, y, z, k) { const m = new T.Mesh(cube(hex, k || 0.6), flat); m.scale.set(w, h, d); m.position.set(x, y, z); m.layers.set(1); p.add(m); return m; }
   function group(p, x, y, z) { const o = new T.Group(); o.position.set(x || 0, y || 0, z || 0); p.add(o); return o; }
-  let cur = null, scene, api, typed = "", camera;
+  let cur = null, scene, api, camera;
   const slotEls = {}, nameEls = {}, kitEls = {}; const TR = g.FracturaTrials;
 
   function init(sc, cm, a) {
     scene = sc; camera = cm; api = a;
-    const pad = $("fpad");
-    ["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "OK"].forEach((k) => {
-      const b = document.createElement("button"); b.type = "button"; b.textContent = k; b.className = k === "OK" ? "ok" : ""; b.setAttribute("aria-label", k === "⌫" ? "Delete" : k === "OK" ? "Check answer" : k);
-      b.onclick = () => press(k); pad.appendChild(b);
-    });
-    $("f-reforge").onclick = check; $("f-hint").onclick = hint; $("f-leave").onclick = () => leave();
+    $("fgo").onclick = submit; $("f-reforge").onclick = check; $("f-hint").onclick = hint; $("f-leave").onclick = () => leave();
   }
   const nameOf = (row) => (cur.exam ? row.exam : row.game);
   // "{a}" → "Ali" in exam wording, "the Sun core" in game wording, with a capital at the start of a sentence.
   const fill = (str) => String(str).replace(/(^|[.?!] )?\{(\w)\}/g, (m, start, k) => { const row = cur.rift.rows.find((r) => r.key === k); return (start || "") + (cur.exam ? "" : start === undefined ? "the " : "The ") + nameOf(row); });
-  function label(text) {
-    if (cur.tex[text]) return cur.tex[text];
+  // Numbers on blocks: dark on the block itself, as large as fits, with no box round them. light: cream, for dark things.
+  function label(text, light) {
+    text = String(text); const id = text + (light ? "~" : ""); if (cur.tex[id]) return cur.tex[id];
     const c = document.createElement("canvas"); c.width = 128; c.height = 80; const x = c.getContext("2d");
-    x.fillStyle = "#3b1a0c"; x.textAlign = "center"; x.textBaseline = "middle"; x.font = `800 ${text.length > 4 ? 34 : 54}px Rubik, sans-serif`; x.fillText(text, 64, 42);
-    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return (cur.tex[text] = new T.MeshBasicMaterial({ map: t, transparent: true }));
+    x.fillStyle = light ? "#fff6df" : "#3b1a0c"; x.textAlign = "center"; x.textBaseline = "middle"; x.font = "800 70px Rubik, sans-serif"; x.font = `800 ${Math.min(70, Math.floor((70 * 118) / x.measureText(text).width))}px Rubik, sans-serif`; x.fillText(text, 64, 43);
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return (cur.tex[id] = new T.MeshBasicMaterial({ map: t, transparent: true }));
   }
   const planeGeo = new T.PlaneGeometry(0.92, 0.58);
 
@@ -40,10 +36,10 @@
     end();
     cur = Object.assign({ st: { rows: {}, placed: {} }, sel: null, meshes: {}, phase: "build", step: 0, hints: 0, errors: 0, fails: 0, secs: 0, tex: {}, breaks: [], paid: new Set() }, o);
     cur.rig = group(scene, o.at.x, o.at.y, o.at.z); cur.rig.scale.setScalar(SC); cur.rig.rotation.y = Math.atan2(-o.dir[0], -o.dir[1]); cur.rig.updateMatrixWorld(true); cur.lines = group(cur.rig);
-    typed = "";
+    pose();
     if (o.rift.kind) {                                               // not a bar model: hand the anvil to its kit
       const c = cur; c.hits = []; const hitGeo = new T.BoxGeometry(1, 1, 1), hitMat = new T.MeshBasicMaterial({ visible: false });
-      c.kit = FW.kits[o.rift.kind](c, { box, group, cube, flat, say, tween: api.tween, after: (t, f) => api.after(t, () => cur === c && f()), paint: () => cur === c && paint(), pop: (m) => api.tween(0.3, (t) => m.scale.setScalar(1 + Math.sin(t * Math.PI) * 0.3)),
+      c.kit = FW.kits[o.rift.kind](c, { box, group, cube, flat, say, face: (p, text, x, y, z, w, light) => { const m = new T.Mesh(planeGeo, label(text, light)), k = (w || 0.92) / 0.92; m.scale.set(k, k, 1); m.position.set(x, y, z === undefined ? 0.47 : z); m.layers.set(1); m.renderOrder = 3; p.add(m); return m; }, tween: api.tween, after: (t, f) => api.after(t, () => cur === c && f()), paint: () => cur === c && paint(), pop: (m) => api.tween(0.3, (t) => m.scale.setScalar(1 + Math.sin(t * Math.PI) * 0.3)),
         hit: (p, w, h, data) => { const m = new T.Mesh(hitGeo, hitMat); m.scale.set(w, h, 1); m.position.y = 0.25; m.userData = data; m.layers.set(1); p.add(m); m.updateWorldMatrix(true, false); c.hits.push(m); } });
       return open();
     }
@@ -60,10 +56,10 @@
   function open() {
     cur.open = true; cur.rig.visible = true; $("forge").hidden = false; const c = cur;
     if (cur.read) FW.ask.back(cur.rift, cur.exam); else { cur.reading = true; FW.ask.show(cur.rift, cur.exam, () => { c.reading = false; c.read = true; if (cur === c && c.open) paint(); }); }
-    if (!cur.miss) say(cur.phase === "build" ? (cur.kit ? cur.kit.intro : opener()) : (cur.kit && cur.kit.then) || (cur.step ? "Keep going." : "Now find the numbers.")); paint();
+    if (!cur.miss) say(cur.phase === "build" ? (cur.kit ? cur.kit.intro : opener()) : (cur.kit && cur.kit.then) || ""); paint();
   }
   const thing = () => { const l = cur.rift.legend[cur.rift.legend.length - 1]; return l[cur.exam ? 1 : 0].replace(/s$/, ""); };
-  function opener() { const r = cur.rift, one = r.rows.find((x) => x.units === 1); return r.rows.some((x) => cur.st.rows[x.key].units) ? "" : cur.coach ? fill(`Give {${one.key}} 1 block. How many blocks does {a} need?`) : ""; }
+  function opener() { const r = cur.rift, one = r.rows.find((x) => x.units === 1); return r.rows.some((x) => cur.st.rows[x.key].units) ? "" : cur.coach ? fill(`Give {${one.key}} 1 block. How many blocks does {a} need?`) : `Draw the bars. Then place the number${r.knowns.length > 1 ? "s" : ""}.`; }
   function close() { cur.open = false; FW.ask.hide(); cur.rig.visible = false; $("forge").hidden = true; hideLabels(); }
   function leave() { close(); api.left(); }
   function hideLabels() { [slotEls, nameEls, kitEls].forEach((m) => Object.values(m).forEach((e) => (e.hidden = true))); }
@@ -115,7 +111,8 @@
     if (cur.phase !== "build") return;
     if (cur.kit) {
       const res = TR.CHECK[cur.rift.kind](cur.rift, cur.kit.state); if (!res.ok) { FW.audio.soft(); if (!res.free) { cur.errors++; cur.fails++; } say(cur.fails > 1 || !res.nudge ? res.msg : res.nudge, "soft"); paint(); return; }
-      cur.phase = "steps"; FW.audio.right(); say(`Correct! ${cur.kit.then || "Now find the numbers."}`, "good"); cur.kit.begin(); paint(); if (cur.breaks.includes(0)) { cur.phase = "wait"; api.after(0.9, () => { cur.phase = "steps"; pause(0); }); } return;
+      if (cur.kit.more && cur.kit.more()) { cur.fails = 0; FW.audio.right(); say(cur.kit.intro); paint(); return; }      // some pictures are built in two parts
+      cur.phase = "steps"; pose(); FW.audio.right(); say(cur.kit.then || ""); cur.kit.begin(); paint(); if (cur.breaks.includes(0)) { cur.phase = "wait"; api.after(0.9, () => { cur.phase = "steps"; pause(0); }); } return;
     }
     const res = V.validateBuilder(cur.rift, cur.st), rows = cur.rift.rows, st = cur.st.rows;
     // Right ratio in small blocks, like 9 and 3 for 3 times as many: correct thinking, so fuse them and carry on.
@@ -124,39 +121,61 @@
     const real = rows.find((x) => x.units * cur.rift.unit + x.extra === st[x.key].units && st[x.key].units !== x.units);
     if (real && !cur.toldShare) { cur.toldShare = true; FW.audio.soft(); say(fill(`${st[real.key].units} would be the real number of ${thing()}s. A block is an equal share. {${rows.find((x) => x.units === 1).key}} is 1 share, so how many shares is {${rows[0].key}}?`), "hint"); return; }
     if (!res.ok) { cur.errors++; cur.fails++; FW.audio.soft(); say(fill(cur.fails === 1 ? res.nudges[0] : res.problems[0]), "soft"); return; }
-    cur.phase = "steps"; cur.sel = null; FW.audio.right(); say(cur.breaks.includes(0) ? "Correct!" : "Correct! Now find the numbers.", "good"); paint();
+    cur.phase = "steps"; pose(); cur.sel = null; FW.audio.right(); say(""); paint();
     if (cur.breaks.includes(0)) { cur.phase = "wait"; api.after(0.8, () => { cur.phase = "steps"; pause(0); }); }
   }
   function fuse(f) {
     const c = cur, was = c.rift.rows.map((x) => c.st.rows[x.key].units); c.phase = "wait"; FW.audio.forge();
-    say(`${was.slice(0, 2).join(" and ")} is the right ratio! Every ${f} blocks join into 1.`, "good");
+    say(`${was.slice(0, 2).join(" and ")} is the right ratio. Every ${f} blocks join into 1.`);
     c.rift.rows.forEach((row) => { const ms = c.meshes[row.key], ex = ms.extra; ms.units.forEach((m, n) => { const x0 = m.position.x, x1 = Math.floor(n / f) + 0.5; api.after(0.5, () => api.tween(0.7, (t) => { m.position.x = x0 + (x1 - x0) * t * t; }, () => { if (n % f) c.rig.remove(m); else api.tween(0.3, (t) => m.scale.setScalar(1 + Math.sin(t * Math.PI) * 0.25)); })); }); void ex; });
     api.after(1.7, () => { if (cur !== c) return; c.rift.rows.forEach((row) => { const ms = c.meshes[row.key]; ms.units = ms.units.filter((_, n) => n % f === 0); c.st.rows[row.key].units = ms.units.length; layExtra(row.key); }); c.phase = "build"; tidyTags(); paint(); if (c.rift.knowns.every((k) => c.st.placed[k.id])) check(); else { const k = c.rift.knowns.find((q) => !c.st.placed[q.id]); c.sel = k.id; say(`Now it reads ${c.rift.rows.map((x) => c.st.rows[x.key].units).slice(0, 2).join(" and ")}. Place the ${k.label} tag.`, "hint"); paint(); } });
   }
   function pause(i) { if (!cur) return; close(); cur.onBreak(i); }
 
-  // ---- numbers ----
+  // ---- numbers: every step is an equation with blanks. A number blank brings up the digits, a sign blank brings up the four signs ----
+  const DIGITS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "⌫"], SAY = { "+": "Plus", "−": "Minus", "×": "Times", "÷": "Divided by", "⌫": "Delete" }, KEYS = { "+": "+", "-": "−", "−": "−", "*": "×", x: "×", X: "×", "×": "×", "/": "÷", "÷": "÷" };
+  const UNIT = /^\s*(m|cm|m²|cm²|m³|°|%|km|kg|g|ml|units?|minutes|pieces|slices|squares|blocks|layers)$/, boxAt = () => cur.eq.boxes[cur.at], shown = () => cur.rift.steps[Math.min(cur.step, cur.rift.steps.length - 1)];
+  function pose() { cur.eq = EQ.of(shown()); cur.vals = cur.eq.boxes.map(() => ""); cur.at = 0; cur.bad = new Set(); cur.fresh = false; $("feq").innerHTML = ""; }
+  function drawEq() {
+    const w = $("feq"), live = cur.phase === "steps"; let kind = live ? boxAt().t : "";
+    if (!w.firstChild) cur.eq.lines.forEach((L) => {
+      const d = document.createElement("div"), span = (t, c) => { if (!t) return; const e = document.createElement("span"); e.className = c || ""; e.textContent = t; d.appendChild(e); }; d.className = "eq"; span(tell(L.lead), "lead");
+      L.parts.forEach((p) => { if (p.text) return span(p.text); const b = document.createElement("button"); b.type = "button"; b.dataset.box = p.box; b.onclick = () => pick(p.box); d.appendChild(b); }); span(cur.exam && !UNIT.test(L.tail) ? "" : L.tail, "tail"); w.appendChild(d);
+    });
+    w.querySelectorAll("button").forEach((b) => { const i = +b.dataset.box, x = cur.eq.boxes[i], v = cur.vals[i]; b.textContent = v; b.className = x.t + (live && i === cur.at ? " at" : "") + (cur.bad.has(i) ? " bad" : "") + (v ? "" : " empty") + (cur.phase === "done" ? " done" : ""); b.setAttribute("aria-label", `${x.t === "num" ? "Number" : "Sign"}: ${SAY[v] || v || "empty"}`); });
+    const pad = $("fpad"); if (kind && pad.dataset.kind !== kind) { pad.dataset.kind = kind; pad.innerHTML = ""; (kind === "num" ? DIGITS : EQ.SIGNS).forEach((k) => { const b = document.createElement("button"); b.type = "button"; b.textContent = k; b.dataset.k = k; b.setAttribute("aria-label", SAY[k] || k); b.onclick = () => press(k); pad.appendChild(b); }); }
+    const left = cur.vals.some((v) => !v), go = $("fgo"); go.textContent = left && cur.vals[cur.at] ? "Next" : "Submit"; go.classList.toggle("wait", !cur.vals[cur.at]);
+  }
+  const ready = () => cur && cur.open && !cur.reading && cur.phase === "steps";
+  function pick(i, quiet) { if (!ready() || !cur.eq.boxes[i]) return; cur.at = i; cur.fresh = !!cur.vals[i]; if (!quiet) FW.audio.tick(); drawEq(); }      // a filled blank that is tapped again starts over with the next digit
+  const onward = () => { const n = cur.vals.length; for (let k = 1; k <= n; k++) { const i = (cur.at + k) % n; if (!cur.vals[i]) return pick(i, true); } };
+  function put1(v) { cur.vals[cur.at] = v; cur.bad.delete(cur.at); if (cur.kit && cur.kit.typing) { const L = cur.eq.lines[cur.eq.lines.length - 1]; cur.kit.typing(cur.vals[L.out]); } }
   function press(k) {
-    if (!cur || !cur.open || cur.reading || cur.phase !== "steps") return;
-    if (k === "⌫") typed = typed.slice(0, -1); else if (k === "OK") return answer(); else if (typed.length < 5) typed += k;
-    FW.audio.tick(); $("fval").textContent = typed || "?"; $("fval").classList.toggle("empty", !typed); if (cur.kit && cur.kit.typing) cur.kit.typing(typed);
+    if (!ready()) return; const num = boxAt().t === "num", v = cur.vals[cur.at]; FW.audio.tick();
+    if (k === "⌫") { if (v) put1(num ? v.slice(0, -1) : ""); else if (cur.at) { cur.at--; } cur.fresh = false; }
+    else if (num) { if (!/^\d$/.test(k)) return; const t = cur.fresh ? "" : v; cur.fresh = false; if (t.length < 5) put1(t === "0" ? k : t + k); }
+    else { if (!EQ.SIGNS.includes(k)) return; put1(k); if (cur.vals.some((x) => !x)) onward(); }
+    drawEq();
+  }
+  // Submit, or on to the next blank while some are still empty.
+  function submit() {
+    if (!ready()) return; if (!cur.vals[cur.at]) { FW.audio.soft(); return say(boxAt().t === "num" ? "Type a number in the box." : "Choose a sign for the box.", "hint"); }
+    if (cur.vals.some((v) => !v)) { FW.audio.tick(); return onward(); } answer();
   }
   function answer() {
-    if (!typed) return;
-    const st = cur.rift.steps[cur.step], v = +typed; typed = ""; if (cur.kit && cur.kit.typing) cur.kit.typing("");
-    if (v !== st.a) {
-      cur.errors++; cur.miss = (cur.miss || 0) + 1; FW.audio.soft(); if (cur.kit && cur.kit.wrong) cur.kit.wrong(cur.step, v); paint();
-      const trap = (st.traps || []).find((t) => t.v === v);
-      say(fill(trap ? tell(trap.msg) : cur.miss > 1 ? tell(st.hint) : cur.kit ? "Not yet. Look at the picture." : "Not yet. Look at your model."), "soft"); return;
+    const st = cur.rift.steps[cur.step], typed = cur.eq.boxes.map((b, i) => (b.t === "num" ? +cur.vals[i] : cur.vals[i])), r = cur.rift, known = EQ.digits(cur.exam ? r.word : r.hook).concat(r.steps.slice(0, cur.step).flatMap((s) => EQ.digits(s.w)), EQ.digits(st.q)), m = EQ.mark(cur.eq, typed, st, known), v = m.ok ? st.a : m.v;
+    if (!m.ok) {
+      if (!m.free) { cur.errors++; cur.miss = (cur.miss || 0) + 1; } FW.audio.soft(); if (cur.kit && cur.kit.typing) cur.kit.typing(""); if (!m.free && cur.kit && cur.kit.wrong) cur.kit.wrong(cur.step, v); cur.bad = new Set(m.bad); cur.at = m.bad[0]; cur.fresh = true; paint();
+      say(fill(tell(m.msg || (cur.miss > 1 ? st.hint : cur.kit ? "Not yet. Look at the picture." : "Not yet. Look at your model."))), m.free ? "hint" : "soft"); return;
     }
-    cur.miss = 0; if (cur.kit) cur.kit.step(cur.step, v); cur.step++; let wait = 0.9;
-    if (st.unit) { cur.unitShown = true; Object.values(cur.meshes).forEach((m) => m.units.forEach((b) => { b.userData.face.material = label(String(v)); api.tween(0.3, (t) => b.scale.setScalar(1 + Math.sin(t * Math.PI) * 0.18)); })); }
+    cur.miss = 0; if (cur.kit && cur.kit.typing) cur.kit.typing(""); if (cur.kit) cur.kit.step(cur.step, v); cur.step++; let wait = 0.9; say("");
+    if (st.unit) { cur.unitShown = true; Object.values(cur.meshes).forEach((q) => q.units.forEach((b) => { b.userData.face.material = label(String(v)); api.tween(0.3, (t) => b.scale.setScalar(1 + Math.sin(t * Math.PI) * 0.18)); })); }
     if (cur.step >= cur.rift.steps.length) {
-      cur.phase = "done"; FW.audio.forge(); if (cur.kit) wait = cur.kit.finish(); say("Solved!", "good"); paint();
+      cur.phase = "done"; FW.audio.forge(); if (cur.kit) wait = cur.kit.finish(); paint();
       const res = { rift: cur.rift, exam: cur.exam, due: cur.due, hints: cur.hints, errors: cur.errors, seconds: Math.round(cur.secs) }, c = cur;
       api.after(wait, () => { if (cur !== c) return; close(); c.onDone(res); }); return;
     }
-    FW.audio.right(); say(st.unit ? `Every block is worth ${v}.` : (cur.kit && cur.kit.next) || "Yes. Next.", "good"); paint();
+    FW.audio.right(); pose(); paint();
     if (cur.breaks.includes(cur.step)) { cur.phase = "wait"; api.after(0.8, () => { cur.phase = "steps"; pause(cur.step); }); }
   }
   const tell = (t) => FW.ask.tell(cur.rift, cur.exam, t);
@@ -167,12 +186,12 @@
     else if (cur.phase === "build") { const res = V.validateBuilder(cur.rift, cur.st); say(fill(res.ok ? "That looks right. Press Check." : res.problems[0]), "hint"); }
     else if (cur.phase === "steps") say(fill(tell(cur.rift.steps[cur.step].hint)), "hint");
   }
-  const coarse = matchMedia("(pointer: coarse)").matches; function say(t, cls) { const e = $("fsay"); e.textContent = coarse ? String(t).replace(/\bClick\b/g, "Tap") : t; e.className = cls || ""; }
+  const coarse = matchMedia("(pointer: coarse)").matches, hand = (t) => (coarse ? String(t).replace(/\bClick\b/g, "Tap").replace(/\bclick\b/g, "tap") : t); function say(t, cls) { const e = $("fsay"); e.textContent = hand(t); e.className = cls || ""; }
 
   // ---- painting ----
   function paint() {
     const r = cur.rift, build = cur.phase === "build"; $("fdock").hidden = !!cur.reading;
-    const help = cur.hints > 0 || cur.errors > 1; $("fboon").textContent = cur.boss ? (help ? "" : cur.prize) : help ? "" : cur.prize; $("fnote").textContent = cur.kit ? (cur.exam && r.examNote) || cur.kit.note || "" : cur.coach ? `1 block = 1 share, not 1 ${thing()}` : ""; $("f-reforge").textContent = "Check"; $("fside").hidden = !!cur.kit;
+    const help = cur.hints > 0 || cur.errors > 1; $("fboon").textContent = cur.boss ? (help ? "" : cur.prize) : help ? "" : cur.prize; $("fnote").textContent = cur.kit ? hand((cur.exam && r.examNote) || cur.kit.note || "") : cur.coach ? `1 block = 1 share, not 1 ${thing()}` : ""; $("f-reforge").textContent = "Check"; $("fside").hidden = !!cur.kit;
     $("fbuild").hidden = !build; $("fsteps").hidden = build; FW.ask.work(r, build ? -1 : cur.step, (s) => esc(fill(cur.exam && s.qx ? s.qx : s.q)), cur.phase === "done"); if (cur.reading) return;
     if (build && cur.kit) { $("frows").innerHTML = ""; cur.kit.controls($("frows")); $("f-reforge").classList.toggle("wait", !cur.kit.ready()); return; }
     $("f-reforge").classList.remove("wait");
@@ -191,7 +210,7 @@
       $("ftagnote").textContent = r.knowns.every((k) => cur.st.placed[k.id]) ? "" : !ready ? "" : cur.sel ? "Tap the ? where it belongs." : "Tap the number.";
     } else {
       const st = r.steps[Math.min(cur.step, r.steps.length - 1)];
-      $("fask").textContent = cur.phase === "done" ? "Done!" : fill(cur.exam && st.qx ? st.qx : st.q); $("fval").textContent = typed || "?"; $("fval").classList.toggle("empty", !typed);
+      $("fask").textContent = fill(cur.exam && st.qx ? st.qx : st.q); drawEq();
       $("fdots").innerHTML = r.steps.map((_, i) => `<i class="${i < cur.step ? "on" : ""}"></i>`).join("");
     }
     if (!cur.kit) drawLines();
@@ -242,7 +261,10 @@
     if (!cur || !cur.open) return false;
     if (e.code === "Escape") { leave(); return true; }
     if (cur.reading) { if (e.code === "Enter" || e.code === "Space") { FW.ask.dock(); return true; } return false; } if (cur.phase === "build") return false;
-    if (/^\d$/.test(e.key)) { press(e.key); return true; } if (e.key === "Backspace") { press("⌫"); return true; } if (e.key === "Enter") { press("OK"); return true; }
+    if (e.key === "Enter") { if (!e.repeat) submit(); return true; } if (!ready() || e.ctrlKey || e.metaKey) return false; const sign = KEYS[e.key], num = boxAt().t === "num", step = (d) => { const i = cur.at + d; if (cur.eq.boxes[i]) pick(i); };
+    if (/^\d$/.test(e.key)) { if (!num && cur.vals[cur.at]) step(1); if (boxAt().t === "num") press(e.key); return true; }
+    if (sign) { if (num && cur.vals[cur.at] && !cur.eq.lines.some((L) => L.out === cur.at)) { step(1); if (boxAt().t === "num") return true; } if (boxAt().t === "sign") press(sign); return true; }      // a computer can type the whole line: 24/3=8
+    if (e.key === "=") { const L = cur.eq.lines.find((q) => q.out >= cur.at); if (L) pick(L.out); return true; } if (e.key === "Backspace") { press("⌫"); return true; } if (e.key === "ArrowRight" || e.key === "ArrowLeft") { step(e.key === "ArrowRight" ? 1 : -1); return true; }
     return false;
   }
   Object.assign(FW, { forge: { init, begin, open, end, update, view, tap, keydown, cur: () => cur } });

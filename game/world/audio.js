@@ -3,7 +3,7 @@
    faster piece for its boss. It plays softly while a question is open. */
 (function (g) {
   "use strict";
-  const FW = g.FW, TH = FW.theme; let ctx, master, bus, low, lead, pulse, on = true, step = 0, nextT = 0, mood = "calm", hissBuf;
+  const FW = g.FW, TH = FW.theme; let ctx, master, bus, low, lead, pulse, on = true, step = 0, nextT = 0, mood = "calm", hissBuf, home = null, air = null;
   try { on = localStorage.getItem("fractura.sound") !== "off"; } catch (e) { /* storage blocked */ }
   function start() {
     if (ctx) { if (ctx.state === "suspended") ctx.resume(); return; }
@@ -27,12 +27,12 @@
   }
   function weather() {                                // the air of the floor: rain, wind, a rumble of lava
     const n = ctx.sampleRate * 4, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-    const W = { hell: [["lowpass", 95, 0.30, 0.11, 0.14]], dungeon: [["lowpass", 140, 0.07, 0.06, 0.04]], moat: [["highpass", 2600, 0.018, 0.05, 0.004], ["lowpass", 260, 0.09, 0.08, 0.05]], sky: [["bandpass", 520, 0.075, 0.07, 0.05]], spire: [["bandpass", 300, 0.10, 0.09, 0.07]] }[TH.id] || TH.air;
-    W.forEach(([type, freq, vol, rate, depth]) => { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), v = ctx.createGain(), o = ctx.createOscillator(), k = ctx.createGain(); s.buffer = b; s.loop = true; f.type = type; f.frequency.value = freq; v.gain.value = vol; o.frequency.value = rate; k.gain.value = depth; o.connect(k); k.connect(v.gain); s.connect(f); f.connect(v); v.connect(master); s.start(); o.start(); });
+    air = ctx.createGain(); air.gain.value = mood === "home" ? 0.25 : 1; air.connect(master); const W = { hell: [["lowpass", 95, 0.30, 0.11, 0.14]], dungeon: [["lowpass", 140, 0.07, 0.06, 0.04]], moat: [["highpass", 2600, 0.018, 0.05, 0.004], ["lowpass", 260, 0.09, 0.08, 0.05]], sky: [["bandpass", 520, 0.075, 0.07, 0.05]], spire: [["bandpass", 300, 0.10, 0.09, 0.07]] }[TH.id] || TH.air;
+    W.forEach(([type, freq, vol, rate, depth]) => { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), v = ctx.createGain(), o = ctx.createOscillator(), k = ctx.createGain(); s.buffer = b; s.loop = true; f.type = type; f.frequency.value = freq; v.gain.value = vol; o.frequency.value = rate; k.gain.value = depth; o.connect(k); k.connect(v.gain); s.connect(f); f.connect(v); v.connect(air); s.start(); o.start(); });
   }
   // ---- music ----
   const PROG = [0, 0, 5, 4, 0, 0, 3, 4], M = () => (mood === "boss" ? TH.fight : TH.music), note = (m, deg, oct) => { const n = m.scale.length, k = ((deg % n) + n) % n; return m.root * Math.pow(2, oct + Math.floor(deg / n) + m.scale[k] / 12); };
-  function ahead() { if (!ctx || ctx.state !== "running") return; if (nextT < ctx.currentTime) nextT = ctx.currentTime + 0.05; while (nextT < ctx.currentTime + 0.28) { if (on && !document.hidden) beat(step, nextT); step = (step + 1) % ((M().bar || 16) * 8); nextT += 15 / M().bpm; } }
+  function ahead() { if (!ctx || ctx.state !== "running") return; if (nextT < ctx.currentTime) nextT = ctx.currentTime + 0.05; while (nextT < ctx.currentTime + 0.28) { if (mood === "home") { home = home || g.FracturaAnthem.create(ctx, bus); if (on && !document.hidden) home.beat(step, nextT); step = (step + 1) % home.length; nextT += 15 / home.bpm; continue; } if (on && !document.hidden) beat(step, nextT); step = (step + 1) % ((M().bar || 16) * 8); nextT += 15 / M().bpm; } }
   function beat(i, t) {
     const m = M(), hard = mood !== "calm", boss = mood === "boss", s16 = 15 / m.bpm, bar = m.bar || 16, base = PROG[Math.floor(i / bar) % PROG.length], b = i % bar;
     if (b === 0 && !boss) [0, 2, 4].forEach((d) => tone(note(m, base + d, 2), s16 * (bar + 1), { when: t, type: TH.id === "spire" ? "sawtooth" : "triangle", vol: TH.id === "spire" ? 0.045 : 0.10, rise: s16 * 5, out: lead }));      // a slow chord under every bar
@@ -43,8 +43,8 @@
     if (mood === "fight" && b % 2 === 0) tone(note(m, base + (b % 8 === 6 ? 4 : 0), 2), s16 * 1.4, { when: t, type: "sawtooth", vol: 0.07, out: low });
     const k = m.drum[b], v = boss ? 1 : hard ? 0.95 : 0.4; if (k === "K" || k === "k") tone(k === "K" ? 118 : 96, 0.22, { when: t, to: 40, type: "sine", vol: (k === "K" ? 0.62 : 0.40) * v, rise: 0.004, out: bus }); if (k === "S") noise(0.17, 0.26, 1500, { when: t, type: "bandpass", out: bus }); if (k === "h" || (hard && b % 4 === 2)) noise(0.045, 0.075 * (boss ? 1.2 : 1), 7000, { when: t, type: "highpass", out: bus }); if (mood === "fight" && b % 8 === 4) noise(0.14, 0.15, 1300, { when: t, type: "bandpass", out: bus });
   }
-  // calm, fight or boss. quiet: a question is open.
-  let vol = 0; function set(m, quiet) { if (m !== mood) { if ((m === "boss") !== (mood === "boss")) step = 0; mood = m; } const want = quiet ? 0.3 : m === "boss" ? 1.5 : 0.85; if (ctx && want !== vol) { vol = want; bus.gain.setTargetAtTime(want, ctx.currentTime, 0.4); } }
+  // home, calm, fight or boss. quiet: a question is open.
+  let vol = 0; function set(m, quiet) { if (m !== mood) { if ((m === "boss") !== (mood === "boss") || (m === "home") !== (mood === "home")) step = 0; if (air) air.gain.setTargetAtTime(m === "home" ? 0.25 : 1, ctx.currentTime, 0.5); mood = m; } const want = quiet ? 0.3 : m === "boss" ? 1.5 : m === "home" ? 0.9 : 0.85; if (ctx && want !== vol) { vol = want; bus.gain.setTargetAtTime(want, ctx.currentTime, 0.4); } }
   const sfx = {
     roll: () => noise(0.22, 0.2, 700), step: () => noise(0.05, 0.05, 900 + Math.random() * 500), clang: () => { tone(1180, 0.5, { vol: 0.12 }); tone(1770, 0.35, { vol: 0.06 }); }, rise: (n) => { noise(0.25, 0.25, 320); tone(98 * Math.pow(2, (n || 0) / 12), 0.3, { vol: 0.14 }); },
     pulse: () => tone(140, 0.4, { to: 60, vol: 0.3, type: "sine" }), roar: () => { noise(1.4, 0.6, 220); tone(70, 1.4, { to: 38, vol: 0.5, type: "sawtooth" }); }, caw: () => { tone(620, 0.12, { to: 430, vol: 0.05, type: "sawtooth" }); tone(600, 0.14, { at: 0.18, to: 400, vol: 0.04, type: "sawtooth" }); }, thunder: () => { noise(2.6, 0.28, 130); },

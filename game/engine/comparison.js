@@ -83,7 +83,7 @@
       s2 = [{ v: gap / k, msg: `You shared ${gap} among all of {a}'s blocks. The gap is one block shorter.` },
         { v: gap / (k + 1), msg: `You shared ${gap} among every block. ${gap} is only the gap.` }];
     }
-    s1.w = `${unitsWord(count)} = ${known}`;
+    s1.w = { total: `${k} + 1 = ${unitsWord(count)}`, part: `${unitsWord(count)} = ${known}`, diff: `${k} − 1 = ${unitsWord(count)}` }[variant];
     const s2step = step(`${unitsWord(count)} make ${known}. What is 1 unit?`, u, `Share ${known} equally: ${known} ÷ ${count}.`, s2);
     s2step.w = `1 unit = ${known} ÷ ${count} = ${u}`; s2step.unit = true;                                                 // this step, and only this one, reveals what a block is worth
     const F = {
@@ -134,7 +134,7 @@
     const last = step(F.q, F.a, F.hint, F.traps); last.qx = F.x; last.w = F.w;
     const count = step(`How many equal units make ${eq}?`, n, "Count every orange block in all three bars.", more ? [{ v: k + 1, msg: "Count again. {c} has a unit too." }, { v: k, msg: "That is only {a}'s bar. Count all three." }] : [{ v: k + j, msg: "Count again. {b} has a unit too." }, { v: k + 1, msg: "Count again. {c} has units too." }, { v: k, msg: "That is only {a}'s bar. Count all three." }]);
     const one = step(`${unitsWord(n)} make ${eq}. What is 1 unit?`, u, `Share equally: ${eq} ÷ ${n}.`, more ? [{ v: total / n, msg: `You shared ${total}. The extra ${d} is not part of the equal units.` }] : [{ v: total / k, msg: `You shared by {a}'s blocks only. ${total} covers all three bars.` }, { v: total / 3, msg: "There are 3 bars, but they are not equal. Count the units." }]);
-    count.w = `${unitsWord(n)} = ${eq}`; one.w = `1 unit = ${eq} ÷ ${n} = ${u}`; one.unit = true; r.unit = u;
+    count.w = `${k} + 1 + ${j} = ${unitsWord(n)}`; one.w = `1 unit = ${eq} ÷ ${n} = ${u}`; one.unit = true; r.unit = u;
     r.steps = [count, one, last]; r.working = [count.w, one.w, F.w];
     if (more) { const cut = step(`Break off the extra ${d}. How many are left?`, eq, `Take the extra piece away from the total: ${total} − ${d}.`, [{ v: total + d, msg: `You added the extra ${d}. Take it away so only equal units are left.` }]); cut.w = `${total} − ${d} = ${eq}`; r.steps.unshift(cut); r.working = [`${unitsWord(n)} + ${d} = ${total}`, `${unitsWord(n)} = ${total} − ${d} = ${eq}`, one.w, F.w]; }
     r.answer = F.a;

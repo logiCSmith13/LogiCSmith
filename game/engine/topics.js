@@ -24,7 +24,7 @@
   // ---- grouping ----
   const SETS = [["patrol", "knight", "archer", "soldiers", "pack", "red pen", "blue pen", "pens"], ["shelf", "red potion", "blue potion", "potions", "bag", "lemon sweet", "mint sweet", "sweets"], ["boat", "wolf rider", "drummer", "goblins", "box", "chocolate cookie", "butter cookie", "cookies"], ["crate", "gold bar", "silver bar", "bars", "tin", "red bead", "blue bead", "beads"], ["nest", "red egg", "green egg", "eggs", "basket", "plum", "pear", "fruits"], ["wagon", "long spear", "short spear", "spears", "packet", "toy car", "toy train", "toys"]];
   function group(lv) {
-    const [set, A, B, all, xset, xA, xB, xall] = pick(SETS); let a, b, n; do { a = rnd(1, 4); b = rnd(1, 4); n = rnd(3, big(lv) + (lv <= 1 ? 1 : 0)); } while (a === b || a + b < 4 || n === a + b || n === a || n === b);
+    const [set, A, B, all, xset, xA, xB, xall] = pick(SETS); let a, b, n; do { a = rnd(2, 4); b = rnd(1, 4); n = rnd(3, big(lv) + (lv <= 1 ? 1 : 0)); } while (a === b || a + b < 4 || n === a + b || n === a || n === b);
     const s = a + b, T = s * n, [w] = some(NAMES, 1), r = base("group", "grouping", lv, 3, { a, b, n, s, T, names: [A, B], exam: [xA, xB], set, xset }), p = (k, t) => `${k} ${t}${k > 1 ? "s" : ""}`;
     r.hook = `Every ${set} has ${p(a, A)} and ${p(b, B)}. There are ${T} ${all} altogether. How many ${A}s are there?`;
     r.word = `Each ${xset} has ${p(a, xA)} and ${p(b, xB)}. ${w} buys some ${xset}${xset === "box" ? "es" : "s"} and gets ${T} ${xall} altogether. How many ${xA}s does ${w} get?`;
@@ -41,11 +41,11 @@
     let k, u; do { k = rnd(3, lv <= 1 ? 5 : 6); u = rnd(3, big(lv) + (lv <= 1 ? 3 : 0)); } while (u === k || u === k - 1); const g = (k - 1) * u, x = k * u, [P, Q, th] = pick(PAIR), [A, B] = some(NAMES, 2), t = pick(THINGS), r = base("change", "before_after", lv, 4, { k, u, g, x, names: [P, Q], exam: [A, B] });
     r.hook = `The ${P} and the ${Q} held the same number of ${th}. Then the ${P} lost ${g} ${th}. Now the ${Q} holds ${k} times as many as the ${P}. How many ${th} did each hold at first?`;
     r.word = `${A} and ${B} had the same number of ${t}. ${A} gave away ${g} ${t}. After that, ${B} had ${k} times as many ${t} as ${A}. How many ${t} did each of them have at first?`;
-    r.steps = [step(`The lost ${g} are the part that sticks out. How many units is that?`, k - 1, `The longer bar has ${k} units and the shorter bar has 1: ${k} − 1.`, [{ v: k, msg: `That is the whole longer bar. The ${g} is only the part that sticks out.` }, { v: k + 1, msg: `That is both bars. The ${g} is only the part that sticks out.` }]),
+    r.steps = [step(`The longer bar sticks out by the ${g} that were lost. How many units is that?`, k - 1, `The longer bar has ${k} units and the shorter bar has 1: ${k} − 1.`, [{ v: k, msg: `That is the whole longer bar. The ${g} is only the part that sticks out.` }, { v: k + 1, msg: `That is both bars. The ${g} is only the part that sticks out.` }]),
       step(`${units(k - 1)} make ${g}. What is 1 unit?`, u, `Share equally: ${g} ÷ ${k - 1}.`, [{ v: g / k, msg: `You shared by ${k}. Only ${k - 1} units make ${g}.` }, { v: g / (k + 1), msg: `You shared by both bars. Only ${k - 1} units make ${g}.` }]),
       step("How many did each hold at first?", x, `Look at the bar that never changed. It still has ${units(k)}: ${k} × ${u}.`, [{ v: u, msg: "That is what was left after the loss. The question asks for the start." }, { v: g, msg: "That is how many were lost. The question asks for the start." }])];
-    qx(r, [`The ${g} given away is the part that sticks out. How many units is that?`, "", "How many did each of them have at first?"]);
-    say(r, [[P, A, 1], [Q, B, 1]]); return done(r, x, [`${k} − 1 = ${k - 1} units = ${g}`, `1 unit = ${g} ÷ ${k - 1} = ${u}`, `At first: ${k} × ${u} = ${x}`]);
+    qx(r, [`The longer bar sticks out by the ${g} given away. How many units is that?`, "", "How many did each of them have at first?"]);
+    say(r, [[P, A, 1], [Q, B, 1]]); return done(r, x, [`${k} − 1 = ${k - 1} units`, `1 unit = ${g} ÷ ${k - 1} = ${u}`, `At first: ${k} × ${u} = ${x}`]);
   }
 
   // ---- stacking model ----
@@ -70,7 +70,7 @@
     r.word = `${B} has ${j} times as many ${t} as ${C}. ${A} has ${k} times as many ${t} as ${B}. They have ${T} ${t} altogether. How many ${t} does ${A} have?`;
     r.steps = [step("How many units are there altogether?", n, `Count the blocks in all three bars: 1 + ${j} + ${top}.`, [{ v: 1 + j + k, msg: `The longest bar is ${k} times the middle bar, and the middle bar has ${j} units.` }, { v: top, msg: "That is the longest bar. Count all three." }]),
       step(`${n} units make ${T}. What is 1 unit?`, u, `Share equally: ${T} ÷ ${n}.`, [{ v: T / top, msg: `You shared by the longest bar only. ${T} covers all three bars.` }, { v: T / 3, msg: "There are 3 bars, but they are not equal. Count the units." }]),
-      step(`How many are in the ${P}?`, top * u, `It has ${top} units: ${top} × ${u}.`, [{ v: j * u, msg: `That is the ${Q}. The question asks for the ${P}.` }, { v: u, msg: `That is 1 unit, the ${S}. The question asks for the ${P}.` }])];
+      step(P === "Old wizard" ? `How many does the ${P} know?` : `How many are in the ${P}?`, top * u, `It has ${top} units: ${top} × ${u}.`, [{ v: j * u, msg: `That is the ${Q}. The question asks for the ${P}.` }, { v: u, msg: `That is 1 unit, the ${S}. The question asks for the ${P}.` }])];
     qx(r, ["", "", `How many ${t} does ${A} have?`]);
     say(r, [[P, A, 1], [Q, B, 1], [S, C, 1]]); return done(r, top * u, [`Units: 1 + ${j} + ${top} = ${n}`, `1 unit = ${T} ÷ ${n} = ${u}`, `${top} × ${u} = ${top * u}`]);
   }
@@ -80,8 +80,8 @@
   function undo(lv) {
     let x, a, m, b, plus; do { m = rnd(2, 5); a = rnd(2, lv <= 1 ? 9 : 20); x = a + rnd(3, big(lv) + (lv <= 1 ? 3 : 0)); b = rnd(2, lv <= 1 ? 9 : 20); plus = Math.random() < 0.5; } while ((x - a) * m <= b + 2 || b === a || x - a === m || x - a === b); const y = x - a, w = y * m, z = plus ? w + b : w - b, [A] = some(NAMES, 1), t = pick(THINGS), [load, th] = pick(HAULS);
     const ops = [["−", a], ["×", m], [plus ? "+" : "−", b]], back = [["+", a], ["÷", m], [plus ? "−" : "+", b]], r = base("undo", "backwards", lv, 4, { x, a, m, b, y, w, z, plus, ops, back });
-    r.hook = `${load} passes 3 gates. The first gate takes ${a} ${th}. The second gate makes what is left ${m} times as many. The third gate ${plus ? "adds" : "takes"} ${b} ${th}. ${z} ${th} come out. How many ${th} went in?`;
-    r.word = `${A} had some ${t}. ${A} gave away ${a} of them. Then ${A} bought more, until there were ${m} times as many as what was left. After that, ${A} ${plus ? "found" : "lost"} ${b}${plus ? " more" : ""}. ${A} has ${z} ${t} now. How many ${t} did ${A} have at first?`;
+    r.hook = `${load} passes 3 gates. The first gate takes ${a} ${th}. The second gate multiplies what is left by ${m}. The third gate ${plus ? "adds" : "takes"} ${b} ${th}. ${z} ${th} come out. How many ${th} went in?`;
+    r.word = `${A} had some ${t}. ${A} gave away ${a} of them. Then ${A} bought more, until ${A} had ${m} times what was left. After that, ${A} ${plus ? "found" : "lost"} ${b}${plus ? " more" : ""}. ${A} has ${z} ${t} now. How many ${t} did ${A} have at first?`;
     r.steps = [step(`${z} came out. How many were there before the third gate?`, w, `The gate ${plus ? "added" : "took"} ${b}, so ${plus ? "take them away" : "put them back"}: ${z} ${plus ? "−" : "+"} ${b}.`, [{ v: plus ? z + b : z - b, msg: `That goes forwards. The gate ${plus ? "added" : "took"} ${b}, so do the opposite.` }]),
       step(`How many were there before the second gate?`, y, `The gate made it ${m} times as many, so divide: ${w} ÷ ${m}.`, [{ v: w * m, msg: "That goes forwards. The opposite of × is ÷." }, { v: w - m, msg: `The opposite of × ${m} is ÷ ${m}, not − ${m}.` }]),
       step(`How many went in at the start?`, x, `The first gate took ${a}, so put them back: ${y} + ${a}.`, [{ v: y - a, msg: `That goes forwards. The gate took ${a}, so put them back.` }, { v: y, msg: "That is after the first gate. Go back one more." }])];
@@ -135,7 +135,7 @@
   // ---- shapes: an L made of two rectangles ----
   function ell(lv) {
     let W, H, w, h; do { W = rnd(6, lv <= 1 ? 10 : 14); H = rnd(5, lv <= 1 ? 8 : 12); w = rnd(2, W - 3); h = rnd(2, H - 2); } while (W - w === w || H === h * 2 || (W - w) * h === w * H || h === W - w); const x = W - w, A = w * H, B = x * h, T = A + B, r = base("ell", "shapes", lv, 3, { W, H, w, h, x, A, B, T });      // tall part w × H on the left, low part x × h on the right
-    r.hook = `The floor of the throne room is an L shape. It is ${W} m long at the bottom and ${H} m high on the left. The tall part is ${w} m wide and the low part is ${h} m high. What is the area of the floor?`; r.word = `The figure is made up of two rectangles. All its corners are right angles. The bottom is ${W} m, the left side is ${H} m, the top is ${w} m and the right side is ${h} m. Find the area of the figure in square metres.`;
+    r.hook = `The throne room floor is an L shape. The bottom is ${W} m long. The tall part is ${w} m wide and ${H} m high. The low part is ${h} m high. What is the area of the floor?`; r.word = `The figure is made up of two rectangles. All its corners are right angles. The bottom is ${W} m, the left side is ${H} m, the top is ${w} m and the right side is ${h} m. Find the area of the figure in square metres.`;
     r.steps = [step("What is the area of the tall part, in m²?", A, `It is ${w} m wide and ${H} m high: ${w} × ${H}.`, [{ v: W * H, msg: `That is a full rectangle ${W} m long. The tall part is only ${w} m wide.` }, { v: w + H, msg: "You added the sides. Multiply them for area." }]), step("How long is the low part, in metres?", x, `The whole bottom is ${W} m and the tall part takes ${w} m: ${W} − ${w}.`, [{ v: W, msg: `The tall part takes up ${w} m of the bottom.` }, { v: h, msg: "That is how high it is. Find how long it is." }]),
       step("What is the area of the low part, in m²?", B, `It is ${x} m long and ${h} m high: ${x} × ${h}.`, [{ v: W * h, msg: `That goes under the tall part too. The low part is ${x} m long.` }, { v: x + h, msg: "You added the sides. Multiply them for area." }]), step("What is the area of the whole shape, in m²?", T, `Add the two rectangles: ${A} + ${B}.`, [{ v: W * H, msg: "That fills in the missing corner too." }, { v: A - B, msg: "Put the two parts together, so add." }])];
     return done(r, T, [`Tall part: ${w} × ${H} = ${A} m²`, `${W} − ${w} = ${x} m`, `Low part: ${x} × ${h} = ${B} m²`, `${A} + ${B} = ${T} m²`]);
@@ -199,6 +199,6 @@
   // sets: one for each school level. p5.js adds its own.
   const sets = { 4: QUICK }, bags = {}; let last = "";
   // Every topic comes round before any comes twice.
-  function quick(grade) { const SET = sets[grade] || QUICK, id = sets[grade] ? grade : 4, bag = bags[id] || (bags[id] = []); if (!bag.length) { bag.push(...Object.keys(SET).sort(() => Math.random() - 0.5)); if (bag[0] === last) bag.push(bag.shift()); } const k = (last = bag.shift()), x = SET[k](); x.id = k; for (let n = 1; x.wrong.length < 3; n++) { const m = String(x.a).match(/^(\$?)(\d+)(.*)$/), w = m ? `${m[1]}${+m[2] + n}${m[3]}` : "?"; if (w !== x.a && !x.wrong.includes(w)) x.wrong.push(w); } x.options = some(x.wrong, 3).concat(x.a).sort(() => Math.random() - 0.5); return x; }
+  function quick(grade) { const SET = sets[grade] || QUICK, id = sets[grade] ? grade : 4, bag = bags[id] || (bags[id] = []); if (!bag.length) { bag.push(...Object.keys(SET).sort(() => Math.random() - 0.5)); if (bag[0] === last) bag.push(bag.shift()); } const k = (last = bag.shift()), x = SET[k](); x.id = k; for (let n = 1; x.wrong.length < 3 && n < 60; n++) { const m = String(x.a).match(/^(\$?)(\d+)(.*)$/), w = m ? `${m[1]}${+m[2] + n}${m[3]}` : "?"; if (w !== x.a && !x.wrong.includes(w)) x.wrong.push(w); } x.options = some(x.wrong, 3).concat(x.a).sort(() => Math.random() - 0.5); return x; }
   global.FracturaQuick = { KINDS: Object.keys(QUICK), sets, next: quick, make: (k, grade) => (sets[grade] || QUICK)[k]() };
 })(typeof window !== "undefined" ? window : globalThis);
