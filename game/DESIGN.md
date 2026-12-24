@@ -124,6 +124,9 @@ Playtesters found four crystal hunts and four bar models repetitive. Each court 
 | The price before it went up (on foot) | Percentage change | Find the percentage, then 10%, then 100% |
 
 Rune stones were the playtester's favourite, so many kinds are now answered with the body, not a keypad.
+
+**The working is what is asked for.** At the anvil every step is an equation with blanks (`engine/equation.js`): 24 ÷ 3 = 8 has two numbers, a sign and an answer to fill in. A number blank brings up the digits and backspace, a sign blank brings up + − × ÷. Submit sits below, and Enter does the same. Any true equation with the right numbers is accepted, in either order for + and ×. A wrong line keeps what was typed and marks only the box that is wrong. Being right is never announced: the next step simply comes up.
+**Numbers on blocks are painted on the block**, large and with no box round them. Tapping a picture does the same as its + and − buttons, by mouse and by touch.
 **Your working** is written up on the left, one line per solved step, the way a student would set it out on paper.
 
 **School levels.** The player picks Primary 4, 5 or 6 on the starting screen. It changes the questions and nothing else: the climb, coins and gear carry over,
@@ -161,6 +164,8 @@ Bosses also fight differently: falling rock, ground spikes, water spouts, pillar
 
 **Which questions come up.** Primary 4 has 18 kinds: bar model, grouping, before and after, stacked model, repeated identity, working backwards, supposition, fractions, patterns, angles, symmetry, time, line graphs, money, shapes (area, L-shapes, volume), whole numbers and the four operations. Each level draws four, plus the boss. The first time, a boss asks its own kind. A repeat asks another kind the player has met, never the same kind twice in a row. The boss bar model has 12 stories, two shapes and three things to ask, and a story waits 8 turns before it comes back. A first climb never asks the same kind twice at its gates. After that the kinds seen longest ago come first.
 
+The castle map has its own theme, `world/anthem.js`: 24 bars in D minor that go from wonder to journey to epic. The introduction page plays it too, from the first tap, with a button to turn it off.
+
 Each level has its own light, sky, scenery, enemy colours, music and boss music, for levels 1 to 5 in `world/themes.js`, and one file for each later floor in `world/floors/`.
 
 - **The safe zone.** Every level begins on a small platform with a fire, a tent and a shop, joined to the first court by a bridge. Nobody can be hurt there, health refills in seconds, the clock stops and enemies cannot follow. Players can walk back to it whenever they like.
@@ -181,6 +186,7 @@ Each level has its own light, sky, scenery, enemy colours, music and boss music,
 - Every third hit in a row lands heavier, and sets off the weapon's own trick.
 
 ### Growing stronger (Shop, B key)
+- **Primary 4, 5 and 6 are three separate climbs.** Each has its own Power, experience, coins, gear, relics, bounty and open levels (`school` in `engine/mastery.js`), so easy questions never pay for hard levels. Clearing all of Primary 5 still starts Primary 4 at level 1. Leaderboards are kept for each. Mastery, streak and history belong to the player and are shared in the report for parents. The practice page asks Primary 4 questions, so its coins go to Primary 4.
 - **Coins** come from solving, fighting and urns. They buy five weapons (faster, flame sweep, chain lightning, dark swords) and five armours (20% to 60% less damage, extra hearts). Each piece is made stronger three times, and at +3 the next piece can be bought. That is 38 steps, so nearly every level cleared buys something.
 - **Power** is one number for everything the player has built: 10, plus 5 for each gear step, plus 2 for each experience level. Each level asks for 25 more than the one below, starting from 25 on level 2. Below it, blows weaken and hits hurt more, a little at first and then a lot. Nothing is locked, but bots in the gear of two levels earlier cannot pass levels 4, 5 or 7.
 - **Upper levels hit harder:** 10% on level 2 and 10% more on each level after, up to 60% on level 7. Armour is as useful as a weapon.

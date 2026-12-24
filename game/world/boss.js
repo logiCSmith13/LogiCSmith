@@ -45,11 +45,11 @@
   function blow() {                                                      // a part is solved
     const pl = FW.player.pl, end = B.part === 2; B.state = "blow"; clear(); F().scatter(4); FW.player.stop(); FW.player.teleport(I.x, I.z + (end ? 1 : 4)); pl.face = Math.PI; hud();
     if (!end) {
-      const n = B.part === 0 ? 1 : 3; api.banner("Correct!", "", 2); api.shot([I.x + 9, 7, I.z + 19], [I.x, 6, I.z - 11], 46); api.pose(1.6 + n * 0.3);
+      const n = B.part === 0 ? 1 : 3; api.shot([I.x + 9, 7, I.z + 19], [I.x, 6, I.z - 11], 46); api.pose(1.6 + n * 0.3);
       for (let k = 0; k < n; k++) FW.strikes.play(STYLE.strike, { x: pl.pos.x + (n > 1 ? (k - 1) * 5 : 0), z: pl.pos.z - 1, size: n > 1 ? 1.7 : 2.7, wait: 0.35 + k * 0.42, to: corePos, hit: (to) => struck(to, k === n - 1) }); api.after(3.4 + (n - 1) * 0.42, () => { B.part++; api.free(); api.after(0.8, wave); }); return;
     }
     // The last number: the smith becomes a giant.
-    api.banner("Solved!", "", 2); api.shot([I.x + 16, 7, I.z + 1], [I.x - 2, 7.6, I.z - 13], 58); FW.audio.grow(); api.tween(1.7, (t) => { const e = 1 - Math.pow(1 - t, 3); api.size(1 + 6.2 * e); if (Math.random() < 0.6) api.burst(new T.Vector3(pl.pos.x + (Math.random() - 0.5) * 5, 0.3 + e * 5 * Math.random(), pl.pos.z + (Math.random() - 0.5) * 5), LOOK().hex[1], 6, 7); api.shake(0.18); });
+    api.shot([I.x + 16, 7, I.z + 1], [I.x - 2, 7.6, I.z - 13], 58); FW.audio.grow(); api.tween(1.7, (t) => { const e = 1 - Math.pow(1 - t, 3); api.size(1 + 6.2 * e); if (Math.random() < 0.6) api.burst(new T.Vector3(pl.pos.x + (Math.random() - 0.5) * 5, 0.3 + e * 5 * Math.random(), pl.pos.z + (Math.random() - 0.5) * 5), LOOK().hex[1], 6, 7); api.shake(0.18); });
     api.after(1.9, () => { api.tween(0.55, (t) => { pl.pos.z = I.z + 1 - t * (I.r - 7); }); FW.audio.roar(); }); api.after(2.35, () => api.blow(1.25));
     api.after(3.12, () => { const c = corePos().clone(); wave0(c); FW.audio.slam(); FW.audio.clang(); B.flinch = 1; api.shake(1.4); B.hp = 0; for (let i = 0; i < 7; i++) api.burst(new T.Vector3(c.x + (Math.random() - 0.5) * 7, c.y + (Math.random() - 0.5) * 5, c.z + 1.5), LOOK().hex[i % 2], 40, 15); api.tween(0.9, (t) => (B.fall = t * t * 0.42)); }); api.after(4.3, die);
   }

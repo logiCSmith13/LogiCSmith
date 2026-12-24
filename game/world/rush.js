@@ -44,7 +44,7 @@
     X.used.add(q.id); X.ask = q; X.n++; X.state = "ask"; $("qf-topic").textContent = q.topic; $("qf-text").textContent = q.q; $("qf-why").textContent = ""; [...$("qf-opts").children].forEach((b, i) => { b.innerHTML = `<small>${i + 1}</small>${q.options[i]}`; b.className = ""; b.disabled = false; }); }
   function pick(i) {
     if (X.state !== "ask" || !X.ask || i >= X.ask.options.length) return; const q = X.ask, b = $("qf-opts").children, ok = q.options[i] === q.a; X.state = "shown"; [...b].forEach((e, k) => { e.disabled = true; if (q.options[k] === q.a) e.className = "good"; }); if (!ok) b[i].className = "bad";
-    if (ok) { X.right++; X.row++; X.best = Math.max(X.best, X.row); gift(X.row % 3 === 0 ? "chest" : "jar"); FW.audio.right(); $("qf-why").textContent = X.row % 3 === 0 ? `${X.row} in a row: a chest!` : ["Yes!", "Right!", "Got it!"][X.n % 3]; } else { X.row = 0; FW.audio.soft(); $("qf-why").textContent = q.why; }
+    if (ok) { X.right++; X.row++; X.best = Math.max(X.best, X.row); gift(X.row % 3 === 0 ? "chest" : "jar"); FW.audio.right(); $("qf-why").textContent = X.row % 3 === 0 ? `${X.row} in a row: a chest!` : ""; } else { X.row = 0; FW.audio.soft(); $("qf-why").textContent = q.why; }
     $("qf-got").textContent = `${X.right} right`; X.wait = ok ? 0.5 : 2.6; if (!ok) X.paused = true;                  // the clock waits while a mistake is explained
   }
   function finish() {

@@ -45,7 +45,7 @@
       step(`${units(k - 1)} make ${g}. What is 1 unit?`, u, `Share equally: ${g} ÷ ${k - 1}.`, [{ v: g / k, msg: `You shared by ${k}. Only ${k - 1} units make ${g}.` }, { v: g / (k + 1), msg: `You shared by both bars. Only ${k - 1} units make ${g}.` }]),
       step("How many did each hold at first?", x, `Look at the bar that never changed. It still has ${units(k)}: ${k} × ${u}.`, [{ v: u, msg: "That is what was left after the loss. The question asks for the start." }, { v: g, msg: "That is how many were lost. The question asks for the start." }])];
     qx(r, [`The longer bar sticks out by the ${g} given away. How many units is that?`, "", "How many did each of them have at first?"]);
-    say(r, [[P, A, 1], [Q, B, 1]]); return done(r, x, [`${k} − 1 = ${k - 1} units = ${g}`, `1 unit = ${g} ÷ ${k - 1} = ${u}`, `At first: ${k} × ${u} = ${x}`]);
+    say(r, [[P, A, 1], [Q, B, 1]]); return done(r, x, [`${k} − 1 = ${k - 1} units`, `1 unit = ${g} ÷ ${k - 1} = ${u}`, `At first: ${k} × ${u} = ${x}`]);
   }
 
   // ---- stacking model ----

@@ -47,15 +47,15 @@
   }
   function status() { if (run.how === "smash") $("r-figs").innerHTML = `<span>Jars smashed: <b>${run.smashed}</b></span>`; if (run.how === "pen") $("r-figs").innerHTML = `<span>Your garden: <b>${run.pen.w} m</b> by <b>${run.pen.d} m</b></span>`; }
   function slip(msg) { run.errors++; FW.audio.soft(); api.shake(0.12); say(msg, "soft"); }
-  function solved(x, z, praise) {
+  function solved(x, z) {
     FW.audio.right(); api.burst(v.set(x, 0.4, z), "#46e6dc", 34, 6); const r = run.Q.rift, k = run.step++; run.jars.forEach((j) => { if (!j.live) j.by = -1; });
     if (r.kind === "pen" && k === 1) lock();
-    if (run.step < r.steps.length) { run.wait = 0.9; set(); say(praise + " " + (r.v.big === undefined && k === 1 && r.kind === "pen" ? "The squares inside are 1 m² each." : step().mode ? HOW[step().mode] : run.step === r.steps.length - 1 && r.kind === "path" ? "Now a big leap. Find a rule, not every figure." : ""), "good"); return; }
+    if (run.step < r.steps.length) { run.wait = 0.9; set(); if (r.v.big === undefined && k === 1 && r.kind === "pen") say("Each square inside is 1 m²."); else if (run.step === r.steps.length - 1 && r.kind === "path") say("Now a big leap. Find a rule, not every figure."); return; }
     FW.ask.work(r, run.step, (q) => FW.ask.esc(asks(q)), true); const c = run; run = null; $("rune").hidden = true; Object.values(c.labels).forEach((e) => e.remove()); c.plates.forEach((q) => { q.e.remove(); api.tween(0.8, (t) => (q.a.o.position.y = 0.12 - t), () => scene.remove(q.a.o)); }); c.jars.forEach((j) => { if (j.live) { api.burst(v.set(j.x, 0.6, j.z), "#5fe3d8", 8, 4); scene.remove(j.o); } }); if (c.pen) api.after(2, () => scene.remove(c.pen.o)); api.after(2.6, () => run || FW.ask.hide()); c.o.done({ rift: r, exam: c.o.exam, due: c.o.due, hints: c.hints, errors: c.errors, seconds: Math.round(c.secs) });
   }
   function choose(p) {
-    const s = step(); if (s.mode === "smash") { const n = run.smashed; run.wait = 0.4; if (n === s.a) return solved(p.x, p.z, `Yes, ${n}!`); const t = s.traps.find((q) => q.v === n); slip(n === 0 ? "Nothing is smashed yet. " + HOW.smash : (t ? t.msg : `You smashed ${n}. ${n < s.a ? "Not enough" : "Too many"}. ${s.hint.split(":")[0]}.`) + " The jars are back."); if (n === 0) run.errors--; run.jars.forEach((j) => { if (!j.live && j.by === run.step) { j.live = true; j.o.visible = true; api.burst(v.set(j.x, 0.6, j.z), "#5fe3d8", 6, 3); } }); run.smashed = 0; status(); return; }
-    if (p.n !== s.a) { p.off = true; p.a.glow.visible = false; p.a.dead.visible = true; p.e.className = "plate off"; const t = s.options.find((q) => q.v === p.n); slip(FW.ask.tell(run.Q.rift, run.o.exam, (t && t.msg) || s.hint)); return; } solved(p.x, p.z, `Yes, ${p.n}!`);
+    const s = step(); if (s.mode === "smash") { const n = run.smashed; run.wait = 0.4; if (n === s.a) return solved(p.x, p.z); const t = s.traps.find((q) => q.v === n); slip(n === 0 ? "Nothing is smashed yet. " + HOW.smash : (t ? t.msg : `You smashed ${n}. ${n < s.a ? "Not enough" : "Too many"}. ${s.hint.split(":")[0]}.`) + " The jars are back."); if (n === 0) run.errors--; run.jars.forEach((j) => { if (!j.live && j.by === run.step) { j.live = true; j.o.visible = true; api.burst(v.set(j.x, 0.6, j.z), "#5fe3d8", 6, 3); } }); run.smashed = 0; status(); return; }
+    if (p.n !== s.a) { p.off = true; p.a.glow.visible = false; p.a.dead.visible = true; p.e.className = "plate off"; const t = s.options.find((q) => q.v === p.n); slip(FW.ask.tell(run.Q.rift, run.o.exam, (t && t.msg) || s.hint)); return; } solved(p.x, p.z);
   }
   // One blow breaks one jar, whatever weapon is in hand, so the count is always the player's own.
   function hit(x, z) { if (!run || run.reading || run.how !== "smash") return false; const t = pl.target && pl.target.jar, j = t && t.live ? t : run.jars.filter((q) => q.live).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0]; if (!j || Math.hypot(j.x - pl.pos.x, j.z - pl.pos.z) > 2.3) return false; j.live = false; j.by = run.step; j.o.visible = false; run.smashed++; api.burst(v.set(j.x, 0.6, j.z), "#e6e0cf", 22, 6); FW.audio.mine(); status(); return true; }
@@ -72,7 +72,7 @@
   }
   function lay(m, k) { const p = run.pen; m.scale.set(p.w + 2 * k, 1, p.d + 2 * k); m.position.set(p.x + (p.sx * p.w) / 2, 0.09 + k * 0.02, p.z + (p.sz * p.d) / 2); m.material.uniforms.uD.value.set(p.w + 2 * k, p.d + 2 * k); m.material.uniforms.uIn.value = k; }
   function lock() { const p = run.pen; p.live = false; lay(p.inner, 0); if (run.Q.rift.v.big) { lay(p.outer, 1); p.outer.visible = true; } api.burst(v.set(p.x, 1.4, p.z), "#ffb04a", 30, 6); }
-  function confirm() { if (!run || run.reading || run.wait > 0) return; if (run.how === "smash") return choose({ x: pl.pos.x, z: pl.pos.z }); if (run.how !== "pen") return; const p = run.pen, res = TR.CHECK.pen(run.Q.rift, { x: p.w, z: p.d }); if (res.ok) return solved(pl.pos.x, pl.pos.z, run.Q.rift.v.big ? "Correct! Now the path goes round it." : "Correct!"); slip(res.msg); }
+  function confirm() { if (!run || run.reading || run.wait > 0) return; if (run.how === "smash") return choose({ x: pl.pos.x, z: pl.pos.z }); if (run.how !== "pen") return; const p = run.pen, res = TR.CHECK.pen(run.Q.rift, { x: p.w, z: p.d }); if (res.ok) return solved(pl.pos.x, pl.pos.z); slip(res.msg); }
 
   // ---- every frame ----
   function pinned(id, show, x, y, z, text) { let e = run.labels[id]; if (!e) { e = run.labels[id] = document.createElement("div"); e.className = "klabel"; $("labels").appendChild(e); } if (e._t !== text) e.textContent = e._t = text; e.hidden = !show || !api.pin(e, x, y, z, "-50%"); }

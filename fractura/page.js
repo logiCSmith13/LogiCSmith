@@ -20,6 +20,13 @@
     const r = document.createElement("div"), n = document.createElement("span"), m = document.createElement("meter"), b = document.createElement("b"); r.className = "t"; n.textContent = name; m.min = 0; m.max = 100; m.low = 65; m.high = 66; m.optimum = 100; m.value = v; m.setAttribute("aria-label", name); b.textContent = v + "%"; r.append(n, m, b); $("sheet").append(r);
   });
 
+  // The home theme. A browser plays nothing before the first tap, so it starts there, unless it was turned off before. It gives way to the trailer.
+  const music = window.FracturaAnthem.player(), film = document.querySelector("video"), KEY = "fractura.sound", saved = () => { try { return localStorage.getItem(KEY) !== "off"; } catch (e) { return true; } };
+  let wanted = saved(), started = false; const play = (on) => { const now = music.on(on) && on; $("music").textContent = "Music: " + (now ? "on" : "off"); $("music").setAttribute("aria-pressed", String(!!now)); };
+  $("music").addEventListener("click", (e) => { e.stopPropagation(); started = true; wanted = !music.isOn(); try { localStorage.setItem(KEY, wanted ? "on" : "off"); } catch (x) { /* storage blocked */ } play(wanted); });
+  addEventListener("click", (e) => { if (started || !wanted || e.target.closest("video, a")) return; started = true; play(true); });
+  film.addEventListener("play", () => { started = true; if (music.isOn()) play(false); }); ["pause", "ended"].forEach((n) => film.addEventListener(n, () => { if (wanted && !music.isOn()) play(true); }));
+
   // Download. Browsers that can install do it straight away; the others get the three taps that work on that device.
   const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), android = /Android/.test(ua), inApp = /FBAN|FBAV|Instagram|Line\/|MicroMessenger|Telegram|; wv\)/.test(ua);
   const HOW = ios ? ["Put Fractura on your device", ["Open this page in Safari.", "Tap the Share button. It may be inside the ••• menu.", "Tap “Add to Home Screen”, then “Add”.", "Open Fractura from its new icon."]]

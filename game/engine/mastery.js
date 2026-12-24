@@ -16,12 +16,20 @@
   const fresh = () => ({ xp: 0, coins: 0, streak: 0, lastDay: null, h: {}, history: [], codex: [], examSolves: 0, examClean: 0, created: Date.now() });
   // A save can be damaged, edited or from another version. Any part of the wrong kind is dropped, so it goes back to its starting value and the game always opens.
   const table = (x) => !!x && typeof x === "object" && !Array.isArray(x), number = (x) => Number.isFinite(x) && x >= 0 && x < 1e9, words = (x) => Array.isArray(x) && x.every((y) => typeof y === "string"), counts = (x) => Array.isArray(x) && x.every((y) => Number.isInteger(y) && y >= 0), step = (max) => (x) => Number.isInteger(x) && x >= 0 && x <= max;
-  const WHOLE = { xp: number, coins: number, streak: number, examSolves: number, examClean: number, h: table, history: (x) => Array.isArray(x) && x.every(table), codex: (x) => Array.isArray(x) && x.every(table), isle1: table },
+  const WHOLE = { xp: number, coins: number, streak: number, examSolves: number, examClean: number, h: table, history: (x) => Array.isArray(x) && x.every(table), codex: (x) => Array.isArray(x) && x.every(table), isle1: table, school: table },
     CLIMB = { top: step(99), tide: step(99), stage: step(4), relics: number, clean: number, streak: number, clock: number, slips: number, falls: number, rush: number, door: (x) => x === null || step(4)(x), boons: words, moves: words, weapons: words, armours: words, owned: words, bag: words, casts: words, plus: table, bounty: (x) => x === null || step(99)(x), guard: (x) => typeof x === "string", told: counts, shards: counts, grade: (x) => typeof x !== "object", drawn: table, met: table, runs: table, found: table, p5: table, p6: table };
   function mend(x, kinds) { Object.keys(kinds).forEach((k) => { if (x[k] !== undefined && !kinds[k](x[k])) delete x[k]; }); return x; }
+  function climb(x) { mend(x, WHOLE); const c = x.isle1; if (c) { mend(c, CLIMB); [[c.runs, table], [c.found, counts]].forEach(([t, ok]) => t && Object.keys(t).forEach((k) => { if (!ok(t[k])) delete t[k]; })); Object.values(c.runs || {}).forEach((r) => mend(r, CLIMB)); } return x; }
   function whole(x) {
-    if (!table(x)) return {}; mend(x, WHOLE); const c = x.isle1; if (x.h) Object.keys(x.h).forEach((k) => { if (!table(x.h[k]) || !["p", "attempts", "clean", "last"].every((q) => Number.isFinite(x.h[k][q]))) delete x.h[k]; });
-    if (c) { mend(c, CLIMB); [[c.runs, table], [c.found, counts]].forEach(([t, ok]) => t && Object.keys(t).forEach((k) => { if (!ok(t[k])) delete t[k]; })); Object.values(c.runs || {}).forEach((r) => mend(r, CLIMB)); } return x;
+    if (!table(x)) return {}; climb(x); if (x.school) Object.keys(x.school).forEach((k) => { if (SCHOOLS.includes(+k) && table(x.school[k])) climb(x.school[k]); else delete x.school[k]; }); if (x.h) Object.keys(x.h).forEach((k) => { if (!table(x.h[k]) || !["p", "attempts", "clean", "last"].every((q) => Number.isFinite(x.h[k][q]))) delete x.h[k]; }); return x;
+  }
+  // Every school level is its own climb: experience, coins, gear, relics and levels opened. The one being played is xp, coins and isle1; the others wait in s.school.
+  // What a player has learned (mastery, streak, history for the parent page) belongs to the player and is shared.
+  const SCHOOLS = [4, 5, 6], schoolOf = (d) => { const n = +(table(d.isle1) ? d.isle1.grade : 0); return SCHOOLS.includes(n) ? n : 4; };
+  function peek(n, d) { d = d || s; if (n === schoolOf(d)) return d; const t = table(d.school) ? d.school : (d.school = {}); return table(t[n]) ? t[n] : (t[n] = {}); }
+  function school(n) {
+    const now = schoolOf(s); if (n === now || !SCHOOLS.includes(n)) return false; const old = s.isle1 || {}, to = peek(n); delete s.school[n]; s.school[now] = { xp: s.xp, coins: s.coins, isle1: old };
+    s.xp = to.xp || 0; s.coins = to.coins || 0; s.isle1 = Object.assign({ told: (old.told || []).includes(0) ? [0] : [], met: Object.assign({}, old.met) }, to.isle1, { grade: n }); save(); return true;      // a new climb starts at the bottom. Only the opening story and the first-time tips are not shown again
   }
   let s = load();
 
@@ -56,7 +64,7 @@
     x.attempts++; if (clean) x.clean++; x.last = Date.now();
     const xp = Math.round(rift.marks * 10 * quality) + (r.seconds < 90 ? 5 : 0) + (r.exam ? 10 : 0) + (r.due ? 10 : 0);
     const coins = Math.round(xp / 2) * (r.due ? 2 : 1);   // the map promises double coins for reviews
-    s.xp += xp; s.coins += coins; touchStreak();
+    const to = r.school ? peek(r.school) : s; to.xp = (to.xp || 0) + xp; to.coins = (to.coins || 0) + coins; touchStreak();      // r.school: the practice page asks Primary 4 questions, so it pays into the Primary 4 climb
     if (r.exam) { s.examSolves++; if (clean) s.examClean++; }
     s.history.push({ t: Date.now(), h: rift.heuristic, q: quality, exam: !!r.exam, marks: rift.marks, secs: r.seconds });
     if (s.history.length > 600) s.history.shift();
@@ -99,8 +107,8 @@
   const times = () => { const all = json(BOARD, {}); if (!table(all)) return {}; Object.keys(all).forEach((k) => (all[k] = Array.isArray(all[k]) ? all[k].filter((r) => table(r) && typeof r.n === "string" && number(r.s)) : [])); return all; }, board = (lv) => times()[lv] || [];
   function addTime(lv, secs) { const all = times(), n = user || "Guest", old = (all[lv] || []).find((r) => r.n === n), best = !old || secs < old.s, list = (all[lv] || []).filter((r) => r.n !== n).concat(best ? { n, s: secs, d: dayKey(Date.now()) } : old).sort((a, b) => a.s - b.s).slice(0, 50); all[lv] = list; put(BOARD, JSON.stringify(all)); return { list, best, rank: list.findIndex((r) => r.n === n) + 1, name: n }; }
   // Everyone who plays on this device, by experience. Read from each player's own save, so it is never out of date.
-  const players = () => { const l = users(), me = user || "Guest", all = l.map((n) => ({ n, xp: n === user ? s.xp : +(json(keyOf(n), {}) || {}).xp })); if (!l.includes(user)) all.push({ n: me, xp: s.xp }); return all.filter((p) => number(p.xp) && (p.n === me || !/^test(er)?$/i.test(p.n))).sort((a, b) => b.xp - a.xp).map((p) => ({ n: p.n, xp: p.xp, level: level(p.xp) })); };
+  const players = (grade) => { const l = users(), me = user || "Guest", at = grade || schoolOf(s), xpOf = (d) => (table(d) ? +peek(at, d).xp || 0 : 0), all = l.map((n) => ({ n, xp: xpOf(n === user ? s : json(keyOf(n), {})) })); if (!l.includes(user)) all.push({ n: me, xp: xpOf(s) }); return all.filter((p) => number(p.xp) && (p.n === me || (p.xp && !/^test(er)?$/i.test(p.n)))).sort((a, b) => b.xp - a.xp).map((p) => ({ n: p.n, xp: p.xp, level: level(p.xp) })); };
   function reset() { s = fresh(); save(); }
 
-  global.FracturaMastery = { state: () => s, record, levelFor, level, levelProgress, isDue, dueOrder, activity, reset, save, addCoins, addXp, user: () => user, get, put, users, setUser, board, addTime, players };
+  global.FracturaMastery = { state: () => s, school, peek, record, levelFor, level, levelProgress, isDue, dueOrder, activity, reset, save, addCoins, addXp, user: () => user, get, put, users, setUser, board, addTime, players };
 })(typeof window !== "undefined" ? window : globalThis);
