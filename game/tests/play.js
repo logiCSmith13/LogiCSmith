@@ -108,7 +108,7 @@ async function session(part, url) {
   async function line(how, wrong) {
     const eq = await ev(() => ({ boxes: FW.forge.cur().eq.boxes, outs: FW.forge.cur().eq.lines.map((l) => l.out), vals: FW.forge.cur().vals })), n = eq.boxes.length, KEY = { "×": "*", "÷": "/", "−": "-", "+": "+" };
     for (let i = 0; i < n; i++) { const x = eq.boxes[i], v = String(wrong !== undefined && i === n - 1 ? wrong : x.v); if (how === "click" || eq.vals[i]) { await p.click(`#feq [data-box="${i}"]`); assert.deepEqual(await p.locator("#fpad button").allTextContents(), x.t === "num" ? ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "⌫"] : ["+", "−", "×", "÷"], "only what fits the box"); for (const c of v) await p.click(`#fpad [data-k="${c}"]`); }
-      else { if (x.t === "num" && eq.outs.includes(i) && n > 1) await p.keyboard.press("="); for (const c of v) await p.keyboard.press(KEY[c] || c); if (eq.outs.includes(i) && i < n - 1) await p.keyboard.press("Enter"); } }
+      else { if (x.t === "num" && eq.outs.includes(i) && n > 1) await p.keyboard.press("="); else if (i && x.t === "num" && eq.boxes[i - 1].t === "num" && !eq.outs.includes(i - 1)) await p.keyboard.press("+"); for (const c of v) await p.keyboard.press(KEY[c] || c); if (eq.outs.includes(i) && i < n - 1) await p.keyboard.press("Enter"); } }
     assert.deepEqual(await ev(() => FW.forge.cur().vals), eq.boxes.map((x, i) => String(wrong !== undefined && i === n - 1 ? wrong : x.v)), "typed by " + how);
   }
   async function solve(r, trap) {

@@ -263,7 +263,7 @@
     if (cur.reading) { if (e.code === "Enter" || e.code === "Space") { FW.ask.dock(); return true; } return false; } if (cur.phase === "build") return false;
     if (e.key === "Enter") { if (!e.repeat) submit(); return true; } if (!ready() || e.ctrlKey || e.metaKey) return false; const sign = KEYS[e.key], num = boxAt().t === "num", step = (d) => { const i = cur.at + d; if (cur.eq.boxes[i]) pick(i); };
     if (/^\d$/.test(e.key)) { if (!num && cur.vals[cur.at]) step(1); if (boxAt().t === "num") press(e.key); return true; }
-    if (sign) { if (num && cur.vals[cur.at] && cur.eq.boxes[cur.at + 1] && cur.eq.boxes[cur.at + 1].t === "sign") step(1); if (boxAt().t === "sign") press(sign); return true; }      // a computer can type the whole line: 24/3=8
+    if (sign) { if (num && cur.vals[cur.at] && !cur.eq.lines.some((L) => L.out === cur.at)) { step(1); if (boxAt().t === "num") return true; } if (boxAt().t === "sign") press(sign); return true; }      // a computer can type the whole line: 24/3=8
     if (e.key === "=") { const L = cur.eq.lines.find((q) => q.out >= cur.at); if (L) pick(L.out); return true; } if (e.key === "Backspace") { press("⌫"); return true; } if (e.key === "ArrowRight" || e.key === "ArrowLeft") { step(e.key === "ArrowRight" ? 1 : -1); return true; }
     return false;
   }
