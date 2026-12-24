@@ -37,7 +37,7 @@
   function slide(dx, dz) { const n = Math.ceil(Math.hypot(dx, dz) / 0.3); let ok = false; for (let i = 0; i < n; i++) { if (!shift(dx / n, dz / n)) break; ok = true; } return ok; }      // short hops, so a long roll never jumps a gap
   function shift(dx, dz) { const p = pl.pos; if (R.canWalk(p.x + dx, p.z + dz)) { p.x += dx; p.z += dz; return true; } let ok = false; if (R.canWalk(p.x + dx, p.z)) { p.x += dx; ok = true; } if (R.canWalk(p.x, p.z + dz)) { p.z += dz; ok = true; } return ok; }
   function update(dt, m, active) {
-    pl.rollCd -= dt; pl.shield -= dt; const boot = H.boon("swift") ? 1.45 : 1; let wx = 0, wz = 0, sp = pl.speed * boot;
+    pl.rollCd -= dt; pl.shield -= dt; if (pl.cold > 0) pl.cold -= dt; const boot = (H.boon("swift") ? 1.45 : 1) * (pl.cold > 0 ? 0.6 : 1); let wx = 0, wz = 0, sp = pl.speed * boot;
     if (active && pl.stun <= 0 && pl.roll <= 0) {
       const ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), iz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
       if (ix || iz) { const l = Math.hypot(ix, iz), s = Math.sin(cam.yaw), c = Math.cos(cam.yaw); wx = (ix * c + iz * s) / l; wz = (-ix * s + iz * c) / l; pl.path = []; pl.target = null; }
@@ -71,6 +71,6 @@
   function follow(dt) { const k = 1 - Math.exp(-dt * 3.2); const n = R.isleAt(pl.pos.x, pl.pos.z), D0 = n < 0 ? [0, 0] : R.ISLES[n].dir, b = n !== 4 ? 2.4 : FW.boss.B.state === "wave" ? Math.max(-5, Math.min(7, (pl.pos.z - R.ISLES[4].z + 4) * 0.34)) : 7.5;     // lean toward the gate or the boss, but never away from the minions
     cam.focus.x += (pl.pos.x + pl.vel.x * 0.28 + D0[0] * b - cam.focus.x) * k; cam.focus.z += (pl.pos.z + pl.vel.z * 0.28 + D0[1] * b - cam.focus.z) * k; cam.dist += (cam.wantDist - cam.dist) * (1 - Math.exp(-dt * 7)); if (cam.auto > 0) { cam.auto -= dt; if (n === 4) { cam.pitch += (0.40 - cam.pitch) * Math.min(1, dt * 1.6); cam.wantDist = Math.max(cam.wantDist, 42); } const d = gateYaw() - cam.yaw; cam.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-dt * 1.6)); }   // entering a court turns the view toward its gate, once
     const D = cam.dist * (innerWidth < innerHeight ? 1.25 : 1) * (cam.wide = (cam.wide || 1) + ((FW.quests.run() ? 1.22 : 1) - (cam.wide || 1)) * k), h = Math.cos(cam.pitch) * D; look.set(cam.focus.x, 1, cam.focus.z); eye.set(look.x + Math.sin(cam.yaw) * h, look.y + Math.sin(cam.pitch) * D, look.z + Math.cos(cam.yaw) * h); return { eye, look, focus: D, range: Math.max(9, D * 0.42) }; }
-  function teleport(x, z) { pl.pos.set(x, 0, z); pl.vel.set(0, 0, 0); pl.path = []; pl.target = null; pl.stun = pl.roll = 0; cam.focus.set(x, 0, z); }
+  function teleport(x, z) { pl.pos.set(x, 0, z); pl.vel.set(0, 0, 0); pl.path = []; pl.target = null; pl.stun = pl.roll = pl.cold = 0; cam.focus.set(x, 0, z); }
   Object.assign(FW, { player: { pl, cam, keys, bindInput, update, follow, gateYaw, teleport, knock, swing, act, roll, walkTo, engage, hover: () => hover, stop: () => { pl.path = []; pl.target = null; pl.vel.set(0, 0, 0); } } });
 })(window);

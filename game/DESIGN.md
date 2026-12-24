@@ -149,7 +149,7 @@ The whole castle is built and tested ahead of time, and `world/release.js` decid
 
 The tester link keeps surprises. It is not a lock, because everything a web page runs can be read.
 
-### The castle: the first seven of 19 floors
+### The castle: the first nine of 19 floors
 | Level | Look | Boss | Its question | The smith's answer |
 | --- | --- | --- | --- | --- |
 | 1 The Infernal Depths | Lava, burning chains, a spiked throne | The Demon | Bar model | Flying swords |
@@ -159,8 +159,10 @@ The tester link keeps surprises. It is not a lock, because everything a web page
 | 5 The Necromancer's Hall | Stained glass, coffins, green fire | The Necromancer | Repeated identity | A beam of light |
 | 6 The Haunted Ballroom | Checkered floor, chandeliers, a giant music box, ghosts who dance | The Phantom King | Supposition | A golden key |
 | 7 The Overgrown Gardens | Daylight, hedge walls, flowers taller than people, black sap | The Ancient Treant | Grouping | A golden axe |
+| 8 The Frozen Sanctuary | Northern lights, falling snow, a frozen lake, a stairway sealed in ice | The Frost Titan | L-shapes | A firebird |
+| 9 The Arcane Library | Shelves with no top, a lake of ink with numbers in it, flying books | The Grand Archmage | Money | A golden quill |
 
-Bosses also fight differently: falling rock, ground spikes, water spouts, pillars of fire, runes, shock rings, a line of breath, and souls that follow, falling chandeliers, waltzing ghosts, roots and seed pods.
+Bosses also fight differently: falling rock, ground spikes, water spouts, pillars of fire, runes, shock rings, a line of breath, and souls that follow, falling chandeliers, waltzing ghosts, roots and seed pods, a wall of ice with one gap, snowballs that grow, a flood of ink with dry circles, and fans of paper.
 
 **Which questions come up.** Primary 4 has 18 kinds: bar model, grouping, before and after, stacked model, repeated identity, working backwards, supposition, fractions, patterns, angles, symmetry, time, line graphs, money, shapes (area, L-shapes, volume), whole numbers and the four operations. Each level draws four, plus the boss. The first time, a boss asks its own kind. A repeat asks another kind the player has met, never the same kind twice in a row. The boss bar model has 12 stories, two shapes and three things to ask, and a story waits 8 turns before it comes back. A first climb never asks the same kind twice at its gates. After that the kinds seen longest ago come first.
 
