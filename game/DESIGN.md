@@ -186,6 +186,7 @@ Each level has its own light, sky, scenery, enemy colours, music and boss music,
 - **Crowns.** Iron, golden and cursed enemies have 1.5, 2 and 2.7 times the health and pay 2, 4 and 6 times the coins. Higher levels have more of them.
 - The first courts are gentle: few, slow, half a heart a hit. Numbers, health, damage, speed and recovery climb with the court and the level. In the beacon run and the circle they keep arriving until the job is done.
 - The smith has five hearts. Losing them all resets part of the activity, and enemies that come back wear a crown one step lower, so no fight is a wall. Each knockdown in the same fight also makes the next try easier: 10% more damage dealt and about 13% less taken, up to six times. It works only for a player who has the Power the level asks for. Coins, relics, powers and question progress are never lost.
+- **No fight drags on.** After 45 seconds an enemy tires, and every blow lands 3% harder for each second more. It works only for a player who has the Power the level asks for.
 - They vanish when a question opens, so thinking is never rushed. Wrong answers never cost health.
 - Every third hit in a row lands heavier, and sets off the weapon's own trick.
 
