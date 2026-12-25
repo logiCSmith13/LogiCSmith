@@ -26,11 +26,14 @@
   // Each unlock hits harder than the one before and takes longer to come back. On one enemy, in light blows: 1.3, 2.8, 3.4, 4.8. tests/powers.js checks it.
   const SKILLS = [
     { id: "heavy", name: "Heavy strike", key: "RMB", say: "Right click", relics: 0, cd: 1.5, text: "2.4× damage. Breaks shields." },
-    { id: "sweep", name: "Whirl", key: "Q", relics: 2, cd: 5, text: "Hits every enemy around you." },
-    { id: "fire", name: "Fire burst", key: "R", relics: 4, cd: 10, text: "Burns every enemy around you." },
-    { id: "chain", name: "Chain lightning", key: "C", relics: 5, cd: 14, text: "Lightning hits up to 5 enemies." },
-    { id: "swords", name: "Dark swords", key: "V", relics: 7, cd: 18, text: "5 swords chase enemies far away." },
+    { id: "sweep", name: "Whirl", key: "Q", relics: 2, cd: 5, text: "Hits every enemy around you.", ups: [2, 3, 4], more: "25% more damage", last: "They bleed." },
+    { id: "fire", name: "Fire burst", key: "R", relics: 4, cd: 10, text: "Burns every enemy around you.", ups: [3, 4, 5], more: "Wider ring", last: "They keep burning." },
+    { id: "chain", name: "Chain lightning", key: "C", relics: 5, cd: 14, text: "Lightning hits up to 5 enemies.", ups: [3, 5, 7], more: "1 extra bolt", last: "They get shocks." },
+    { id: "swords", name: "Dark swords", key: "V", relics: 7, cd: 18, text: "5 swords chase enemies far away.", ups: [4, 6, 8], more: "20% more damage", last: "They are poisoned." },
   ];
+  // Relics also make a move stronger, three times. The third time it leaves something behind: a share of the enemy's full health on every tick, less on big and crowned ones.
+  // The castle has 19 levels with 4 relics each. All unlocks (18) and all upgrades (54) cost 72, so 4 may be missed.
+  const TOP = 3, AIL = { sweep: { ticks: 3, hex: "#ff3a4a" }, fire: { ticks: 4, hex: "#ff8a2c" }, chain: { ticks: 5, hex: "#8fe0ff" }, swords: { ticks: 6, hex: "#7dff6a" } }, SHARE = 0.05, SHARE_BIG = 0.025, BEAT = 0.8;
   const by = (list, id) => list.find((x) => x.id === id) || list[0], cds = {}, shots = [], fx = []; let api, scene, save;
   // Gear grows in small steps, so nearly every level cleared buys one. Each piece goes to +3, and then the next piece can be bought: 28 steps for weapons, 28 for armour.
   // COST is the whole economy: the price of each step. tests/campaign.js plays through it and counts the clears.
@@ -39,6 +42,10 @@
   const STEP = 25, HARD = [1, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2, 2.1, 2.2], needOf = (n) => STEP * (n - 1);      // the same step up for every level, so every level costs the same 2 to 3 repeats
   const LV = () => g.FracturaMastery.level(g.FracturaMastery.state().xp), might = () => 1 + 0.03 * (LV() - 1), plus = (k) => save.plus[k.id] || 0, dmg = () => weapon().dmg * (1 + 0.06 * plus(weapon())) * might() * bite() * (1 + 0.1 * help());      // every experience level: 3% more damage
   const weapon = () => by(WEAPONS, save.weapon), armour = () => by(ARMOUR, save.armour), guard = (k, p) => k.def + 0.03 * p, hearts = () => 5 + armour().hearts, has = (id) => id === "heavy" || save.moves.includes(id);
+  const up = (id) => save.up[id] || 0, upCost = (s) => (s.ups && has(s.id) && up(s.id) < TOP ? s.ups[up(s.id)] : 0), boost = (id) => 1 + (id === "sweep" ? 0.25 : id === "swords" ? 0.2 : 0) * up(id), reach = () => 5.2 + 0.9 * up("fire");
+  function raise(id) { const s = by(SKILLS, id), c = upCost(s); if (!c || save.relics < c) return false; save.relics -= c; save.up[id] = up(id) + 1; return true; }
+  const canSpend = () => { const n = nextMove(); return !!(n && save.relics >= n.relics) || SKILLS.some((s) => { const c = upCost(s); return c > 0 && save.relics >= c; }); };
+  const afflict = (n, id) => { if (n.live && !n.fake && up(id) >= TOP) (n.ail = n.ail || {})[id] = { left: AIL[id].ticks, t: BEAT }; };
   const at = (list, k) => list.indexOf(k) * (PLUS + 1) + plus(k), rank = (list, id, p) => { const i = Math.max(0, list.findIndex((k) => k.id === id)); return i * (PLUS + 1) + Math.min(PLUS, Math.max(0, Math.floor(+(p || {})[list[i].id]) || 0)); }, powerOf = (d) => { const c = d.isle1 || {}; return 10 + 5 * (rank(WEAPONS, c.weapon, c.plus) + rank(ARMOUR, c.armour, c.plus)) + 2 * (g.FracturaMastery.level(d.xp || 0) - 1); }, power = () => powerOf({ xp: g.FracturaMastery.state().xp, isle1: save }), need = () => needOf(api.level), lack = (n) => Math.max(0, needOf(n || api.level) - power());
   // No fight is a wall. Each knockdown in the same fight quietly makes the next try easier: 10% more damage dealt and 13% less taken, up to six times. Only for a player with the Power the level asks for.
   let grit = 0; const fell = () => { grit = Math.min(6, grit + 1); }, fresh = () => { grit = 0; }, help = () => (lack() ? 0 : grit);
@@ -56,7 +63,7 @@
   // For the name Test: gear for the level, so every level plays the way it does for a student who has just reached it. Strong gear from a high level is taken off again on a low one. What is bought after that stays until the level changes.
   const STARS = [1, 4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17];      // the experience level tests/campaign.js has on reaching each level
   function outfit(n) { if (save.fit !== n) { save.fit = n; g.FracturaMastery.state().xp = 50 * Math.pow(STARS[Math.min(n, STARS.length) - 1] - 1, 2); Object.assign(save, { weapon: "hammer", weapons: ["hammer"], armour: "cloth", armours: ["cloth"], plus: {} }); } for (let i = 0; i < 90 && lack() > 0; i++) { const u = upgrades()[0]; if (!u) return; wear(u); } }
-  function init(a) { api = a; scene = a.scene; save = a.save; const p = save.plus && typeof save.plus === "object" ? save.plus : {}; save.plus = {}; WEAPONS.concat(ARMOUR).forEach((k) => { if (Number.isInteger(p[k.id]) && p[k.id] > 0) save.plus[k.id] = Math.min(PLUS, p[k.id]); }); }
+  function init(a) { api = a; scene = a.scene; save = a.save; const p = save.plus && typeof save.plus === "object" ? save.plus : {}; save.plus = {}; WEAPONS.concat(ARMOUR).forEach((k) => { if (Number.isInteger(p[k.id]) && p[k.id] > 0) save.plus[k.id] = Math.min(PLUS, p[k.id]); }); const q = save.up && typeof save.up === "object" ? save.up : {}; save.up = {}; SKILLS.forEach((k) => { if (k.ups && has(k.id) && Number.isInteger(q[k.id]) && q[k.id] > 0) save.up[k.id] = Math.min(TOP, q[k.id]); }); }
 
   // ---- effects ----
   const show = (m, dur, fn) => { m.layers.set(1); m.traverse((o) => o.layers.set(1)); scene.add(m); fx.push({ m, t: 0, dur, fn }); };
@@ -74,14 +81,16 @@
   }
   const near = (x, z, r, skip) => FO().list.filter((n) => n.live && !(skip && skip.has(n)) && Math.hypot(n.x - x, n.z - z) < r + n.K.body).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
   const top = (n) => new T.Vector3(n.x, n.K.up, n.z);
-  function burn(x, z, face, arc, r, dmg) { flames(x, z, face, arc, r); FW.audio.fire(); let any = false; near(x, z, r).forEach((n) => { const d = Math.atan2(n.x - x, n.z - z) - face; if (Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) > arc) return; if (FO().hurt(n, dmg, x, z, true)) { any = true; n.burn = 2.4; n.burnBy = dmg * 0.22; } }); return any; }
-  function chain(x, y, z, count, dmg) {
+  function burn(x, z, face, arc, r, dmg, id) { flames(x, z, face, arc, r); FW.audio.fire(); let any = false; near(x, z, r).forEach((n) => { const d = Math.atan2(n.x - x, n.z - z) - face; if (Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) > arc) return; if (FO().hurt(n, dmg, x, z, true)) { any = true; n.burn = 2.4; n.burnBy = dmg * 0.22; if (id) afflict(n, id); } }); return any; }
+  function chain(x, y, z, count, dmg, id) {
     const hit = new Set(); let from = new T.Vector3(x, y, z); FW.audio.zap();
-    for (let i = 0; i < count; i++) { const n = near(from.x, from.z, i ? 5.5 : 9, hit)[0]; if (!n) break; hit.add(n); const to = top(n); bolt(from, to); FO().hurt(n, dmg * Math.pow(0.88, i), from.x, from.z, true); from = to; } return hit.size > 0;
+    for (let i = 0; i < count; i++) { const n = near(from.x, from.z, i ? 5.5 : 9, hit)[0]; if (!n) break; hit.add(n); const to = top(n); bolt(from, to); FO().hurt(n, dmg * Math.pow(0.88, i), from.x, from.z, true); if (id) afflict(n, id); from = to; }
+    if (id && hit.size) for (let i = 0; i < up(id); i++) { const all = near(x, z, 9), n = all[i % Math.max(1, all.length)]; if (!n) break; bolt(new T.Vector3(x + (i - 1) * 0.9, y + 0.7, z), top(n)); FO().hurt(n, dmg * 0.18, x, z, true); afflict(n, id); }      // the extra bolts come straight from the smith
+    return hit.size > 0;
   }
-  let swordG; function swords(count, dmg) {
+  let swordG; function swords(count, dmg, id) {
     if (!swordG) { const v = new FW.Vox(0.075); v.box(0, 0, -9, 0, 0, 7, [0x2b1d4d, 0x3a2768]).box(-1, 0, -7, 1, 0, 3, [0x2b1d4d, 0x3a2768]).box(0, 1, -8, 0, 1, 5, 0x9a5cff, { glow: 0.8 }).box(-3, 0, 4, 3, 0, 4, 0x6b4bb0).box(0, 0, 5, 0, 0, 8, 0x15101f); swordG = v.geometry(-0.5, 0, -0.5); }
-    FW.audio.blades(); const used = new Set(); for (let i = 0; i < count; i++) { const a = pl.face + (i - (count - 1) / 2) * 0.5, m = new T.Mesh(swordG, G.solid), n = near(pl.pos.x, pl.pos.z, 13, used)[0] || near(pl.pos.x, pl.pos.z, 13)[0]; if (n) used.add(n); m.position.set(pl.pos.x + Math.sin(a) * 0.9, 1.5, pl.pos.z + Math.cos(a) * 0.9); scene.add(m); shots.push({ m, a, n, dmg, t: 0, wait: 0.12 + i * 0.07 }); }
+    FW.audio.blades(); const used = new Set(); for (let i = 0; i < count; i++) { const a = pl.face + (i - (count - 1) / 2) * 0.5, m = new T.Mesh(swordG, G.solid), n = near(pl.pos.x, pl.pos.z, 13, used)[0] || near(pl.pos.x, pl.pos.z, 13)[0]; if (n) used.add(n); m.position.set(pl.pos.x + Math.sin(a) * 0.9, 1.5, pl.pos.z + Math.cos(a) * 0.9); scene.add(m); shots.push({ m, a, n, dmg, id, t: 0, wait: 0.12 + i * 0.07 }); }
   }
   let starG; function meteor(dmg) {                                     // a star comes down on the nearest enemy, and on whoever stands beside it
     const n = near(pl.pos.x, pl.pos.z, 9)[0]; if (!n) return; if (!starG) { const v = new FW.Vox(0.13), o = { glow: 0.9 }; for (let a = -7; a <= 7; a++) for (let b = -7; b <= 7; b++) { const t = Math.atan2(a, b), e = Math.hypot(a, b), r = 3 + 4 * Math.pow(Math.abs(Math.cos(t * 2.5)), 2.2); if (e <= r) v.box(a, b, e < 3 ? -1 : 0, a, b, e < 3 ? 1 : 0, e < 2.4 ? 0xffffff : [0x9fd8ff, 0xc4e8ff], o); } starG = v.geometry(-0.5, -0.5, -0.5); }
@@ -91,12 +100,13 @@
     for (let i = shots.length - 1; i >= 0; i--) {
       const s = shots[i], p = s.m.position; s.t += dt; if (s.wait > 0) { s.wait -= dt; p.y += dt * 1.6; s.m.rotation.set(0, s.a + Math.PI, 0); continue; } if (!s.n || !s.n.live) s.n = near(p.x, p.z, 9)[0]; const c = s.n ? top(s.n) : null;
       if (c) { const d = Math.atan2(c.x - p.x, c.z - p.z) - s.a; s.a += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * (Math.hypot(c.x - p.x, c.z - p.z) < 3 ? 34 : 9)); p.y += (c.y - p.y) * Math.min(1, dt * 6); } p.x += Math.sin(s.a) * 15 * dt; p.z += Math.cos(s.a) * 15 * dt; s.m.rotation.set(0, s.a + Math.PI, s.t * 9);
-      let done = s.t > 2.2; if (c && Math.hypot(c.x - p.x, c.z - p.z) < 0.8) { done = true; FO().hurt(s.n, s.dmg, p.x - Math.sin(s.a), p.z - Math.cos(s.a)); FW.audio.hit(); }
+      let done = s.t > 2.2; if (c && Math.hypot(c.x - p.x, c.z - p.z) < 0.8) { done = true; FO().hurt(s.n, s.dmg, p.x - Math.sin(s.a), p.z - Math.cos(s.a)); if (s.id) afflict(s.n, s.id); FW.audio.hit(); }
       if (done) { api.burst(p, "#9a5cff", 14, 5); scene.remove(s.m); shots.splice(i, 1); }
     }
   }
   function update(dt) {
     Object.keys(cds).forEach((k) => (cds[k] = Math.max(0, cds[k] - dt))); fly(dt); for (let i = fx.length - 1; i >= 0; i--) { const e = fx[i]; e.t = Math.min(1, e.t + dt / e.dur); e.fn(e.t); if (e.t >= 1) { scene.remove(e.m); fx.splice(i, 1); } }
+    FO().list.slice().forEach((n) => { if (n.ail) Object.keys(n.ail).forEach((id) => { const a = n.ail[id]; if (!a || !n.live || (a.t -= dt) > 0) return; a.t = BEAT; if (--a.left <= 0) delete n.ail[id]; for (let i = 0; i < 3; i++) api.burst(P.set(n.x + (Math.random() - 0.5) * 0.7, 0.8 + i * 0.6, n.z + (Math.random() - 0.5) * 0.7), AIL[id].hex, 5, 2.4); FO().hurt(n, n.max * (n.kind === "eight" || n.rank ? SHARE_BIG : SHARE) * bite(), n.x, n.z, "burn"); }); });
     FO().list.slice().forEach((n) => { if (!(n.burn > 0)) return; n.burn -= dt; if ((n.tick = (n.tick || 0.5) - dt) <= 0) { n.tick = 0.5; api.burst(P.set(n.x, 1, n.z), "#ff8a2c", 5, 3); FO().hurt(n, n.burnBy, n.x, n.z, "burn"); } }); paint();
   }
   // The weapon's own trick, on every third hit in a row.
@@ -105,12 +115,12 @@
     const s = by(SKILLS, id); if (!has(id)) { api.say(`${s.name}: unlock it in the Shop with ${s.relics} relics.`, 2.5); return false; } if (cds[id] > 0) return false;
     if (!FW.player.swing(id === "heavy" ? "heavy" : id === "sweep" ? "sweep" : "cast", id)) return false; cds[id] = s.cd; if (id !== "heavy") { const n = near(pl.pos.x, pl.pos.z, 10)[0]; if (n) pl.face = Math.atan2(n.x - pl.pos.x, n.z - pl.pos.z); } return true;
   }
-  function cast(id) { const w = dmg(), x = pl.pos.x, z = pl.pos.z; if (id === "fire") { burn(x, z, 0, 3.2, 5.2, 1.5 * w); api.shake(0.3); } if (id === "chain" && !chain(x, 1.5, z, 5, 3.4 * w)) { cds.chain = 0.6; api.say("No enemy close enough.", 1.6); } if (id === "swords") swords(5, 0.95 * w); }
+  function cast(id) { const w = dmg(), x = pl.pos.x, z = pl.pos.z; if (id === "fire") { burn(x, z, 0, 3.2, reach(), 1.5 * w, "fire"); api.shake(0.3); } if (id === "chain" && !chain(x, 1.5, z, 5, 3.4 * w, "chain")) { cds.chain = 0.6; api.say("No enemy close enough.", 1.6); } if (id === "swords") swords(5, 0.95 * boost("swords") * w, "swords"); }
 
   // ---- buttons on the play screen ----
   const ICON = { heavy: '<path d="M5 19 14 10M11 5l8 8-3 3-8-8z"/>', sweep: '<path d="M20 12a8 8 0 1 1-4-7M16 1v5h5"/>', fire: '<path d="M12 21c-4 0-6-3-6-6 0-4 4-5 4-10 4 2 3 5 5 7 1-1 1-2 1-3 2 2 3 4 3 6 0 4-3 6-7 6z"/>', chain: '<path d="M13 2 5 13h6l-2 9 10-13h-7z"/>', swords: '<path d="M4 20 17 7V3h-4L3 14M14 17l3 3M20 14l-9-9"/>' }, icon = (id) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[id]}</svg>`;
   let bar, els = {}; function buttons() { bar = document.getElementById("skills"); bar.innerHTML = ""; els = {}; SKILLS.filter((s) => has(s.id)).forEach((s) => { const e = document.createElement("button"); e.type = "button"; e.title = `${s.name}. ${s.text}`; e.dataset.skill = s.id; e.setAttribute("aria-label", s.name); e.innerHTML = icon(s.id) + `<small>${s.key}</small><i></i>`; e.addEventListener("pointerdown", (q) => { q.preventDefault(); api.use(s.id); }); bar.appendChild(e); els[s.id] = e; }); }
   function paint() { Object.keys(els).forEach((k) => { const f = Math.ceil(((cds[k] || 0) / by(SKILLS, k).cd) * 40) / 40, e = els[k]; if (e._f !== f) { e._f = f; e.style.setProperty("--cd", f); e.classList.toggle("cool", f > 0); } }); }
   const nextMove = () => SKILLS.find((s) => !has(s.id));
-  Object.assign(FW, { moves: { WEAPONS, ARMOUR, SKILLS, icon, init, weapon, dmg, armour, hearts, has, use, cast, special, update, buttons, bite, harm, fell, fresh, power, powerOf, need, needOf, lack, plus, title, about, next, upgrades, wear, outfit, PLUS, COST, nextMove, cds, shots } });
+  Object.assign(FW, { moves: { WEAPONS, ARMOUR, SKILLS, icon, init, weapon, dmg, armour, hearts, has, use, cast, special, update, buttons, bite, harm, fell, fresh, power, powerOf, need, needOf, lack, plus, title, about, next, upgrades, wear, outfit, PLUS, COST, nextMove, up, TOP, upCost, raise, canSpend, afflict, boost, reach, cds, shots } });
 })(window);
