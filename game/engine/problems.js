@@ -86,10 +86,10 @@
     ];
     r.knowns = [{ id: "total", label: `${total} altogether`, value: total, target: "total" }];
     r.steps = [
-      { q: `${k} units + 1 unit = ${k + 1} units = ${total}. So 1 unit = ?`, a: u, hint: `Share ${total} equally among ${k + 1} blocks: ${total} ÷ ${k + 1}.` },
-      ask === "a" ? { q: `{a} has ${k} units. ${k} units = ?`, a: answer, hint: `1 unit is ${u}. Multiply by ${k}.` }
+      { q: `${k} units + 1 unit = ${k + 1} units = ${total}. So 1 unit = ?`, a: u, hint: `Share ${total} equally among ${k + 1} blocks: ${total} ÷ ${k + 1}.`, w: `1 unit = ${total} ÷ ${k + 1} = ${u}` },
+      ask === "a" ? { q: `{a} has ${k} units. ${k} units = ?`, a: answer, hint: `1 unit is ${u}. Multiply by ${k}.`, w: `${k} × ${u} = ${answer}` }
         : ask === "b" ? { q: `{b} has 1 unit. So {b} holds ?`, a: answer, hint: `That is exactly 1 unit.` }
-        : { q: `The difference is ${k} − 1 = ${k - 1} units. ${k - 1} units = ?`, a: answer, hint: `Multiply ${u} by ${k - 1}.` },
+        : { q: `The difference is ${k} − 1 = ${k - 1} units. ${k - 1} units = ?`, a: answer, hint: `Multiply ${u} by ${k - 1}.`, w: k > 2 ? `${k - 1} × ${u} = ${answer}` : "" },
     ];
     r.answer = answer;
     r.working = [
@@ -124,9 +124,9 @@
       { id: "diff", label: `${d} ${less ? "fewer" : "more"}`, value: d, target: "extra:" + (bigIsA ? "a" : "b") },
     ];
     r.steps = [
-      { q: `Take away the extra ${d}. 2 units = ?`, a: 2 * u, hint: `${total} − ${d}.` },
-      { q: `1 unit = ?`, a: u, hint: `Halve ${2 * u}.` },
-      { q: `{${ask}} = ?`, a: answer, hint: answer === u ? "That one is exactly 1 unit." : `1 unit + ${d}.` },
+      { q: `Take away the extra ${d}. 2 units = ?`, a: 2 * u, hint: `${total} − ${d}.`, w: `${total} − ${d} = ${2 * u}` },
+      { q: `1 unit = ?`, a: u, hint: `Halve ${2 * u}.`, w: `${2 * u} ÷ 2 = ${u}` },
+      { q: `{${ask}} = ?`, a: answer, hint: answer === u ? "That one is exactly 1 unit." : `1 unit + ${d}.`, w: answer === u ? "" : `${u} + ${d} = ${answer}` },
     ];
     r.answer = answer;
     r.working = [`2 units + ${d} = ${total}`, `2 units = ${total} − ${d} = ${2 * u}`, `1 unit = ${u}`, answer === u ? `${ask === "a" ? A : B} = 1 unit = ${u}` : `${ask === "a" ? A : B} = ${u} + ${d} = ${answer}`];
@@ -151,10 +151,10 @@
     ];
     r.knowns = [];
     r.steps = [
-      { q: `Total units = ${k + 1}, and the total never changed. Equal at the end means each has ? units`, a: (k + 1) / 2, hint: `${k + 1} ÷ 2.` },
-      { q: `So {a} gave away ? unit(s)`, a: moved, hint: `${k} − ${(k + 1) / 2}.` },
-      { q: `${moved} unit${moved > 1 ? "s" : ""} = ${x}. 1 unit = ?`, a: u, hint: `${x} ÷ ${moved}.` },
-      { q: `{a} at first = ${k} units = ?`, a: k * u, hint: `${k} × ${u}.` },
+      { q: `Total units = ${k + 1}, and the total never changed. Equal at the end means each has ? units`, a: (k + 1) / 2, hint: `${k + 1} ÷ 2.`, w: `${k + 1} ÷ 2 = ${(k + 1) / 2}` },
+      { q: `So {a} gave away ? unit(s)`, a: moved, hint: `${k} − ${(k + 1) / 2}.`, w: `${k} − ${(k + 1) / 2} = ${moved}` },
+      { q: `${moved} unit${moved > 1 ? "s" : ""} = ${x}. 1 unit = ?`, a: u, hint: `${x} ÷ ${moved}.`, w: moved > 1 ? `${x} ÷ ${moved} = ${u}` : "" },
+      { q: `{a} at first = ${k} units = ?`, a: k * u, hint: `${k} × ${u}.`, w: `${k} × ${u} = ${k * u}` },
     ];
     r.answer = k * u;
     r.working = [`Before: ${A} ${k} units, ${B} 1 unit → ${k + 1} units (total unchanged)`, `After: equal → ${(k + 1) / 2} units each`, `${A} gave ${moved} unit(s) = ${x} → 1 unit = ${u}`, `${A} at first = ${k} × ${u} = ${k * u}`];
@@ -181,8 +181,8 @@
     r.split = { b, a, d, c, L };
     r.steps = [
       { q: `How many small parts are left (unshaded)?`, a: leftParts, hint: `Count the unshaded small parts: ${b - a} big parts × ${d - c} each.` },
-      { q: `${leftParts} small parts = ${L}. 1 small part = ?`, a: u, hint: `${L} ÷ ${leftParts}.` },
-      { q: `At first = ${b} × ${d} = ${b * d} small parts = ?`, a: total, hint: `${b * d} × ${u}.` },
+      { q: `${leftParts} small parts = ${L}. 1 small part = ?`, a: u, hint: `${L} ÷ ${leftParts}.`, w: leftParts > 1 ? `${L} ÷ ${leftParts} = ${u}` : "" },
+      { q: `At first = ${b} × ${d} = ${b * d} small parts = ?`, a: total, hint: `${b * d} × ${u}.`, w: `${b * d} × ${u} = ${total}` },
     ];
     r.answer = total;
     r.working = [`Split into ${b} parts; ${a} spent → ${b - a} parts remain`, `Each remaining part split into ${d}; ${c} of each spent → ${leftParts} small parts left`, `${leftParts} parts = ${L} → 1 part = ${u}`, `At first = ${b * d} parts = ${b * d} × ${u} = ${total}`];
@@ -208,7 +208,7 @@
       : `There are ${n} ${V.examThing} in a car park. Some are ${V.examHi} (4 wheels) and the rest are ${V.examLo} (2 wheels). There are ${totalWord}. How many ${V.examHi} are there?`;
     r.rows = [];
     r.scan = { n, hi: V.hi, lo: V.lo, target: total, hiName: V.hiName, loName: V.loName, unit: V.unit };
-    r.steps = [{ q: `Locked at ${hiCount} ${V.hiName}s. So ${V.loName}s = ?`, a: n - hiCount, hint: `${n} − ${hiCount}.` }];
+    r.steps = [{ q: `Locked at ${hiCount} ${V.hiName}s. So ${V.loName}s = ?`, a: n - hiCount, hint: `${n} − ${hiCount}.`, w: `${n} − ${hiCount} = ${n - hiCount}` }];
     r.answer = hiCount;
     r.working = [
       `Suppose all ${n} are ${V.examLo}: ${n} × ${V.lo} = ${n * V.lo} ${V.examUnit}`,
@@ -254,6 +254,7 @@
         q: `Before "${chain[i].game}" there were ?`, qx: `Before "${chain[i].exam}" there was $?`,
         a: values[i], hint: `To undo "${chain[i].game}", ${chain[i].undo}: start from ${values[i + 1]}.`,
         hx: `To undo "${chain[i].exam}", ${chain[i].undo}: start from ${values[i + 1]}.`,
+        w: `${values[i + 1]} ${{ half: "× 2", minus: "+ " + chain[i].n, plus: "− " + chain[i].n }[chain[i].kind]} = ${values[i]}`,
       });
     }
     r.answer = values[0];
@@ -266,17 +267,17 @@
   const TOKENS = ["length", "breadth", "height", "base", "side", "½", "2", "π", "diameter", "radius", "(length + breadth)", "3"];
   const SHAPES = [
     { key: "rect_area", name: "Area of a rectangle", need: ["length", "breadth"], formula: "length × breadth", unit: "m²",
-      make: () => { const l = rnd(6, 20), b = rnd(3, 12); return { dims: `${l} m by ${b} m`, game: `a rectangular Bridge Plate ${l} by ${b}`, ans: l * b }; } },
+      make: () => { const l = rnd(6, 20), b = rnd(3, 12); return { dims: `${l} m by ${b} m`, game: `a rectangular Bridge Plate ${l} by ${b}`, ans: l * b, w: `${l} × ${b} = ${l * b}` }; } },
     { key: "rect_peri", name: "Perimeter of a rectangle", need: ["2", "(length + breadth)"], formula: "2 × (length + breadth)", unit: "m",
-      make: () => { const l = rnd(6, 20), b = rnd(3, 12); return { dims: `${l} m by ${b} m`, game: `a rectangular Ward Fence ${l} by ${b}`, ans: 2 * (l + b) }; } },
+      make: () => { const l = rnd(6, 20), b = rnd(3, 12); return { dims: `${l} m by ${b} m`, game: `a rectangular Ward Fence ${l} by ${b}`, ans: 2 * (l + b), w: `${l} + ${b} = ${l + b} = 2 × ${l + b} = ${2 * (l + b)}` }; } },
     { key: "tri_area", name: "Area of a triangle", need: ["½", "base", "height"], formula: "½ × base × height", unit: "cm²",
-      make: () => { const b = rnd(4, 20) * 2, h = rnd(3, 15); return { dims: `base ${b} cm, height ${h} cm`, game: `a triangular Sail with base ${b} and height ${h}`, ans: b * h / 2 }; } },
+      make: () => { const b = rnd(4, 20) * 2, h = rnd(3, 15); return { dims: `base ${b} cm, height ${h} cm`, game: `a triangular Sail with base ${b} and height ${h}`, ans: b * h / 2, w: `${b} × ${h} = ${b * h} = ${b * h} ÷ 2 = ${b * h / 2}` }; } },
     { key: "cuboid_vol", name: "Volume of a cuboid", need: ["length", "breadth", "height"], formula: "length × breadth × height", unit: "cm³",
-      make: () => { const l = rnd(3, 12), b = rnd(2, 9), h = rnd(2, 9); return { dims: `${l} cm by ${b} cm by ${h} cm`, game: `a Core Block ${l} by ${b} by ${h}`, ans: l * b * h }; } },
+      make: () => { const l = rnd(3, 12), b = rnd(2, 9), h = rnd(2, 9); return { dims: `${l} cm by ${b} cm by ${h} cm`, game: `a Core Block ${l} by ${b} by ${h}`, ans: l * b * h, w: `${l} × ${b} × ${h} = ${l * b * h}` }; } },
     { key: "circ", name: "Circumference of a circle", need: ["π", "diameter"], formula: "π × diameter (π = 22/7)", unit: "cm",
-      make: () => { const d = rnd(1, 6) * 7; return { dims: `diameter ${d} cm (take π = 22/7)`, game: `a Ring Gear of diameter ${d} (π = 22/7)`, ans: 22 * d / 7 }; } },
+      make: () => { const d = rnd(1, 6) * 7; return { dims: `diameter ${d} cm (take π = 22/7)`, game: `a Ring Gear of diameter ${d} (π = 22/7)`, ans: 22 * d / 7, w: `22/7 × ${d} = ${22 * d / 7}` }; } },
     { key: "circ_area", name: "Area of a circle", need: ["π", "radius", "radius"], formula: "π × radius × radius (π = 22/7)", unit: "cm²",
-      make: () => { const rr = rnd(1, 3) * 7; return { dims: `radius ${rr} cm (take π = 22/7)`, game: `a Sun Disc of radius ${rr} (π = 22/7)`, ans: 22 * rr * rr / 7 }; } },
+      make: () => { const rr = rnd(1, 3) * 7; return { dims: `radius ${rr} cm (take π = 22/7)`, game: `a Sun Disc of radius ${rr} (π = 22/7)`, ans: 22 * rr * rr / 7, w: `22/7 × ${rr} × ${rr} = ${22 * rr * rr / 7}` }; } },
   ];
   function genRecipe(level) {
     const pool = level === 1 ? SHAPES.slice(0, 3) : level === 2 ? SHAPES.slice(0, 5) : SHAPES;
@@ -288,7 +289,7 @@
     r.rows = [];
     const distract = shuffle(TOKENS.filter((t) => !S.need.includes(t))).slice(0, 5);
     r.recipe = { name: S.name, need: S.need.slice(), formula: S.formula, tiles: shuffle(S.need.concat(distract)), unit: S.unit };
-    r.steps = [{ q: `Blueprint: ${S.formula}. With ${m.dims}, the ${S.name.toLowerCase()} = ? (${S.unit})`, a: m.ans, hint: `Substitute the numbers into ${S.formula}.` }];
+    r.steps = [{ q: `Blueprint: ${S.formula}. With ${m.dims}, the ${S.name.toLowerCase()} = ? (${S.unit})`, a: m.ans, hint: `Substitute the numbers into ${S.formula}.`, w: m.w }];
     r.answer = m.ans;
     r.working = [`${S.name} = ${S.formula}`, `= ${m.ans} ${S.unit}`];
     r.legend = [["the Forge Bench", "your formula sheet"], ["ingredients", "the quantities in the formula"]];

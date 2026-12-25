@@ -8,7 +8,7 @@ const shown = (r, ctx) => r.steps.forEach((s) => assert(typeof s.w === "string" 
 const EQ = globalThis.FracturaEquation; let typed = 0;
 function sums(r, from, ctx) {
   let known = EQ.digits(from); r.steps.forEach((s) => {
-    if (s.options || s.mode) return; typed++; const e = EQ.of(s), v = e.boxes.map((b) => b.v), L = e.lines[e.lines.length - 1], at = ctx + " | " + s.w, met = known.concat(EQ.digits(s.q)), ok = (x) => EQ.mark(e, x, s, met); assert(ok(v).ok, "own working refused: " + at + JSON.stringify(ok(v)));
+    if (s.options || s.mode) return; typed++; { const o = EQ.only(s), one = (x) => EQ.mark(o, [x], s, []); assert(one(s.a).ok && !one(s.a + 1).ok, "answer alone: " + s.w); (s.traps || []).forEach((t) => assert(t.v === s.a || (!one(t.v).ok && one(t.v).msg), "trap: " + s.w)); } const e = EQ.of(s), v = e.boxes.map((b) => b.v), L = e.lines[e.lines.length - 1], at = ctx + " | " + s.w, met = known.concat(EQ.digits(s.q)), ok = (x) => EQ.mark(e, x, s, met); assert(ok(v).ok, "own working refused: " + at + JSON.stringify(ok(v)));
     const off = v.slice(); off[L.out] += 1; const no = ok(off); assert(!no.ok && no.bad.length, "wrong answer accepted: " + at);
     const [i, j] = L.nums.filter((x) => x !== L.out && typeof x === "number"), g = L.signs.find((x) => typeof x === "number"); if (g === undefined) return known = known.concat(EQ.digits(s.w)); EQ.SIGNS.filter((x) => x !== v[g]).forEach((x) => { const q = v.slice(); q[g] = x; assert(!ok(q).ok, "wrong sign accepted: " + at + x); });
     if (j !== undefined && L.signs.length === 1 && v[i] !== v[j]) { const q = v.slice(); q[i] = v[j]; q[j] = v[i]; assert.strictEqual(ok(q).ok, "+×".includes(v[g]), "order: " + at); } known = known.concat(EQ.digits(s.w)); }); }

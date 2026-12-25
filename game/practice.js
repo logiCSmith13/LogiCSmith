@@ -4,7 +4,7 @@
    and the same save, so progress in either one shows in the Ledger. */
 (function (global) {
   "use strict";
-  const P = global.FracturaProblems, M = global.FracturaMastery, V = global.FracturaModel;
+  const P = global.FracturaProblems, M = global.FracturaMastery, V = global.FracturaModel, EQ = global.FracturaEquation;
   const $ = (sel, root) => (root || document).querySelector(sel);
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -255,30 +255,41 @@
     r.steps.forEach((st, i) => {
       const line = el("div", "step" + (i < S.step ? " done" : i === S.step ? " active" : " todo"));
       line.appendChild(el("div", "step-q", esc(t(stepQ(st)))));
-      if (i < S.step) line.appendChild(el("div", "step-a", "= " + st.a));
+      if (i < S.step) line.appendChild(el("div", "step-a", esc(st.w || "= " + st.a)));
       else if (i === S.step) {
+        // The equation is filled in, not only its answer: a number box for each number and a list for each sign.
+        const eq = EQ.of(st), typed = eq.boxes.map(() => null), known = EQ.digits(S.exam ? r.word : r.hook).concat(r.steps.slice(0, i).flatMap((q) => EQ.digits(q.w).concat(q.a)), EQ.digits(st.q));
         const form = el("form", "step-form");
-        const inp = el("input"); inp.type = "text"; inp.inputMode = "decimal"; inp.placeholder = "?"; inp.autocomplete = "off";
+        eq.lines.forEach((L) => {
+          const row = el("div", "eq-row"); if (L.lead) row.append(el("span", "", esc(L.lead)));
+          L.parts.forEach((q) => {
+            if (q.text) return row.append(el("span", "", esc(q.text)));
+            const num = eq.boxes[q.box].t === "num", b = el(num ? "input" : "select"); b.dataset.box = q.box;
+            if (num) Object.assign(b, { type: "text", inputMode: "decimal", placeholder: "?", autocomplete: "off" }); else b.innerHTML = `<option value=""></option>` + EQ.SIGNS.map((x) => `<option>${x}</option>`).join("");
+            b.setAttribute("aria-label", num ? "Number" : "Sign"); typed[q.box] = b; row.append(b);
+          });
+          form.append(row);
+        });
         const go = el("button", "btn-primary", "OK"); go.type = "submit";
         const hint = el("div", "hint"); hint.hidden = true;
         const hintBtn = button("💡 Hint", () => { if (hint.hidden) S.hints++; hint.hidden = false; hint.textContent = t(stepHint(st)); }, "btn-ghost small");
         form.onsubmit = (e) => {
           e.preventDefault();
-          const v = parseFloat(inp.value.replace(/[^0-9.\-]/g, ""));
-          if (isNaN(v)) return;
-          if (Math.abs(v - st.a) < 0.011) {
+          const v = typed.map((b, k) => (eq.boxes[k].t === "num" ? parseFloat(b.value.replace(/[^0-9.\-]/g, "")) : b.value)), gap = v.findIndex((x) => x === "" || Number.isNaN(x));
+          if (gap >= 0) return typed[gap].focus();
+          const m = EQ.mark(eq, v, st, known), fb = $("#feedback");
+          if (m.ok) {
             if (S.onStep) S.onStep(i);
             S.step++;
-            const fb = $("#feedback"); fb.textContent = "✔ " + (S.step >= r.steps.length ? "Solved!" : "Correct."); fb.className = "feedback ok";
+            fb.textContent = "✔ " + (S.step >= r.steps.length ? "Solved!" : "Correct."); fb.className = "feedback ok";
             S.step >= r.steps.length ? finishRift() : renderSteps();
           } else {
-            S.errors++; inp.value = ""; inp.classList.add("shake"); setTimeout(() => inp.classList.remove("shake"), 400);
-            const fb = $("#feedback"); fb.className = "feedback bad";
-            fb.textContent = S.errors >= 2 ? "Not yet. " + t(stepHint(st)) : "Not yet. Look at the picture.";
+            if (!m.free) S.errors++; typed.forEach((b, k) => b.classList.toggle("bad", (m.bad || []).includes(k))); const at = typed[(m.bad || [0])[0]]; at.focus(); if (at.select) at.select();
+            fb.className = "feedback bad"; fb.textContent = m.msg ? t(m.msg) : S.errors >= 2 ? "Not yet. " + t(stepHint(st)) : "Not yet. Look at the picture.";
           }
         };
-        form.append(inp, go, hintBtn); line.append(form, hint);
-        setTimeout(() => inp.focus(), 30);
+        form.append(go, hintBtn); line.append(form, hint);
+        setTimeout(() => { if (!form.contains(document.activeElement)) typed[0].focus(); }, 30);
       }
       wrap.appendChild(line);
     });

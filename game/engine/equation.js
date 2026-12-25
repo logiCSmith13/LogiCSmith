@@ -1,5 +1,6 @@
 /* FRACTURA — the equation a student fills in for a step. steps[].w is the line of working ("1 unit = 24 ÷ 3 = 8"); here it becomes
-   boxes to fill, so that the working is typed and not only the answer.
+   boxes to fill. The game asks for the answer alone, and Hint brings up the equation. The Practice page always asks for the equation.
+     only(step)                    one box, for the answer
      of(step)                      { lines, boxes }   lines: what to draw, in order   boxes: the blanks, each a number or a sign
      mark(eq, typed, step, known)  { ok } or { ok: false, msg, bad: [blank numbers], v, free }
    Any true equation that reaches the answer with numbers the student has met is accepted, in any order. No drawing code here. */
@@ -27,6 +28,7 @@
     if (!lines.length || boxes[lines[lines.length - 1].out].v !== step.a) { boxes.length = lines.length = 0; const m = /^(\d+)( .*)$/.exec(seg[0]); const own = m && +m[1] === step.a, L = { lead: own ? "" : seg.length > 1 ? seg[0] + " =" : (/^(.*?):/.exec(seg[0]) || ["", ""])[1], parts: [], nums: [], signs: [], tail: own ? m[2] + (seg[1] ? " = " + seg[1] : "") : "" }; if (L.lead && !/[=:]$/.test(L.lead)) L.lead += ":"; L.out = num(step.a); L.parts.push({ box: L.out }); lines.push(L); }
     return { lines, boxes };
   }
+  function only(step) { const e = of(step), L = e.lines[e.lines.length - 1]; return { lines: [{ lead: "", parts: [{ box: 0 }], nums: [], signs: [], out: 0, tail: L.tail }], boxes: [{ t: "num", v: step.a }] }; }
   const digits = (t) => (String(t).match(/\d+/g) || []).map(Number);
   function mark(eq, typed, step, known) {
     const val = (x) => (typeof x === "object" ? x.v : typed[x]), idx = (L) => L.nums.concat(L.signs).filter((x) => typeof x === "number"), met = new Set((known || []).concat(eq.boxes.map((b) => b.v).filter(Number.isFinite)));
@@ -47,5 +49,5 @@
     }
     return { ok: true };
   }
-  global.FracturaEquation = { SIGNS, of, mark, work, digits };
+  global.FracturaEquation = { SIGNS, of, only, mark, work, digits };
 })(typeof window !== "undefined" ? window : globalThis);
