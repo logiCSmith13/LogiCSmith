@@ -49,7 +49,7 @@
   };
   const LEDGER = Object.keys(HEURISTICS), ORDER = LEDGER.filter((h) => !HEURISTICS[h].only3d);     // LEDGER: everything parents see. ORDER: the 2D isles.
 
-  const NAMES = ["Ali", "Ben", "Chen", "Devi", "Farah", "Hui Ling", "Kumar", "Mei", "Raj", "Siti", "Wei Jie", "Zara"];
+  const NAMES = ["Alex", "Ben", "Chloe", "Grace", "Emma", "Olivia", "Jack", "Lily", "Ryan", "Sarah", "Noah", "Zoe"];
   const ITEMS = ["stickers", "marbles", "trading cards", "seashells", "beads", "stamps", "erasers", "paper cranes"];
   const PAIRS = [
     { a: { name: "Gold chest",  emoji: "🟨" }, b: { name: "Silver chest", emoji: "⬜" }, thing: "gems",      fix: "the Skybridge" },

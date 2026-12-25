@@ -90,7 +90,7 @@ for (const k of TR.KINDS) for (let lv = 0; lv <= 3; lv++) for (let i = 0; i < 60
   if (k === "share") { const [W, a, b, m] = q1; let left = W * b, c = 0; while (left >= a) { left -= a; c++; } assert.strictEqual(left, 0, ctx); want = c - m; assert(r.hook.includes(`${a}/${b}`), ctx); }
   if (k === "markup") { const [p, now] = q1; want = one((x) => x * (100 + (/increased/.test(w) ? p : -p)) === now * 100); }
   sums(r, r.word, ctx);
-  if (r.legend.length) r.steps.forEach((s) => [s.hint, ...s.traps.map((t) => t.msg)].forEach((t) => { const x = r.legend.reduce((m, [a, b]) => m.split(a).join(b), t); assert(!/\b[Tt]he (Ali|Ben|Devi|Farah|Hui|Kumar|Mei|Raj|Siti|Wei|Zara)\b|undefined/.test(x), x); }));
+  if (r.legend.length) r.steps.forEach((s) => [s.hint, ...s.traps.map((t) => t.msg)].forEach((t) => { const x = r.legend.reduce((m, [a, b]) => m.split(a).join(b), t); assert(!/\b[Tt]he (Alex|Ben|Grace|Emma|Olivia|Jack|Lily|Ryan|Sarah|Noah|Zoe)\b|undefined/.test(x), x); }));
   shown(r, ctx); r.steps.forEach((s) => assert(!TR.ON_FOOT.includes(k) || s.mode || s.options, ctx));
   assert.strictEqual(r.answer, want, ctx); assert.strictEqual(r.steps[r.steps.length - 1].a, want, ctx); assert(P.HEURISTICS[r.heuristic] && r.marks && r.hook && r.working.length, ctx);
   r.steps.forEach((s) => { assert(Number.isInteger(s.a) && s.a > 0 && s.hint && !/undefined|NaN/.test(s.q + s.hint), ctx + s.q); s.traps.forEach((t) => { assert(t.v !== s.a && t.msg && !/undefined|NaN/.test(t.msg), ctx); traps++; }); if (s.options) { const o = s.options.map((q) => q.v); assert(o.length === 3 && new Set(o).size === 3 && o.includes(s.a) && s.options.every((q) => q.v === s.a || q.msg), ctx + JSON.stringify(s.options)); } });

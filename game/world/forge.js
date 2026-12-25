@@ -20,7 +20,7 @@
     $("fgo").onclick = submit; $("f-reforge").onclick = check; $("f-hint").onclick = hint; $("f-leave").onclick = () => leave();
   }
   const nameOf = (row) => (cur.exam ? row.exam : row.game);
-  // "{a}" → "Ali" in exam wording, "the Sun core" in game wording, with a capital at the start of a sentence.
+  // "{a}" → "Alex" in exam wording, "the Sun core" in game wording, with a capital at the start of a sentence.
   const fill = (str) => String(str).replace(/(^|[.?!] )?\{(\w)\}/g, (m, start, k) => { const row = cur.rift.rows.find((r) => r.key === k); return (start || "") + (cur.exam ? "" : start === undefined ? "the " : "The ") + nameOf(row); });
   // Numbers on blocks: dark on the block itself, as large as fits, with no box round them. light: cream, for dark things.
   function label(text, light) {
