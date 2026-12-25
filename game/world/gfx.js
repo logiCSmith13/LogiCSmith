@@ -166,5 +166,7 @@
     let low = chain[5].a.texture; for (let i = 4; i >= 0; i--) { const c = chain[i]; up.uniforms.t.value = low; up.uniforms.b.value = c.a.texture; up.uniforms.px.value.set(1 / chain[i + 1].w, 1 / chain[i + 1].h); blit(up, c.b); low = c.b.texture; }
     const u = final.uniforms; u.t.value = rt.texture; u.bl.value = low; u.bs.value = chain[2].a.texture; u.uSharp.value = W < CW * 0.98 ? 0.55 : 0; u.uFocus.value = focus; u.uRange.value = range; u.uDim.value = dim || 0; blit(final, null);
   }
-  Object.assign(FW, { gfx: { U, floor, stone, far, scenery, solid, liveMat, ending, bake, fxMat, init, resize, fit, render, pace, probe, probed, clock, quality, setMode, SIZES, size: () => [W, H], compile: () => R.compile(scene, cam), setSun: (s) => (sun = s), COMMON, scale: () => scale, info: () => R.info.render } });
+  // A small picture of its own little scene, as pixels: the smith's portrait. Leaves the renderer as it was.
+  function photo(sc, c, n) { const t = new T.WebGLRenderTarget(n, n, { samples: 4 }), px = new Uint8Array(n * n * 4), old = R.getRenderTarget(), col = R.getClearColor(new T.Color()), al = R.getClearAlpha(); R.setClearColor(0, 0); R.setRenderTarget(t); R.clear(); R.render(sc, c); R.readRenderTargetPixels(t, 0, 0, n, n, px); R.setRenderTarget(old); R.setClearColor(col, al); t.dispose(); return px; }
+  Object.assign(FW, { gfx: { photo, U, floor, stone, far, scenery, solid, liveMat, ending, bake, fxMat, init, resize, fit, render, pace, probe, probed, clock, quality, setMode, SIZES, size: () => [W, H], compile: () => R.compile(scene, cam), setSun: (s) => (sun = s), COMMON, scale: () => scale, info: () => R.info.render } });
 })(window);

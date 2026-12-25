@@ -366,3 +366,7 @@ Procedural generation is a design pillar: numbers are never memorised, structure
 ## 14. Syllabus note
 Speed is no longer in the primary syllabus from the 2026 PSLE, according to school briefings and tuition sources.
 Check the SEAB 0008 syllabus document before adding any new topic.
+
+## The player panel
+
+Bottom left: a picture of the smith in a diamond frame, the name, a health bar in percent and an experience bar with the player level. There are no hearts on screen. One old heart is 20% of a bar without armour, and armour that used to add a heart says "+20% health". The picture is a photograph of the real model, taken again whenever the cloak, armour or weapon changes. The frames are in the shop under Looks, next to the cloaks: Iron (free), Copper 150, Vine 300, Frost 500, Horned 900, Ember 1400, Storm 2000, Royal 3000, Dragon 5000 coins. They never change a number in the fight.

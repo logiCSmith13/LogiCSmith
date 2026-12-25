@@ -21,10 +21,11 @@
   <div id="hurt"></div>
 
   <div id="hud" hidden>
-    <div id="goal"><b id="goal-k"></b><span id="goal-t"></span><div id="goal-bar" hidden></div><div id="hearts" aria-label="Health"></div><div id="h-xp" title="Experience"><b id="h-lv"></b><i></i></div></div>
+    <div id="goal"><b id="goal-k"></b><span id="goal-t"></span><div id="goal-bar" hidden></div></div>
     <div id="purse"><span id="h-time" title="Time on this level">0:00</span><span title="Forge Coins"><i class="ic coin"></i><b id="h-coin">0</b><em id="h-gain" hidden></em></span><span title="Relics"><i class="ic shard"></i><b id="h-shard">0</b></span></div>
     <button type="button" id="b-menu" aria-label="Shop and menu">☰</button>
     <div id="bosshp" hidden></div>
+    <div id="me"><div id="me-bars"><b id="me-name"></b><div id="me-hp" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100"><i></i><i></i><span id="me-pc"></span></div><div id="me-xp" title="Experience"><i></i></div></div><div id="me-pic"><i id="me-face"></i><div id="me-frame"></div><b id="me-lv" title="Player level"></b></div></div>
     <div id="power"><div id="h-boons"></div></div>
     <div id="skills"></div>
     <button type="button" id="b-roll" aria-label="Roll"><b>Roll</b><small>Space</small></button>
@@ -76,7 +77,7 @@
 
   <section id="menu" class="over dim" hidden>
     <div class="sheet camp"><div id="camp-top"><h2>Shop</h2><span id="purse2"></span></div>
-      <div id="tabs" role="tablist"><button type="button" role="tab" data-tab="weapons">Weapons</button><button type="button" role="tab" data-tab="armour">Armour</button><button type="button" role="tab" data-tab="moves">Moves</button><button type="button" role="tab" data-tab="cloaks">Cloaks</button><button type="button" role="tab" data-tab="settings">Settings</button></div>
+      <div id="tabs" role="tablist"><button type="button" role="tab" data-tab="weapons">Weapons</button><button type="button" role="tab" data-tab="armour">Armour</button><button type="button" role="tab" data-tab="moves">Moves</button><button type="button" role="tab" data-tab="cloaks">Looks</button><button type="button" role="tab" data-tab="settings">Settings</button></div>
       <p class="lead" id="shop-note" role="status" aria-live="polite"></p><div id="shop"></div>
       <div id="settings" hidden><h3>Picture</h3><div id="m-pic"></div><p class="lead" id="m-fps"></p>
         <div class="row"><button type="button" id="m-sound">Sound: on</button><a href="practice.html#ledger">For parents</a></div></div>
@@ -122,6 +123,7 @@
   <script src="world/anthem.js"></script>
   <script src="world/audio.js"></script>
   <script src="world/question.js"></script>
+  <script src="world/me.js"></script>
   <script src="world/player.js"></script>
   <script src="world/foes.js"></script>
   <script src="world/moves.js"></script>

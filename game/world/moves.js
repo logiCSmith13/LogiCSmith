@@ -50,7 +50,7 @@
   // No fight is a wall. Each knockdown in the same fight quietly makes the next try easier: 10% more damage dealt and 13% less taken, up to six times. Only for a player with the Power the level asks for.
   let grit = 0; const fell = () => { grit = Math.min(6, grit + 1); }, fresh = () => { grit = 0; }, help = () => (lack() ? 0 : grit);
   const bite = () => Math.max(0.05, 1 - lack() / 50), harm = () => (HARD[Math.min(api.level, HARD.length - 1)] * (1 + lack() / 40) / (1 + 0.15 * help())) * (1 - guard(armour(), plus(armour())));      // damage dealt, damage taken
-  const title = (k, p) => k.name + (p ? ` +${p}` : ""), about = (k, p) => (k.def === undefined ? (k.dmg * (1 + 0.06 * p) === 1 ? "Starter weapon. " : `+${pct(k.dmg * (1 + 0.06 * p))}% damage${k.speed > 1 ? `, +${pct(k.speed)}% speed` : ""}. `) + k.text : guard(k, p) ? `${Math.round(guard(k, p) * 100)}% less damage taken.${k.hearts ? ` +${k.hearts} heart${k.hearts > 1 ? "s" : ""}.` : ""}` : "No protection.");
+  const title = (k, p) => k.name + (p ? ` +${p}` : ""), about = (k, p) => (k.def === undefined ? (k.dmg * (1 + 0.06 * p) === 1 ? "Starter weapon. " : `+${pct(k.dmg * (1 + 0.06 * p))}% damage${k.speed > 1 ? `, +${pct(k.speed)}% speed` : ""}. `) + k.text : guard(k, p) ? `${Math.round(guard(k, p) * 100)}% less damage taken.${k.hearts ? ` +${k.hearts * 20}% health.` : ""}` : "No protection.");
   // The next step for one kind of gear: put on something better that is already owned, make what is worn stronger, or buy the next piece. Null when there is nothing left.
   const KINDS = { weapon: [WEAPONS, "weapons"], armour: [ARMOUR, "armours"] };
   function next(key) {

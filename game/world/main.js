@@ -10,14 +10,14 @@
   const BOONS = [
     { id: "wave", name: "Ember Wave", text: "Every swing hits all enemies around you.", sign: "✹" }, { id: "step", name: "Stormstep", text: "Roll 2× as far and 2× as often.", sign: "↯" },
     { id: "ward", name: "Aegis", text: "Blocks 1 hit. Ready again in 8 seconds.", sign: "⛨" }, { id: "gold", name: "Golden Touch", text: "Earn 2× coins.", sign: "❂" },
-    { id: "swift", name: "Swift Boots", text: "Run 45% faster.", sign: "➶" }, { id: "heart", name: "Ember Heart", text: "Beat an enemy: heal ½ a heart.", sign: "♥" },
+    { id: "swift", name: "Swift Boots", text: "Run 45% faster.", sign: "➶" }, { id: "heart", name: "Ember Heart", text: "Every enemy you beat heals you a little.", sign: "♥" },
   ], SHIELD = 8;
   // Higher levels pay more, so climbing always beats repeating an easy level.
   const PAY = [1, 1.5, 2].concat(Array.from({ length: 16 }, (_, k) => k + 3));
   const NEED = 3, FEET = g.FracturaTrials.ON_FOOT, MV = FW.moves, OF = FW.onfoot;
-  const sv = M.state(); sv.isle1 = Object.assign({ tide: 1, stage: 0, shards: [], skin: "ember", owned: ["ember"], clean: 0, boons: [], streak: 0, moves: [], weapon: "hammer", weapons: ["hammer"], armour: "cloth", armours: ["cloth"] }, sv.isle1); const save = sv.isle1;
+  const sv = M.state(); sv.isle1 = Object.assign({ tide: 1, stage: 0, shards: [], skin: "ember", owned: ["ember"], frame: "f-iron", frames: ["f-iron"], clean: 0, boons: [], streak: 0, moves: [], weapon: "hammer", weapons: ["hammer"], armour: "cloth", armours: ["cloth"] }, sv.isle1); const save = sv.isle1;
   // A save from another version may name gear this one does not have. Swap it for the starter piece so the game always opens.
-  [[FW.moves.WEAPONS, "weapon", "weapons", "hammer"], [FW.moves.ARMOUR, "armour", "armours", "cloth"], [FW.actors.SKINS, "skin", "owned", "ember"]].forEach(([list, now, own, first]) => { const known = (id) => list.some((k) => k.id === id); save[own] = (Array.isArray(save[own]) ? save[own] : []).filter(known); if (!save[own].includes(first)) save[own].unshift(first); if (!known(save[now])) save[now] = first; });
+  [[FW.moves.WEAPONS, "weapon", "weapons", "hammer"], [FW.moves.ARMOUR, "armour", "armours", "cloth"], [FW.actors.SKINS, "skin", "owned", "ember"], [FW.me.FRAMES, "frame", "frames", "f-iron"]].forEach(([list, now, own, first]) => { const known = (id) => list.some((k) => k.id === id); save[own] = [...new Set(Array.isArray(save[own]) ? save[own] : [])].filter(known); if (!save[own].includes(first)) save[own].unshift(first); if (!known(save[now])) save[now] = first; });
   save.shards = save.shards || []; if (save.relics === undefined) save.relics = save.shards.length + (save.tide - 1) * 4;      // older saves keep every relic they could have found
   if (!save.top) Object.assign(save, { top: 1, tide: 1, stage: 0, shards: [], boons: [], clean: 0 });      // saves from before the castle start at the bottom, with all their gear
   save.told = save.told || []; save.clock = save.clock || 0; save.slips = save.slips || 0; save.runs = save.runs || {};
@@ -30,7 +30,7 @@
   }
   // A floor that opens after somebody has already finished the castle is waiting for them, not locked again.
   save.top = Math.min(FLOORS.length, Math.max(save.top, ...save.told.filter((n) => Number.isInteger(n)).map((n) => n + 1)));
-  delete save.shards; save.tide = LV; save.boons = save.boons.map((b) => (b === "luck" ? "heart" : b)); const FOUND = (save.found[LV] = save.found[LV] || []);
+  delete save.shards; save.tide = LV; save.boons = [...new Set(save.boons.map((b) => (b === "luck" ? "heart" : b)))]; const FOUND = (save.found[LV] = save.found[LV] || []);
   
   // Four gates and a boss. Each court pairs something to DO with something to WORK OUT. The plan is drawn once per visit and saved, so a reload never changes it.
   if (!Array.isArray(save.plan) || save.plan.length !== 4 || !save.plan.every((q) => Array.isArray(q) && FW.kinds.includes(q[1]))) { save.plan = FW.draw(save, LV); M.save(); }
@@ -62,7 +62,7 @@
     const s = save.stage, b = FW.boss.B; if (S.mode === "end") return ["", ""]; if (RU.away()) return ["Treasure room", RU.left() ? `Crack open ${RU.left()} more` : "Step into the light to leave"]; if (S.safe) return ["Safe zone", s ? "Your health refills here" : "Cross the bridge"]; if (s < 4) return !S.ready ? (QU.Q[s] ? QU.text(QU.Q[s], S.embers, NEED) : ["", ""]) : ["Open the gate", FEET.includes(rifts[s].kind) ? ({ smash: "Smash the right jars", pen: "Walk out the garden" }[rifts[s].kind] || "Stand on the right stones") : "Solve the question at the anvil"];
     const left = FO.count(4), ask = FW.boss.ASK[b.part]; return { asleep: [TH.boss.name, "Walk in"], waking: [TH.boss.name, ""], hold: b.outside ? ["Go back to the arena", `Wave ${b.part + 1} starts again`] : ["Get ready", ""], wave: [`Wave ${b.part + 1} of 3`, left ? `${left} left` : "", b.left ? 1 - left / b.left : 0], ask: [`Part ${b.part + 1} of 3`, ask], blow: ["", ""], dying: ["", ""], dead: [`${TH.boss.name} is beaten`, ""] }[b.state];
   }
-  function hud() { $("h-coin").textContent = sv.coins; $("h-shard").textContent = save.relics; $("h-lv").textContent = `★ ${M.level(sv.xp)}`; $("h-xp").style.setProperty("--f", M.levelProgress(sv.xp).toFixed(3)); $("b-menu").classList.toggle("ready", MV.canSpend()); const [a, b, f] = goal(); $("goal-k").textContent = a; $("goal-t").textContent = b; $("goal-bar").hidden = f === undefined || f === null; $("goal-bar").style.setProperty("--f", f || 0); if (S.hpShown !== S.hp) { S.hpShown = S.hp; $("hearts").innerHTML = Array.from({ length: HEARTS() }, (_, i) => `<i style="--h:${Math.round(Math.max(0, Math.min(1, S.hp - i)) * 100)}%"></i>`).join(""); $("hearts").setAttribute("aria-label", `Health ${Math.round(S.hp * 10) / 10} of ${HEARTS()}`); } $("h-boons").innerHTML = save.boons.map((id) => { const x = BOONS.find((q) => q.id === id); return x ? `<span data-boon="${id}" title="${x.name}: ${x.text}"><i>${x.sign}</i><small>${x.name}</small></span>` : ""; }).join(""); S.wardShown = null; }
+  function hud() { $("h-coin").textContent = sv.coins; $("h-shard").textContent = save.relics; $("b-menu").classList.toggle("ready", MV.canSpend()); const [a, b, f] = goal(); $("goal-k").textContent = a; $("goal-t").textContent = b; $("goal-bar").hidden = f === undefined || f === null; $("goal-bar").style.setProperty("--f", f || 0); FW.me.show(S.hp, HEARTS(), sv.xp); $("h-boons").innerHTML = save.boons.map((id) => { const x = BOONS.find((q) => q.id === id); return x ? `<span data-boon="${id}" title="${x.name}: ${x.text}"><i>${x.sign}</i><small>${x.name}</small></span>` : ""; }).join(""); S.wardShown = null; }
 
   // ---- filling the courts ----
   const put = (o, x, z, face) => { o.position.set(x, 0, z); if (face !== undefined) o.rotation.y = face; scene.add(o); return o; };
@@ -197,20 +197,20 @@
     else if (/swiftshader|llvmpipe|basic render|software/i.test(gpu)) t += "For smoother play, turn on hardware acceleration in your browser.";
     else if (now < 57) t = G.quality.mode === "auto" ? "" : "For smoother play, choose Auto."; $("m-fps").textContent = t;
   }
-  function dress() { if (hero) scene.remove(hero.o); hero = A.smith(save.skin, save); scene.add(hero.o); } FW.twin = () => A.smith(save.skin, save);      // somebody who looks just like you (the end of level 13)
+  function dress() { if (hero) scene.remove(hero.o); hero = A.smith(save.skin, save); scene.add(hero.o); FW.me.look(save); } FW.twin = () => A.smith(save.skin, save);      // somebody who looks just like you (the end of level 13)
   // ---- Camp: weapons and armour for coins, moves for relics, cloaks for looks ----
   let shop = "weapons"; const HEAD = { moves: "Use relics to unlock moves and make them stronger.", cloaks: "Just for looks.", settings: "" }, hex = (n) => "#" + n.toString(16).padStart(6, "0"), TINT = { hammer: "#8d96a3", saber: "#6fb8ff", flame: "#ff7a22", storm: "#6fe0ff", night: "#9a5cff", cloth: "#6b5340", leather: "#8a6a42", chain: "#6b9aa6", plate: "#b9bec6", titan: "#d8cdb0", dawn: "#ffd98a", clock: "#b98a42", comet: "#bfe4ff", thunder: "#4a7cae" };
   function camp(tab) {
     shop = tab; document.querySelectorAll("#tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === tab)); $("settings").hidden = tab !== "settings"; const w = $("shop"); w.hidden = tab === "settings"; w.className = tab; w.innerHTML = ""; $("purse2").innerHTML = `<i class="ic coin"></i>${sv.coins} <i class="ic shard"></i>${save.relics}`; note(HEAD[tab] === undefined ? `Your Power: ${MV.power()}. ${MV.lack() ? `This level needs ${MV.need()}.` : LV < FLOORS.length ? `Level ${LV + 1} needs ${MV.needOf(LV + 1)}.` : ""} Each step: +5.` : HEAD[tab]);
     const card = (o) => { const b = document.createElement("button"); b.type = "button"; b.dataset.id = o.id; b.className = o.on ? "on" : o.own ? "own" : o.can ? "can" : ""; b.innerHTML = `${o.pic}<span><b>${o.name}</b>${o.text ? `<em>${o.text}</em>` : ""}<small>${o.on ? o.using : o.own ? o.ready : o.cost}</small></span>`; b.onclick = o.act; w.appendChild(b); };
-    const gear = (list, own, key, word) => list.forEach((k) => { const mine = save[own].includes(k.id); card({ id: k.id, name: k.name, text: k.text, pic: `<i style="background:${k.pic || TINT[k.id]}"></i>`, on: save[key] === k.id, own: mine, can: sv.coins >= k.price, using: word, ready: coarse ? "Tap to use" : "Click to use", cost: `${k.price} coins`, act: () => { if (!take(k, own, key)) return note(`You need ${k.price - sv.coins} more coins.`); camp(tab); } }); });
+    const gear = (list, own, key, word) => list.forEach((k) => { const mine = save[own].includes(k.id); card({ id: k.id, name: k.name, text: k.text, pic: k.card || `<i style="background:${k.pic || TINT[k.id]}"></i>`, on: save[key] === k.id, own: mine, can: sv.coins >= k.price, using: word, ready: coarse ? "Tap to use" : "Click to use", cost: `${k.price} coins`, act: () => { if (!take(k, own, key)) return note(`You need ${k.price - sv.coins} more coins.`); camp(tab); } }); });
     // Weapons and armour: the one in use grows to +3, and then the next one can be bought.
     const ladder = (list, own, key) => list.forEach((k, i) => {
       const mine = save[own].includes(k.id), on = save[key] === k.id, p = MV.plus(k), full = p >= MV.PLUS, prev = list[i - 1], ready = !mine && prev && save[own].includes(prev.id) && MV.plus(prev) >= MV.PLUS, price = mine ? (on && !full ? MV.COST[i * (MV.PLUS + 1) + p + 1] : 0) : k.price, go = on && !full ? { key, own, item: k, plus: p + 1, price } : { key, own, item: k, plus: p, price };
       card({ id: k.id, name: MV.title(k, p), text: MV.about(k, p), pic: `<i style="background:${TINT[k.id]}"></i>`, on, own: mine, can: ready && sv.coins >= price, using: full ? "Using" : `<u class="${sv.coins >= price ? "yes" : ""}">Make it +${p + 1}<br>${price} coins</u>`, ready: coarse ? "Tap to use" : "Click to use", cost: ready || !prev ? `${price} coins` : `After ${prev.name} +${MV.PLUS}`,
         act: () => { if (on && full) return; if (!mine && !ready) { FW.audio.soft(); return note(`First make the ${prev.name} +${MV.PLUS}.`); } if (!improve(go)) return note(`You need ${price - sv.coins} more coins.`); camp(tab); } });
     });
-    if (tab === "weapons") ladder(MV.WEAPONS, "weapons", "weapon"); if (tab === "armour") ladder(MV.ARMOUR, "armours", "armour"); if (tab === "cloaks") gear(A.SKINS.map((k) => Object.assign({ pic: `linear-gradient(${hex(k.glow)} 22%,${hex(k.cloak)} 22%)` }, k)), "owned", "skin", "Using");
+    if (tab === "weapons") ladder(MV.WEAPONS, "weapons", "weapon"); if (tab === "armour") ladder(MV.ARMOUR, "armours", "armour"); if (tab === "cloaks") { const head = (t) => { const h = document.createElement("h3"); h.textContent = t; w.appendChild(h); }; head("Cloaks"); gear(A.SKINS.map((k) => Object.assign({ pic: `linear-gradient(${hex(k.glow)} 22%,${hex(k.cloak)} 22%)` }, k)), "owned", "skin", "Using"); head("Frames for your picture"); gear(FW.me.FRAMES.map((k) => ({ id: k.id, name: k.name, price: k.price, card: FW.me.card(k.id) })), "frames", "frame", "Using"); }
     if (tab === "moves") MV.SKILLS.forEach((k) => {
       const mine = MV.has(k.id), next = MV.nextMove(), p = mine ? MV.up(k.id) : 0, cost = mine ? MV.upCost(k) : k.relics, press = coarse ? "Ready" : k.say || `Press ${k.key}`, soft = (t) => { FW.audio.soft(); note(t); };
       const text = k.text + (p >= MV.TOP ? ` ${k.last}` : "") + (mine && cost ? `<br>Next: ${k.more}.${p === MV.TOP - 1 ? ` ${k.last}` : ""}` : "");
@@ -221,9 +221,9 @@
     });
   }
   // Buys the thing if it is not owned yet, then puts it on. False when the purse is too light.
-  function take(k, own, key) { const mine = save[own].includes(k.id); if (!mine) { if (sv.coins < k.price) { FW.audio.soft(); return false; } M.addCoins(-k.price); save[own].push(k.id); FW.audio.forge(); } else FW.audio.place(5); save[key] = k.id; save.falls = 0; S.hp = Math.min(HEARTS(), Math.max(S.hp, mine ? 0 : HEARTS())); S.hpShown = -1; dress(); M.save(); hud(); return true; }
+  function take(k, own, key) { const mine = save[own].includes(k.id); if (!mine) { if (sv.coins < k.price) { FW.audio.soft(); return false; } M.addCoins(-k.price); save[own].push(k.id); FW.audio.forge(); } else FW.audio.place(5); save[key] = k.id; save.falls = 0; S.hp = Math.min(HEARTS(), Math.max(S.hp, mine ? 0 : HEARTS())); dress(); M.save(); hud(); return true; }
   // The same for one step of gear: { key, own, item, plus, price }
-  function improve(u) { if (sv.coins < u.price) { FW.audio.soft(); return false; } if (u.price) { M.addCoins(-u.price); FW.audio.forge(); } else FW.audio.place(5); const h = HEARTS(); MV.wear(u); save.falls = 0; S.hp = u.price ? HEARTS() : Math.min(HEARTS(), S.hp + Math.max(0, HEARTS() - h)); S.hpShown = -1; dress(); M.save(); hud(); return true; }
+  function improve(u) { if (sv.coins < u.price) { FW.audio.soft(); return false; } if (u.price) { M.addCoins(-u.price); FW.audio.forge(); } else FW.audio.place(5); const h = HEARTS(); MV.wear(u); save.falls = 0; S.hp = u.price ? HEARTS() : Math.min(HEARTS(), S.hp + Math.max(0, HEARTS() - h)); dress(); M.save(); hud(); return true; }
   // Buttons for the next weapon step and the next armour step.
   function offers(w, then) {
     const list = MV.upgrades(); w.innerHTML = ""; list.forEach((u) => { const can = sv.coins >= u.price, b = document.createElement("button"); b.type = "button"; b.dataset.id = u.item.id; b.className = can ? "can" : ""; b.disabled = !can; b.innerHTML = `<i style="background:${TINT[u.item.id]}"></i><span><b>${MV.title(u.item, u.plus)}</b><em>${MV.about(u.item, u.plus)}</em><small>${u.mine ? "Yours. Put it on" : can ? `Buy for ${u.price} coins` : `${u.price} coins. You need ${u.price - sv.coins} more`}</small></span>`; b.onclick = () => { if (improve(u)) then(u); }; w.appendChild(b); }); return list;
@@ -355,7 +355,7 @@
     ["pointerdown", "keydown"].forEach((e) => addEventListener(e, () => S.mode === "title" && FW.audio.start(), true));      // a browser plays nothing before the first tap or key
     document.body.dataset.mode = "title"; document.body.dataset.theme = TH.id;
     G.compile(); G.probe(18); let last = performance.now(); const loop = (now) => { requestAnimationFrame(loop); const ms = now - last; last = now; if (FW.manual) return; if (G.probed(ms)) return; if (ms > 0 && ms < 500) fps += (1000 / ms - fps) * 0.05; tick(Math.min(0.05, ms / 1000)); if (!document.hidden && S.time > 1) G.pace(ms); render(); }; requestAnimationFrame(loop);
-    FW.test = { S, save, board: () => M.board(BOARD(LV)), rifts, ores, foes: FO, quests: QU, urns, COURTS, LV, tick, render, camera, scene, info: () => G.info(), openRift, strike, bossWon: (res) => { S.boss = res; bossWon(true); } };       // used by tests/play.js
+    FW.test = { S, save, board: () => M.board(BOARD(LV)), rifts, ores, foes: FO, quests: QU, urns, COURTS, LV, tick, render, hud, camera, scene, info: () => G.info(), openRift, strike, bossWon: (res) => { S.boss = res; bossWon(true); } };       // used by tests/play.js
     if (M.get("fractura.go")) { M.put("fractura.go", ""); play(); }
   }
   boot();
