@@ -11,7 +11,7 @@ async function open(b, w, h, isle, more) {
   p.shot = async (n) => { if (!shots) return; await p.evaluate(() => FW.test.render()); await p.screenshot({ path: path.join(shots, `${n}-${w}.png`) }); };
   p.at = async (x, y, z) => { const s = await p.evaluate(([x, y, z]) => { const v = new THREE.Vector3(x, y, z).project(FW.test.camera); return [((v.x + 1) / 2) * innerWidth, ((1 - v.y) / 2) * innerHeight]; }, [x, y, z]); s[0] = Math.max(20, Math.min(w - 20, s[0])); s[1] = Math.max(70, Math.min(h - 20, s[1])); await (touch ? p.touchscreen.tap(...s) : p.mouse.click(...s)); };
   p.fits = async (what) => assert.equal(await p.evaluate(() => { const bad = []; document.querySelectorAll("button,.sheet,#rush > div").forEach((e) => { const r = e.getBoundingClientRect(); if (r.width && e.offsetParent !== null && (r.left < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.top < -1)) bad.push(e.id || e.className || e.textContent); }); return bad.join(); }), "", `${what} off screen at ${w}`);
-  await p.goto(url); await p.ready(); await p.press2("#go"); await p.evaluate(() => FW.story.skip()); await p.run(20); return p;
+  await p.goto(url); await p.ready(); await p.press2("#go"); await p.evaluate(() => (FW.story.skip(), FW.lesson.skip())); await p.run(20); return p;
 }
 const mode = (p) => p.evaluate(() => FW.test.S.mode);
 async function luck(b) {                                               // 5 in 100, whatever happened before

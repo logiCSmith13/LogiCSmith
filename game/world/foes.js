@@ -126,5 +126,5 @@
   }
   function rest(n) { n.st = "rest"; n.t = Math.max(0.7, { zero: 1.9, seven: 1.7, eight: 1.9, one: 2.2, four: 1.9, nine: 2, six: 2.9, three: 1.8, five: 2.6, two: 1.8, plus: 1.6, minus: 2, times: 2.6, divide: 2.8 }[n.kind] - n.power * 0.15); }
   const again = (n) => ({ kind: n.kind, rank: Math.max(0, n.rank - 1), small: n.small });      // back after the smith was knocked down: rested, but its crown is one step lower, so nobody is a wall
-  Object.assign(FW, { foes: { again, KINDS, RANKS, mix, darts, balls, marks, list, init, spawn, hurt, scatter, update, free, count: (i) => list.filter((n) => n.i === i && !n.fake).length } });
+  Object.assign(FW, { foes: { again, level: lv, KINDS, RANKS, mix, darts, balls, marks, list, init, spawn, hurt, scatter, update, free, count: (i) => list.filter((n) => n.i === i && !n.fake).length } });
 })(window);

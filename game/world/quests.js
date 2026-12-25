@@ -41,6 +41,11 @@
   // A spark flies from the last beacon to the next lamp above the anvil.
   function lampOn(q, n, o) { const L = q.lamps, at = L.o.localToWorld(v.set((n - 1) * 1.08, -0.5, 0)).clone(), m = new T.Mesh(new T.BoxGeometry(0.3, 0.3, 0.3), new T.MeshBasicMaterial({ color: new T.Color(6, 2.6, 0.6) })); scene.add(m); api.tween(0.8, (t) => { m.position.set(o.x + (at.x - o.x) * t, 2 + (at.y - 2) * t + Math.sin(t * Math.PI) * 2.5, o.z + (at.z - o.z) * t); m.rotation.set(t * 8, t * 6, 0); }, () => { scene.remove(m); L.light(n); FW.audio.forge(); api.burst(at, "#ffc24a", 40, 6); }); }
   const target = (q) => { if (!q || q.state !== "run") return null; if (q.clear) { const n = F().list.filter((n) => n.i === q.i && !n.fake).sort((a, b) => Math.hypot(a.x - pl.pos.x, a.z - pl.pos.z) - Math.hypot(b.x - pl.pos.x, b.z - pl.pos.z))[0]; return n && Math.hypot(n.x - pl.pos.x, n.z - pl.pos.z) > 6 ? { x: n.x, z: n.z, h: n.K.tall + 0.6 } : null; } if (q.kind === "relay") { let b = null, d = 1e9; q.items.forEach((o) => { if (o.on) return; const k = Math.hypot(o.x - pl.pos.x, o.z - pl.pos.z); if (k < d) { d = k; b = o; } }); return b && { x: b.x, z: b.z, h: 3.2 }; } if (q.kind === "storm") return Math.hypot(q.x - pl.pos.x, q.z - pl.pos.z) > q.rad ? { x: q.x, z: q.z, h: 2 } : null; return null; };
+  // Whoever guards the crystals: 3 come at the second one and 2 more at the last. The tougher kinds lead, and past the first level one of them wears a crown. The first gate of the game has 3 in all, and gentle ones.
+  function guard(i, part, x, z) {
+    const p = api.power(i), first = !p, L = FW.foes.level(), pack = F().mix(first ? many("zero", 2 - part) : part ? ["zero", "seven"] : p < 2 ? ["zero", "seven", "zero"] : ["seven", "zero", "seven"], first ? 0 : 1 - part, i); if (part && L > 1 && !pack[1].rank) pack[1].rank = 1;
+    pack.forEach((k, n) => { const a = Math.atan2(R.ISLES[i].x - x, R.ISLES[i].z - z) + (n - (pack.length - 1) / 2) * 0.9, s = R.nearest(x + Math.sin(a) * 3.6, z + Math.cos(a) * 3.6, 5); if (s) F().spawn(k.kind, s[0], s[1], i, p, false, k.rank); });
+  }
   function text(q, embers, need) {
     if (q.clear) return [NAMES.mine, `Beat the enemies: ${F().count(q.i) + (q.keep ? q.keep.length : 0)} left`, 1]; if (q.kind === "mine") return [NAMES.mine, `Break crystals: ${embers} of ${need}`, embers / need]; if (q.state === "idle") return [NAMES[q.kind], "Walk in", null];
     if (q.kind === "horde") return [NAMES.horde, q.wave ? `Wave ${q.wave} of 3, ${F().count(q.i)} left` : "", q.wave ? (q.wave - 1 + (q.left ? 1 - F().count(q.i) / q.left : 0)) / 3 : 0]; if (q.kind === "relay") { const n = q.items.filter((o) => o.on).length; return [NAMES.relay, `Round ${q.lap} of 3` + (n && q.clock ? `: ${n} lit, ${Math.ceil(q.clock)} s left` : ""), n ? q.clock / q.limit : 0]; }
@@ -62,5 +67,5 @@
   }
   function take(r) { if (!r.live) return; r.live = false; R.unblock(r.x, r.z, 0.3); R.settle(); FW.audio.forge(); api.burst(v.set(r.x, 1.6, r.z), "#46e6dc", 60, 7); const m = r.r.o; api.tween(1.1, (t) => { r.r.gem.position.y = 1.75 + t * 3; r.r.gem.rotation.y = t * 14; m.scale.setScalar(1 - t * t * t); }, () => scene.remove(m)); api.found(r.i); }
 
-  Object.assign(FW, { quests: { Q, relics, init, add, relic, start, reset, update, light, target, text, win, finish, far, run: () => FW.onfoot.run() } });
+  Object.assign(FW, { quests: { Q, relics, init, add, relic, start, reset, update, light, target, text, guard, win, finish, far, run: () => FW.onfoot.run() } });
 })(window);

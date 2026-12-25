@@ -27,10 +27,20 @@
 
   // A photograph of the smith: head and shoulders, turned a little, with the weapon held up beside the hood.
   let film; function photo(skin, gear) {
-    const p = FW.actors.smith(skin, gear), sc = new T.Scene(), c = new T.OrthographicCamera(-0.86, 0.86, 0.86, -0.86, 0.1, 20); p.trail.visible = false; p.o.rotation.y = 0.42; p.armR.rotation.set(0.5, 0, 0.62); p.hammer.rotation.set(1.05, 0.5, 0); p.hammer.scale.setScalar(gear && gear.weapon !== "hammer" ? 0.9 : 0.72); p.head.rotation.y = -0.16; sc.add(p.o); c.position.set(0, 2.35, -6); c.lookAt(0.02, 1.84, 0);
+    const p = FW.actors.smith(skin, gear), sc = new T.Scene(), c = new T.OrthographicCamera(-0.86, 0.86, 0.86, -0.86, 0.1, 20); p.trail.visible = false; p.o.rotation.y = 0.42; p.armR.rotation.set(0.5, 0, 0.62); p.hammer.rotation.set(1.05, 0.5, 1.45); p.hammer.scale.setScalar(gear && gear.weapon !== "hammer" ? 0.9 : 0.72); p.head.rotation.y = -0.16; sc.add(p.o); c.position.set(0, 2.35, -6); c.lookAt(0.02, 1.84, 0);
+    return shoot(p.o, sc, c, 192);
+  }
+  // One picture of whatever stands in the scene, on a round dark glow.
+  function shoot(o, sc, c, N) {
     film = film || new T.ShaderMaterial({ blending: T.NoBlending, vertexShader: "attribute vec3 color; attribute vec2 fx; varying vec3 vC, vN; varying float vG; void main(){ vC=color; vG=fx.x; vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }", fragmentShader: "varying vec3 vC, vN; varying float vG; void main(){ vec3 n=normalize(vN); float key=max(dot(n,normalize(vec3(.55,.75,-.8))),0.), rim=max(dot(n,normalize(vec3(-.9,.35,.1))),0.); vec3 c=vC*(1.-.8*min(vG*2.,1.))*(vec3(.34,.38,.5)+vec3(2.5,2.2,1.8)*key+vec3(.9,.45,.2)*rim)+vC*vG*3.2; c=c/(1.+c*.32); gl_FragColor=vec4(pow(c,vec3(1./2.2)),1.); }" });
-    sc.overrideMaterial = film; const N = 192, px = FW.gfx.photo(sc, c, N), k = document.createElement("canvas"); k.width = k.height = N; const x = k.getContext("2d"), im = x.createImageData(N, N); for (let y = 0; y < N; y++) im.data.set(px.subarray((N - 1 - y) * N * 4, (N - y) * N * 4), y * N * 4); const cut = document.createElement("canvas"); cut.width = cut.height = N; cut.getContext("2d").putImageData(im, 0, 0);
-    const bg = x.createRadialGradient(N / 2, N * 0.42, 8, N / 2, N / 2, N * 0.6); bg.addColorStop(0, "#46566a"); bg.addColorStop(1, "#10151d"); x.fillStyle = bg; x.fillRect(0, 0, N, N); x.drawImage(cut, 0, 0); p.o.traverse((m) => m.geometry && m.geometry.dispose()); return k.toDataURL();
+    sc.overrideMaterial = film; const px = FW.gfx.photo(sc, c, N), k = document.createElement("canvas"); k.width = k.height = N; const x = k.getContext("2d"), im = x.createImageData(N, N); for (let y = 0; y < N; y++) im.data.set(px.subarray((N - 1 - y) * N * 4, (N - y) * N * 4), y * N * 4); const cut = document.createElement("canvas"); cut.width = cut.height = N; cut.getContext("2d").putImageData(im, 0, 0);
+    const bg = x.createRadialGradient(N / 2, N * 0.42, 8, N / 2, N / 2, N * 0.6); bg.addColorStop(0, "#46566a"); bg.addColorStop(1, "#10151d"); x.fillStyle = bg; x.fillRect(0, 0, N, N); x.drawImage(cut, 0, 0); o.traverse((m) => m.geometry && m.geometry.dispose()); return k.toDataURL();
+  }
+  // Small pictures for the shop: the armour on a smith, or the weapon by itself. Each is taken once.
+  const shots = {}; function thumb(kind, id) {
+    const key = kind + id; if (shots[key]) return shots[key]; const sc = new T.Scene();
+    if (kind === "armour") { const p = FW.actors.smith("ember", { armour: id }), c = new T.OrthographicCamera(-0.98, 0.98, 0.98, -0.98, 0.1, 20); p.trail.visible = p.hammer.visible = false; p.o.rotation.y = 0.42; sc.add(p.o); c.position.set(0, 2.7, -6); c.lookAt(0, 1.5, 0); return (shots[key] = shoot(p.o, sc, c, 128)); }
+    const h = new T.Group(), o = new T.Group(), c = new T.OrthographicCamera(-1.02, 1.02, 1.02, -1.02, 0.1, 20); FW.gear.weapon(id, h, FW.actors.SKINS[0].glow); h.position.z = id === "hammer" ? 0.6 : 0.92; o.add(h); o.rotation.set(0, 1.32, 0); const w = new T.Group(); w.add(o); w.rotation.z = -0.78; sc.add(w); c.position.set(0, 0, -6); c.lookAt(0, 0, 0); return (shots[key] = shoot(w, sc, c, 128));
   }
   const M = () => g.FracturaMastery; let face = "";
   const look = (save) => { face = photo(save.skin, save); $("me-face").style.backgroundImage = `url(${face})`; $("me-frame").innerHTML = art(save.frame); };
@@ -39,5 +49,5 @@
     const f = Math.max(0, Math.min(1, hp / max)), pc = hp > 0 ? Math.max(1, Math.round(f * 100)) : 0; if (pc !== shown) { shown = pc; $("me-hp").style.setProperty("--f", f.toFixed(3)); $("me-pc").textContent = pc + "%"; $("me-hp").setAttribute("aria-valuenow", pc); $("me").classList.toggle("low", pc <= 30); }
     $("me-xp").style.setProperty("--f", M().levelProgress(xp).toFixed(3)); $("me-lv").textContent = `★ ${M().level(xp)}`; $("me-name").textContent = M().user() || "Smith";
   }
-  FW.me = { photo: (gear, skin) => photo(skin, gear), FRAMES, look, show, card, art };
+  FW.me = { thumb, photo: (gear, skin) => photo(skin, gear), FRAMES, look, show, card, art };
 })(window);
