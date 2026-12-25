@@ -44,7 +44,7 @@
   function pit() {
     let L, W, H; do { L = rnd(3, 5); W = rnd(2, 4); H = rnd(2, 4); } while (L <= W || L * W === H); const layer = L * W, all = layer * H, r = base("tank", "recipe", 0, 2, { L, W, H, h: H, blocks: true });
     r.hook = `An ice pit is ${L} m long, ${W} m wide and ${H} m deep. Each block of ice is a 1 m cube. How many blocks fill the pit?`;
-    r.word = `A box is ${L} cm long, ${W} cm wide and ${H} cm high. How many 1 cm cubes are needed to fill the box?`; r.examNote = "Each block is one 1 cm cube";
+    r.word = `A box is ${L} cm long, ${W} cm wide and ${H} cm high. How many 1 cm cubes are needed to fill the box?`; r.examNote = "Each block is one 1 cm cube"; r.legend = [[" m ", " cm "], ["pit", "box"]];
     r.steps = [step("How many blocks cover the floor?", layer, `The floor has ${W} rows of ${L} blocks: ${L} × ${W}.`, [{ v: L + W, msg: "You added the sides. The floor has rows of blocks, so multiply." }, { v: all, msg: "That fills the whole pit. Count the bottom layer only." }]),
       step("How many blocks fill the whole pit?", all, `There are ${H} layers with ${layer} blocks in each: ${layer} × ${H}.`, [{ v: layer, msg: `That is one layer. The pit is ${H} layers deep.` }, { v: layer + H, msg: "You added the layers. Every layer is full of blocks, so multiply." }])];
     r.steps[0].qx = "How many cubes cover the bottom of the box?"; r.steps[1].qx = "How many cubes fill the whole box?"; r.answer = all; r.working = [`1 layer = ${L} × ${W} = ${layer}`, `${H} layers = ${layer} × ${H} = ${all}`]; return lines(r, [`1 layer = ${L} × ${W} = ${layer} blocks`, `${H} layers = ${layer} × ${H} = ${all} blocks`]);
