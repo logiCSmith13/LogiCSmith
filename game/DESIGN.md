@@ -149,7 +149,7 @@ The whole castle is built and tested ahead of time, and `world/release.js` decid
 
 The tester link keeps surprises. It is not a lock, because everything a web page runs can be read.
 
-### The castle: the first eleven of 19 floors
+### The castle: the first thirteen of 19 floors
 | Level | Look | Boss | Its question | The smith's answer |
 | --- | --- | --- | --- | --- |
 | 1 The Infernal Depths | Lava, burning chains, a spiked throne | The Demon | Bar model | Flying swords |
@@ -163,8 +163,10 @@ The tester link keeps surprises. It is not a lock, because everything a web page
 | 9 The Arcane Library | Shelves with no top, a lake of ink with numbers in it, flying books | The Grand Archmage | Money | A golden quill |
 | 10 The Clockwork Tower | Brass gears as far down as anybody can see, pendulums, boilers, a clock for a wall | The Iron Colossus | Time | A golden train |
 | 11 The Crimson Court | Black marble, red glass, velvet, roses taller than a house, petals on dark water | The Vampire Lord | Line graphs | A small sun |
+| 12 The Astral Observatory | Platforms in open space, telescopes, star charts, planets near enough to touch | The Star Devourer | Bar model | A ringed planet |
+| 13 The Storm Citadel | Bronze and wet slate inside a thunderstorm, war drums, lightning rods, a hammer as big as a house | The Thunder God | Money | A golden eagle |
 
-Bosses also fight differently: falling rock, ground spikes, water spouts, pillars of fire, runes, shock rings, a line of breath, and souls that follow, falling chandeliers, waltzing ghosts, roots and seed pods, a wall of ice with one gap, snowballs that grow, a flood of ink with dry circles, fans of paper, the hand of a clock that sweeps the floor, pistons that stamp every other square, a trail of bats, and a dark floor with one pool of light that walks.
+Bosses also fight differently: falling rock, ground spikes, water spouts, pillars of fire, runes, shock rings, a line of breath, and souls that follow, falling chandeliers, waltzing ghosts, roots and seed pods, a wall of ice with one gap, snowballs that grow, a flood of ink with dry circles, fans of paper, the hand of a clock that sweeps the floor, pistons that stamp every other square, a trail of bats, a dark floor with one pool of light that walks, a dark star that pulls, a constellation whose lines burn, lightning that follows one step late, and a hammer that is thrown and comes back.
 
 **Which questions come up.** Primary 4 has 18 kinds: bar model, grouping, before and after, stacked model, repeated identity, working backwards, supposition, fractions, patterns, angles, symmetry, time, line graphs, money, shapes (area, L-shapes, volume), whole numbers and the four operations. Each level draws four, plus the boss. The first time, a boss asks its own kind. A repeat asks another kind the player has met, never the same kind twice in a row. The boss bar model has 12 stories, two shapes and three things to ask, and a story waits 8 turns before it comes back. A first climb never asks the same kind twice at its gates. After that the kinds seen longest ago come first.
 
@@ -182,7 +184,7 @@ Each level has its own light, sky, scenery, enemy colours, music and boss music,
 
 ### The enemies
 - **Zero** hunts steadily, **Seven** crouches and lunges, **Eight** is heavy and slams a marked circle. Every attack has a windup, and a roll beats it.
-- **One** throws from a distance (level 2), **Four** hides behind a shield that a heavy blow breaks (level 3), **Nine** blinks behind the smith (level 4), **Six** whirls and is then dizzy (level 6), **Three** splits into two small ones (level 7), **Five** throws snow at a marked circle and slows the smith (level 8), **Two** makes a copy of itself and only one is real (level 9). The digits are used up, so the signs come next: **Plus** stays back and heals a hurt friend by a third, each friend once in 8 seconds (level 10), and **Minus** steals health with a hit and gives it back when it falls (level 11).
+- **One** throws from a distance (level 2), **Four** hides behind a shield that a heavy blow breaks (level 3), **Nine** blinks behind the smith (level 4), **Six** whirls and is then dizzy (level 6), **Three** splits into two small ones (level 7), **Five** throws snow at a marked circle and slows the smith (level 8), **Two** makes a copy of itself and only one is real (level 9). The digits are used up, so the signs come next: **Plus** stays back and heals a hurt friend by a third, each friend once in 8 seconds (level 10), and **Minus** steals health with a hit and gives it back when it falls (level 11). **Times** burns a cross on the floor, and between the arms is safe (level 12). **Divide** throws its two dots, which meet where the smith stood, twice (level 13). One of each in a wave.
 - **Crowns.** Iron, golden and cursed enemies have 1.5, 2 and 2.7 times the health and pay 2, 4 and 6 times the coins. Higher levels have more of them.
 - The first courts are gentle: few, slow, half a heart a hit. Numbers, health, damage, speed and recovery climb with the court and the level. In the beacon run and the circle they keep arriving until the job is done.
 - The smith has five hearts. Losing them all resets part of the activity, and enemies that come back wear a crown one step lower, so no fight is a wall. Each knockdown in the same fight also makes the next try easier: 10% more damage dealt and about 13% less taken, up to six times. It works only for a player who has the Power the level asks for. Coins, relics, powers and question progress are never lost.
@@ -192,9 +194,9 @@ Each level has its own light, sky, scenery, enemy colours, music and boss music,
 
 ### Growing stronger (Shop, B key)
 - **Primary 4, 5 and 6 are three separate climbs.** Each has its own Power, experience, coins, gear, relics, bounty and open levels (`school` in `engine/mastery.js`), so easy questions never pay for hard levels. Clearing all of Primary 5 still starts Primary 4 at level 1. Leaderboards are kept for each. Mastery, streak and history belong to the player and are shared in the report for parents. The practice page asks Primary 4 questions, so its coins go to Primary 4.
-- **Coins** come from solving, fighting and urns. They buy six weapons (faster, flame sweep, chain lightning, dark swords, ring of fire) and six armours (20% to 70% less damage, extra hearts). Each piece is made stronger three times, and at +3 the next piece can be bought. That is 46 steps, so nearly every level cleared buys something.
+- **Coins** come from solving, fighting and urns. They buy seven weapons (faster, flame sweep, chain lightning, dark swords, ring of fire, falling star) and seven armours (20% to 76% less damage, extra hearts). Each piece is made stronger three times, and at +3 the next piece can be bought. That is 54 steps, so nearly every level cleared buys something.
 - **Power** is one number for everything the player has built: 10, plus 5 for each gear step, plus 2 for each experience level. Each level asks for 25 more than the one below, starting from 25 on level 2. Below it, blows weaken and hits hurt more, a little at first and then a lot. Nothing is locked, but bots in the gear of two levels earlier cannot pass levels 4, 5 or 7.
-- **Upper levels hit harder:** 10% on level 2 and 10% more on each level after, up to 70% on level 7, and up to 100% on level 11. Armour is as useful as a weapon.
+- **Upper levels hit harder:** 10% on level 2 and 10% more on each level after, up to 70% on level 7, and up to 100% on level 11, and up to 120% on level 13. Armour is as useful as a weapon.
 - **The grind is measured.** `tests/campaign.js` plays the climb from nothing and spends the coins. It is linear: every new level costs 2 to 3 more clears, never more. Levels 2 to 11 first fall after about 2, 5, 8, 10, 13, 15, 17, 19, 21 and 23 clears in all, on all three school levels. Keep it that way for every level added: new gear and prices must hold 2 to 3 clears a level.
 - **The bounty.** One cleared level pays half as much again as the best one, until it is played. Then it moves. So going back is worth it, and the same level is not played all day.
 - **The end screen** shows the Power the next level needs, the next weapon and armour step with a button to buy each, both leaderboards and the bounty.
