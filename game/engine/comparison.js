@@ -9,7 +9,7 @@
   "use strict";
   const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-  const NAMES = ["Ali", "Ben", "Devi", "Farah", "Hui Ling", "Kumar", "Mei", "Raj", "Siti", "Wei Jie", "Zara"];
+  const NAMES = ["Alex", "Ben", "Grace", "Emma", "Olivia", "Jack", "Lily", "Ryan", "Sarah", "Noah", "Zoe"];
   const ITEMS = ["stickers", "marbles", "trading cards", "seashells", "beads", "stamps", "erasers", "paper cranes"];
   const PAIRS = {
     golem: { a: { name: "Ember golem", emoji: "🔥" }, b: { name: "Frost golem", emoji: "❄️" }, thing: "crystals" },

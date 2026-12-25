@@ -111,7 +111,7 @@
   // Primary 4: a fraction of a set, then multiply what is left.
   const SETS = [[12, 1, 3], [12, 1, 4], [12, 2, 3], [12, 3, 4], [10, 1, 5], [10, 2, 5], [8, 1, 4], [8, 3, 4], [9, 1, 3], [9, 2, 3]];
   function vault() {
-    const [N, a, b] = pick(SETS), one = (N * a) / b, left = N - one; let u; do { u = rnd(3, 9); } while (u === left || u === one); const A = pick(["Ali", "Devi", "Farah", "Kumar", "Mei", "Siti"]), thing = pick(["stickers", "marbles", "stamps", "beads"]), r = base("smash", "remainder", 0, 3, { N, one, left, u, tags: ["", "", `${u} coins`] });
+    const [N, a, b] = pick(SETS), one = (N * a) / b, left = N - one; let u; do { u = rnd(3, 9); } while (u === left || u === one); const A = pick(["Alex", "Grace", "Emma", "Jack", "Lily", "Sarah"]), thing = pick(["stickers", "marbles", "stamps", "beads"]), r = base("smash", "remainder", 0, 3, { N, one, left, u, tags: ["", "", `${u} coins`] });
     r.hook = `The king's vault has ${N} jars. ${a}/${b} of the jars get smashed. Each jar left holds ${u} gold coins. How many gold coins are left?`; r.word = `${A} had ${N} boxes of ${thing}. ${A} gave away ${a}/${b} of the boxes. There were ${u} ${thing} in each box. How many ${thing} did ${A} have left?`; r.intro = `Here are the ${N} jars.`;
     r.steps = [Object.assign(step(`Smash ${a}/${b} of the ${N} jars.`, one, `Share ${N} jars into ${b} equal groups: ${N} ÷ ${b} = ${N / b}` + (a > 1 ? `, then × ${a}.` : "."), [{ v: left, msg: `You smashed the part that should stay. Only ${a}/${b} should break.` }, { v: N / b, msg: `That is 1/${b}. You need ${a}/${b}.` }]), { mode: "smash", from: N }),
       stones(step("How many jars are left?", left, `There were ${N} jars and you smashed ${one}: ${N} − ${one}.`, [{ v: one, msg: "That is how many you smashed. Count the jars still standing." }, { v: N, msg: "That is how many there were at first." }]), `Count the jars still standing.`),
@@ -120,7 +120,7 @@
   }
   function smash(lv) { if (lv === 0) return vault();
     const [N, a, b, c, d] = pick(lv === 1 ? JARS.slice(0, 4) : JARS), one = (N * a) / b, left = N - one, two = (left * c) / d, R = left - two; let u; do { u = lv === 1 ? rnd(3, 6) : lv === 2 ? rnd(4, 9) : rnd(6, 15); } while (u === R || u === N);
-    const [A, B, C] = ["Ali", "Devi", "Farah", "Kumar", "Mei", "Siti"].sort(() => Math.random() - 0.5), thing = pick(["stickers", "marbles", "stamps", "beads"]), part = (n, p, q) => `${n} ÷ ${q} = ${n / q}` + (p > 1 ? `, then × ${p}` : ""), r = base("smash", "remainder", lv, 4, { N, one, two, left, R, u, tags: ["1 unit", "1 unit", "1 unit", String(u)] });
+    const [A, B, C] = ["Alex", "Grace", "Emma", "Jack", "Lily", "Sarah"].sort(() => Math.random() - 0.5), thing = pick(["stickers", "marbles", "stamps", "beads"]), part = (n, p, q) => `${n} ÷ ${q} = ${n / q}` + (p > 1 ? `, then × ${p}` : ""), r = base("smash", "remainder", lv, 4, { N, one, two, left, R, u, tags: ["1 unit", "1 unit", "1 unit", String(u)] });
     r.hook = `The king's vault held some jars. ${a}/${b} of them were smashed. Then ${c}/${d} of the remainder were smashed. ${R * u} jars were left. How many jars were there at first?`;
     r.word = `${A} had some ${thing}. ${A} gave ${a}/${b} of them to ${B} and ${c}/${d} of the remainder to ${C}. ${A} had ${R * u} ${thing} left. How many ${thing} did ${A} have at first?`;
     r.intro = `Act it out with ${N} jars. Each jar is 1 unit.`;

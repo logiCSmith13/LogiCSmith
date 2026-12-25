@@ -15,7 +15,7 @@
 (function (global) {
   "use strict";
   const TR = global.FracturaTrials, { rnd, pick, step, lines, stones, base } = TR.kit;
-  const NAMES = ["Ali", "Ben", "Devi", "Farah", "Hui Ling", "Kumar", "Mei", "Raj", "Siti", "Wei Jie", "Zara"], some = (a, n) => { const p = a.slice(), o = []; while (o.length < n) o.push(p.splice(rnd(0, p.length - 1), 1)[0]); return o; };
+  const NAMES = ["Alex", "Ben", "Grace", "Emma", "Olivia", "Jack", "Lily", "Ryan", "Sarah", "Noah", "Zoe"], some = (a, n) => { const p = a.slice(), o = []; while (o.length < n) o.push(p.splice(rnd(0, p.length - 1), 1)[0]); return o; };
   const qx = (r, list) => { list.forEach((q, i) => { if (q) r.steps[i].qx = q; }); return r; }, done = (r, answer, ws) => { lines(r, ws); r.answer = answer; r.working = ws.slice(); return r; };
   // Hints use the names of the game. pairs: what each name is called in the exam wording, so they can be swapped.
   const say = (r, pairs) => { r.legend = pairs.flatMap(([a, b, name]) => (name ? [["The " + a, b], ["the " + a, b], [a, b]] : [["An " + a, "A " + b], ["an " + a, "a " + b], [a, b]])); return r; };

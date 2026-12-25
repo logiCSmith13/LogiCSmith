@@ -34,7 +34,8 @@
     air: [["bandpass", 260, 0.05, 0.07, 0.03], ["highpass", 5200, 0.006, 0.05, 0.003]],
 
     // ---- the place ----
-    tile: (a, b, d, lane, n) => (lane ? (n === 4 ? null : [0x7c1a2e, 0x86203a, 0x701628]) : d > 0.84 ? [0xb08a42, 0xa07c38] : ((a >> 1) + (b >> 1)) & 1 ? [0x2c2838, 0x26222f, 0x332e40] : null),
+    calm: -62,      // the last court is dry and its squares are large and soft, so the fight is easy to read
+    tile: (a, b, d, lane, n) => (n === 4 && !lane && d <= 0.84 ? (((a + 40) >> 3) + ((b + 40) >> 3) & 1 ? [0x453c54, 0x41384f, 0x494058] : [0x574c66, 0x534862, 0x5b506a]) : lane ? (n === 4 ? [0x655873, 0x60546e, 0x6a5d78] : [0x7c1a2e, 0x86203a, 0x701628]) : d > 0.84 ? [0xb08a42, 0xa07c38] : ((a >> 1) + (b >> 1)) & 1 ? [0x2c2838, 0x26222f, 0x332e40] : null),
     tree(v, x, z, seed, K) {                                              // a candle stand taller than a house
       const G = K.C.gold; v.box(x - 2, 0, z - 2, x + 2, 1, z + 2, K.C.dark).box(x, 2, z, x, 26, z, G).ball(x, 10, z, 1.4, G).ball(x, 19, z, 1.4, G); [[14, 5, 6], [20, 4, 5], [26, 2, 4]].forEach(([y, r, n], k) => { for (let a = 0; a < n; a++) { const t = (a / n) * 6.283 + k + seed; for (let i = 0; i <= r; i++) v.set(x + Math.round(Math.cos(t) * i), y + (i * i >> 4), z + Math.round(Math.sin(t) * i), G); const X = x + Math.round(Math.cos(t) * r), Z = z + Math.round(Math.sin(t) * r), Y = y + (r * r >> 4); v.box(X, Y + 1, Z, X, Y + 3, Z, 0xf0e6cc).set(X, Y + 4, Z, 0xffc860, { glow: 1 }); } }); },
     giant(v, K) {                                                         // a music box as big as a house. The couple on its lid turn for ever (live, below)

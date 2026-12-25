@@ -40,7 +40,7 @@
       api: (K) => { const set = (k, d) => { const q = s[k] + d; if (q < 1) return; if (q > 12) { h.say("That is too big. Look at the lengths again.", "soft"); FW.audio.soft(); return; } s[k] = q; d > 0 ? FW.audio.place(q) : FW.audio.remove(); K.draw(); h.paint(); }; return { note: "The dotted line goes straight up", intro: "Build a rectangle as wide and as high as the triangle.", tap: (d) => { s.b = d.x + 1; s.h = d.y + 1; FW.audio.place(4); K.draw(); h.paint(); }, ready: () => s.b * s.h > 1, bounds: () => ({ x0: -1.4, x1: Math.max(wide, K.stage ? 0 : s.b) * U + 1.3, y0: -1, y1: Math.max(v.h, K.stage ? 0 : s.h) * U + 1.1 }), controls(el) { stepper(el, "b", "Base (m)", s.b, (d) => set("b", d)); stepper(el, "h", "Height (m)", s.h, (d) => set("h", d)); } }; } });
   }
 
-  // ---- fraction of a fraction: paint some of the equal parts yellow, cut every part into pieces, then paint some of the yellow blue. Yellow and blue make green ----
+  // ---- fraction of a fraction: paint some of the equal parts yellow, cut every part into pieces, then paint some of the yellow blue. The colour change says the rest ----
   function field(cur, h) {
     const YELLOW = "#f3c62f", GREEN = "#43b04a", GREY = "#66727d", P = 1.5, G = 0.32, H = 3.3, s = { part: 1, a: 0, c: 0 }, on = new Set(), cut = new Set(); let wet = -1; const v = cur.rift.v;
     const count = () => { s.a = on.size; s.c = cut.size; }, flip = (set, i) => { set.has(i) ? set.delete(i) : set.add(i); }, first = (n, set, want) => Array.from({ length: n }, (_, i) => i).find((i) => set.has(i) === want), last = (set) => Math.max(...set);
@@ -51,7 +51,7 @@
         const paint = (d) => { count(); d > 0 ? FW.audio.place(s.a + s.c) : FW.audio.remove(); K.draw(); h.paint(); }, dip = (k) => { wet = k; h.after(0.4, () => { if (wet === k) { wet = -1; K.draw(); } }); };
         const one = (i) => { if (i === undefined || i < 0) return; const add = !on.has(i); flip(on, i); paint(add ? 1 : -1); }, two = (i) => { if (i === undefined || i < 0) return; const add = !cut.has(i); flip(cut, i); if (add) dip(i); paint(add ? 1 : -1); };
         const o = { note: "", intro: `Here are ${v.b} equal parts. Click them to paint ${v.a}/${v.b} yellow.`, ready: () => (s.part === 1 ? s.a : s.c) > 0, bounds: () => ({ x0: -0.4, x1: K.w + 0.4, y0: -0.3, y1: H + 0.95 }), tap: (d) => (s.part === 1 ? one(d.x) : two(d.k)),
-          more() { if (s.part > 1) return false; s.part = 2; on.clear(); for (let i = 0; i < v.a; i++) on.add(i); count(); cur.kit.intro = `Now every part is cut into ${v.d} pieces. Paint ${v.c}/${v.d} of each yellow part blue. Yellow and blue make green.`; K.draw(); return true; },
+          more() { if (s.part > 1) return false; s.part = 2; on.clear(); for (let i = 0; i < v.a; i++) on.add(i); count(); cur.kit.intro = `Now every part is cut into ${v.d} pieces. Paint ${v.c}/${v.d} of each yellow part blue.`; K.draw(); return true; },
           controls(el) { stepper(el, "a", `${K.nm(0)}: ${v.b} parts`, s.a, (d) => (s.part > 1 ? 0 : one(d > 0 ? first(v.b, on, false) : last(on))), YELLOW); if (s.part > 1) { el.lastChild.classList.add("set"); stepper(el, "c", `${K.nm(1)}: ${v.d} pieces in each`, s.c, (d) => two(d > 0 ? first(v.d, cut, false) : last(cut)), GREEN); } } };
         return o; } });
   }
