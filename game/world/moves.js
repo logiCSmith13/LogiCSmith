@@ -10,6 +10,7 @@
     { id: "flame", name: "Flamebrand", dmg: 1.6, speed: 1.1, text: "3rd hit: sets enemies on fire." },
     { id: "storm", name: "Stormfang", dmg: 2, speed: 1.15, text: "3rd hit: lightning hits 3 enemies." },
     { id: "night", name: "Nightfall", dmg: 2.5, speed: 1.05, text: "3rd hit: 3 swords chase enemies." },
+    { id: "dawn", name: "Dawnbreaker", dmg: 3.1, speed: 1.15, text: "3rd hit: a ring of fire around you." },
   ];
   const pct = (k) => Math.round((k - 1) * 100); 
   const ARMOUR = [
@@ -18,6 +19,7 @@
     { id: "chain", name: "Drowned Mail", def: 0.35, hearts: 1, text: "" },
     { id: "plate", name: "Keeper's Plate", def: 0.5, hearts: 1, text: "" },
     { id: "titan", name: "Titanbone", def: 0.6, hearts: 2, text: "" },
+    { id: "clock", name: "Clockwork Plate", def: 0.7, hearts: 3, text: "" },
   ];
   const SKILLS = [
     { id: "heavy", name: "Heavy strike", key: "RMB", say: "Right click", relics: 0, cd: 1.5, text: "2.4× damage. Breaks shields." },
@@ -27,11 +29,11 @@
     { id: "swords", name: "Dark swords", key: "V", relics: 7, cd: 14, text: "5 swords chase enemies far away." },
   ];
   const by = (list, id) => list.find((x) => x.id === id) || list[0], cds = {}, shots = [], fx = []; let api, scene, save;
-  // Gear grows in small steps, so nearly every level cleared buys one. Each piece goes to +3, and then the next piece can be bought: 20 steps for weapons, 20 for armour.
+  // Gear grows in small steps, so nearly every level cleared buys one. Each piece goes to +3, and then the next piece can be bought: 24 steps for weapons, 24 for armour.
   // COST is the whole economy: the price of each step. tests/campaign.js plays through it and counts the clears.
-  const PLUS = 3, COST = [0, 350, 600, 750, 950, 1150, 1450, 1750, 2050, 2350, 2500, 2750, 3000, 3300, 3600, 3900, 4200, 4500, 4800, 5100]; [WEAPONS, ARMOUR].forEach((l) => l.forEach((k, i) => (k.price = COST[i * (PLUS + 1)])));
+  const PLUS = 3, COST = [0, 350, 600, 750, 950, 1150, 1450, 1750, 2050, 2350, 2500, 2750, 3000, 3300, 3600, 3900, 4200, 4500, 4800, 5100, 5400, 5700, 6000, 6300]; [WEAPONS, ARMOUR].forEach((l) => l.forEach((k, i) => (k.price = COST[i * (PLUS + 1)])));
   // POWER is what a level asks for. Every gear step is worth 5 and every experience level 2. Under it, blows glance off and hits hurt more, a little at first and then a lot.
-  const STEP = 25, HARD = [1, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8], needOf = (n) => STEP * (n - 1);      // the same step up for every level, so every level costs the same 2 to 3 repeats
+  const STEP = 25, HARD = [1, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2], needOf = (n) => STEP * (n - 1);      // the same step up for every level, so every level costs the same 2 to 3 repeats
   const LV = () => g.FracturaMastery.level(g.FracturaMastery.state().xp), might = () => 1 + 0.03 * (LV() - 1), plus = (k) => save.plus[k.id] || 0, dmg = () => weapon().dmg * (1 + 0.06 * plus(weapon())) * might() * bite() * (1 + 0.1 * help());      // every experience level: 3% more damage
   const weapon = () => by(WEAPONS, save.weapon), armour = () => by(ARMOUR, save.armour), guard = (k, p) => k.def + 0.03 * p, hearts = () => 5 + armour().hearts, has = (id) => id === "heavy" || save.moves.includes(id);
   const at = (list, k) => list.indexOf(k) * (PLUS + 1) + plus(k), rank = (list, id, p) => { const i = Math.max(0, list.findIndex((k) => k.id === id)); return i * (PLUS + 1) + Math.min(PLUS, Math.max(0, Math.floor(+(p || {})[list[i].id]) || 0)); }, powerOf = (d) => { const c = d.isle1 || {}; return 10 + 5 * (rank(WEAPONS, c.weapon, c.plus) + rank(ARMOUR, c.armour, c.plus)) + 2 * (g.FracturaMastery.level(d.xp || 0) - 1); }, power = () => powerOf({ xp: g.FracturaMastery.state().xp, isle1: save }), need = () => needOf(api.level), lack = (n) => Math.max(0, needOf(n || api.level) - power());
@@ -49,7 +51,7 @@
   // Takes the step. The coins are the caller's business.
   function wear(u) { if (!save[u.own].includes(u.item.id)) save[u.own].push(u.item.id); save.plus[u.item.id] = u.plus; save[u.key] = u.item.id; }
   // For the name Test: gear for the level, so every level can be tried at once.
-  function outfit() { for (let i = 0; i < 40 && lack() > 0; i++) { const u = upgrades()[0]; if (!u) return; wear(u); } }
+  function outfit() { for (let i = 0; i < 90 && lack() > 0; i++) { const u = upgrades()[0]; if (!u) return; wear(u); } }
   function init(a) { api = a; scene = a.scene; save = a.save; const p = save.plus && typeof save.plus === "object" ? save.plus : {}; save.plus = {}; WEAPONS.concat(ARMOUR).forEach((k) => { if (Number.isInteger(p[k.id]) && p[k.id] > 0) save.plus[k.id] = Math.min(PLUS, p[k.id]); }); }
 
   // ---- effects ----
@@ -90,7 +92,7 @@
     FO().list.slice().forEach((n) => { if (!(n.burn > 0)) return; n.burn -= dt; if ((n.tick = (n.tick || 0.5) - dt) <= 0) { n.tick = 0.5; api.burst(P.set(n.x, 1, n.z), "#ff8a2c", 5, 3); FO().hurt(n, n.burnBy, n.x, n.z, "burn"); } }); paint();
   }
   // The weapon's own trick, on every third hit in a row.
-  function special() { const w = weapon(), x = pl.pos.x, z = pl.pos.z, d = dmg(); if (w.id === "flame") burn(x, z, pl.face, 1.05, 4.6, d * 0.7); if (w.id === "storm") chain(x, 1.4, z, 3, d * 0.8); if (w.id === "night") swords(3, d * 0.8); }
+  function special() { const w = weapon(), x = pl.pos.x, z = pl.pos.z, d = dmg(); if (w.id === "flame") burn(x, z, pl.face, 1.05, 4.6, d * 0.7); if (w.id === "storm") chain(x, 1.4, z, 3, d * 0.8); if (w.id === "night") swords(3, d * 0.8); if (w.id === "dawn") burn(x, z, 0, 3.2, 3.8, d * 0.75); }
   function use(id) {                                                    // → true when the move started
     const s = by(SKILLS, id); if (!has(id)) { api.say(`${s.name}: unlock it in the Shop with ${s.relics} relics.`, 2.5); return false; } if (cds[id] > 0) return false;
     if (!FW.player.swing(id === "heavy" ? "heavy" : id === "sweep" ? "sweep" : "cast", id)) return false; cds[id] = s.cd; if (id !== "heavy") { const n = near(pl.pos.x, pl.pos.z, 10)[0]; if (n) pl.face = Math.atan2(n.x - pl.pos.x, n.z - pl.pos.z); } return true;
