@@ -43,6 +43,7 @@
   <aside id="quest" hidden aria-label="The question"><div id="q-text"></div><div id="q-wait"><div id="q-bar"></div><small>Tap when ready</small></div><ol id="work"></ol></aside>
 
   <section id="forge" hidden aria-label="Forge">
+    <div id="coach" hidden><ol id="l-parts"></ol><p id="l-say" role="status" aria-live="polite"></p><button type="button" id="l-skip">Skip</button></div>
     <div id="fdock">
       <p id="fsay" role="status" aria-live="polite"></p>
       <div id="fbuild">
@@ -67,6 +68,9 @@
     <div id="floors" aria-label="Castle levels"></div>
   </section>
 
+  <div id="l-ring" hidden></div>
+  <section id="taught" class="over dim" hidden><div class="sheet"><h2>You are ready</h2><p class="lead">Every gate has a different question. The steps stay the same.</p><ol><li><b>Read</b> what you know and what you must find.</li><li><b>Build the picture.</b></li><li><b>Type the answer.</b> Stuck? Press Hint.</li></ol><button type="button" class="big" id="l-go">Start</button></div></section>
+
   <section id="boons" class="over dim" hidden><div class="sheet"><h2 id="b-head"></h2><p class="lead" id="b-lead"></p><div id="b-list"></div></div></section>
 
   <section id="rush" hidden>
@@ -80,7 +84,7 @@
       <div id="tabs" role="tablist"><button type="button" role="tab" data-tab="weapons">Weapons</button><button type="button" role="tab" data-tab="armour">Armour</button><button type="button" role="tab" data-tab="moves">Moves</button><button type="button" role="tab" data-tab="cloaks">Looks</button><button type="button" role="tab" data-tab="settings">Settings</button></div>
       <p class="lead" id="shop-note" role="status" aria-live="polite"></p><div id="shop"></div>
       <div id="settings" hidden><h3>Picture</h3><div id="m-pic"></div><p class="lead" id="m-fps"></p>
-        <div class="row"><button type="button" id="m-sound">Sound: on</button><a href="practice.html#ledger">For parents</a></div></div>
+        <div class="row"><button type="button" id="m-sound">Sound: on</button><button type="button" id="m-learn">How to solve a question</button><a href="practice.html#ledger">For parents</a></div></div>
       <div class="foot"><button type="button" class="big" id="m-close">Play</button><button type="button" id="m-map">Castle map</button></div></div>
   </section>
 
@@ -139,6 +143,7 @@
   <script src="world/boss.js"></script>
   <script src="world/rush.js"></script>
   <script src="world/story.js"></script>
+  <script src="world/lesson.js"></script>
   <script src="world/main.js"></script>
 </body>
 </html>
