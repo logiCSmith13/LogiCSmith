@@ -53,7 +53,8 @@
   // Takes the step. The coins are the caller's business.
   function wear(u) { if (!save[u.own].includes(u.item.id)) save[u.own].push(u.item.id); save.plus[u.item.id] = u.plus; save[u.key] = u.item.id; }
   // For the name Test: gear for the level, so every level plays the way it does for a student who has just reached it. Strong gear from a high level is taken off again on a low one. What is bought after that stays until the level changes.
-  function outfit(n) { if (save.fit !== n) { save.fit = n; Object.assign(save, { weapon: "hammer", weapons: ["hammer"], armour: "cloth", armours: ["cloth"], plus: {} }); } for (let i = 0; i < 90 && lack() > 0; i++) { const u = upgrades()[0]; if (!u) return; wear(u); } }
+  const STARS = [1, 4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17];      // the experience level tests/campaign.js has on reaching each level
+  function outfit(n) { if (save.fit !== n) { save.fit = n; g.FracturaMastery.state().xp = 50 * Math.pow(STARS[Math.min(n, STARS.length) - 1] - 1, 2); Object.assign(save, { weapon: "hammer", weapons: ["hammer"], armour: "cloth", armours: ["cloth"], plus: {} }); } for (let i = 0; i < 90 && lack() > 0; i++) { const u = upgrades()[0]; if (!u) return; wear(u); } }
   function init(a) { api = a; scene = a.scene; save = a.save; const p = save.plus && typeof save.plus === "object" ? save.plus : {}; save.plus = {}; WEAPONS.concat(ARMOUR).forEach((k) => { if (Number.isInteger(p[k.id]) && p[k.id] > 0) save.plus[k.id] = Math.min(PLUS, p[k.id]); }); }
 
   // ---- effects ----
