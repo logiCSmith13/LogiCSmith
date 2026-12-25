@@ -40,7 +40,9 @@
     <div id="r-row"><p id="r-say" role="status" aria-live="polite"></p><button type="button" id="r-set" hidden>Check</button><button type="button" id="r-hint">Hint</button></div>
   </section>
 
-  <aside id="quest" hidden aria-label="The question"><div id="q-text"></div><div id="q-wait"><div id="q-bar"></div><small>Tap when ready</small></div><ol id="work"></ol></aside>
+  <aside id="quest" hidden aria-label="The question"><button type="button" id="q-how" aria-label="What type of question is this?" aria-expanded="false" aria-controls="how">?</button><div id="q-text"></div><div id="q-wait"><div id="q-bar"></div><small>Tap when ready</small></div><ol id="work"></ol></aside>
+
+  <aside id="how" hidden role="dialog" aria-labelledby="how-name"><button type="button" id="how-x" aria-label="Close">✕</button><h2 id="how-name"></h2><p id="how-when"></p><ol id="how-steps"></ol></aside>
 
   <section id="forge" hidden aria-label="Forge">
     <div id="coach" hidden><ol id="l-parts"></ol><p id="l-say" role="status" aria-live="polite"></p><button type="button" id="l-skip">Skip</button></div>
@@ -69,7 +71,7 @@
   </section>
 
   <div id="l-ring" hidden></div>
-  <section id="taught" class="over dim" hidden><div class="sheet"><h2>You are ready</h2><p class="lead">Every gate has a different question. The steps stay the same.</p><ol><li><b>Read</b> what you know and what you must find.</li><li><b>Build the picture.</b></li><li><b>Type the answer.</b> Stuck? Press Hint.</li></ol><button type="button" class="big" id="l-go">Start</button></div></section>
+  <section id="taught" class="over dim" hidden><div class="sheet"><h2>You are ready</h2><p class="lead">Every gate has a different question. The steps stay the same.</p><ol><li><b>Read</b> what you know and what you must find.</li><li><b>Build the picture.</b></li><li><b>Type the answer.</b> Stuck? Press Hint.</li></ol><p class="lead">Press <b>?</b> on any question to see its type and the steps.</p><button type="button" class="big" id="l-go">Start</button></div></section>
 
   <section id="boons" class="over dim" hidden><div class="sheet"><h2 id="b-head"></h2><p class="lead" id="b-lead"></p><div id="b-list"></div></div></section>
 
@@ -109,6 +111,7 @@
   <script src="engine/topics.js"></script>
   <script src="engine/p5.js"></script>
   <script src="engine/p6.js"></script>
+  <script src="engine/methods.js"></script>
   <script src="engine/mastery.js"></script>
   <script src="world/vox.js"></script>
   <script src="world/release.js"></script>

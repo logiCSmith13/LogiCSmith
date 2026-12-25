@@ -1,6 +1,6 @@
 /* Run: node game/tests/engine.test.js */
 const path = require("path"), assert = require("assert");
-["problems", "comparison", "model", "equation", "trials", "topics", "p5", "p6", "mastery"].forEach((f) => require(path.join(__dirname, "../engine", f + ".js")));
+["problems", "comparison", "model", "equation", "trials", "topics", "p5", "p6", "methods", "mastery"].forEach((f) => require(path.join(__dirname, "../engine", f + ".js")));
 const P = globalThis.FracturaProblems, C = globalThis.FracturaComparison, V = globalThis.FracturaModel, M = globalThis.FracturaMastery;
 const canon = (r) => { const st = { rows: {}, placed: {} }; r.rows.forEach((x) => (st.rows[x.key] = { units: x.units, extra: !!x.extra })); r.knowns.forEach((k) => (st.placed[k.id] = k.target)); return st; };
 const shown = (r, ctx) => r.steps.forEach((s) => assert(typeof s.w === "string" && !(r.kind === "measure" ? /undefined|NaN|\.\d\d/ : /undefined|NaN|\.\d/).test(s.w) && new RegExp(`(^|\\D)${s.a}(\\D|$)`).test(s.w), "working line must show the step's answer: " + ctx + s.w));
@@ -124,6 +124,14 @@ for (const k of ["model"].concat(T9.KINDS)) for (let lv = 0; lv <= 3; lv++) for 
   texts.forEach((t) => { assert(!/undefined|NaN|\[object|  |\.\.|\?\./.test(t), at + t); assert(!/(^|[ (])1 (dots|sticks|slices|units|cubes|blocks|jars|coins)\b/.test(t) || /Figure 1/.test(t) && !/uses 1 dots/.test(t), at + t); });
   assert(count(plain(r.hook)) <= 50 && /[?.]$/.test(plain(r.hook)), at + r.hook); r.steps.forEach((x) => assert(count(plain(x.q)) <= 24 && /[?.]$/.test(plain(x.q)), at + x.q)); assert(!/( × 1|^1 × \d+)$/.test(plain(r.steps[r.steps.length - 1].w).split(" = ")[0]), at + "last step only multiplies by 1: " + r.steps[r.steps.length - 1].w);
 }
+// The "?": every type has a name and 3 or 4 short steps, and no number in them comes from the question.
+const MT = globalThis.FracturaMethods, GENERAL = new Set(["1", "2", "10", "60", "90", "100", "180", "360", "1000"]), called = new Set(); assert.deepStrictEqual(MT.KINDS.slice().sort(), ["model"].concat(T9.KINDS).sort());
+for (const k of ["model"].concat(T9.KINDS)) for (let lv = 0; lv <= 3; lv++) for (let i = 0; i < 200; i++) {
+  const r = k === "model" ? C.generate(C.VARIANTS[i % 4], lv) : T9.generate(k, lv), m = MT.of(r), at = `? ${k} L${lv}: `; called.add(m.name); assert(m.name.length <= 30 && m.when && m.steps.length >= 3 && m.steps.length <= 4, at + JSON.stringify(m));
+  m.steps.forEach((t) => { assert(/[.?]$/.test(t) && count(t) <= 18 && !/undefined|NaN/.test(t), at + t); (t.match(/\d+/g) || []).forEach((d) => assert(GENERAL.has(d), at + t)); });
+  if (k === "path") assert.strictEqual(m.steps.some((t) => /jumps/.test(t)), r.v.first[1] - r.v.first[0] === r.v.first[2] - r.v.first[1], at + r.hook); if (k === "measure") assert(m.steps.some((t) => t.endsWith(`× ${r.v.k}.`)), at); if (k === "tank" && !r.v.blocks) assert.strictEqual(/fraction/.test(m.steps[0]), / full of /.test(r.hook), at + r.hook); if (k === "beam") assert(new RegExp(`${r.v.sum}°`).test(m.steps.join(" ")), at + r.v.type);
+}
+assert.strictEqual(called.size, 33);
 // Primary 4, 5 and 6 are separate climbs: what is earned in one is not there in another, and nothing is lost by going away and back.
 {
   const x = M.state(); M.reset(); const S = M.state(); void x; S.isle1 = { top: 5, tide: 4, told: [0, 1, 2, 3, 4], weapon: "gale", grade: 6 }; S.xp = 900; S.coins = 1234; assert.strictEqual(M.school(6), false); assert.strictEqual(M.school(4), true);
