@@ -63,7 +63,7 @@
       else { const H2 = pl.kind === "heavy" ? 1.25 : 1; m.armR.rotation.x = b <= 0 ? 0.5 + 2.5 * H2 * a : 0.5 + 2.5 * H2 - 2.6 * H2 * b; m.body.rotation.y = b <= 0 ? 0.45 * H2 * a : 0.45 * H2 - 0.8 * H2 * b; m.trail.rotation.z = 0; }
       if (!pl.didHit && t > hit) { pl.didHit = true; m.trail.material.opacity = pl.kind === "heavy" ? 0.9 : 0.55; H.strike(pl.kind, pl.move); }
     } else { m.armR.rotation.x += (w * 0.5 + 0.42 - m.armR.rotation.x) * Math.min(1, dt * 11); m.body.rotation.y = Math.atan2(Math.sin(m.body.rotation.y), Math.cos(m.body.rotation.y)) * Math.exp(-dt * 12); }
-    const flow = Math.min(1, v / 6), T0 = performance.now() * 0.001; m.cloak.forEach((c, i) => { const want = -(0.12 + flow * 0.42 + Math.sin(T0 * (2 + flow * 7) - i * 0.9) * (0.05 + flow * 0.1)); c.rotation.x += (want * (i ? 0.55 : 1) - c.rotation.x) * Math.min(1, dt * 9); });
+    const flow = Math.min(1, v / 6), T0 = performance.now() * 0.001; if (m.live) m.live(T0); m.cloak.forEach((c, i) => { const want = -(0.12 + flow * 0.42 + Math.sin(T0 * (2 + flow * 7) - i * 0.9) * (0.05 + flow * 0.1)); c.rotation.x += (want * (i ? 0.55 : 1) - c.rotation.x) * Math.min(1, dt * 9); });
   }
   // Lazy camera: it trails the smith and settles rather than locking on.
   const eye = new T.Vector3(), look = new T.Vector3();
