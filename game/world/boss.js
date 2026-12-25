@@ -10,7 +10,7 @@
 (function (g) {
   "use strict";
   const T = g.THREE, FW = g.FW, TH = FW.theme, BO = TH.boss, F = () => FW.foes, KIND = BO.kind;
-  const B = { state: "asleep", part: 0, rings: [], drops: [], lines: [], orbs: [], more: [], t: 0, fall: 0, rise: 0, sink: 0, away: 0, over: 0, spin: 0, free: 0, hp: 3, left: 0, name: BO.name }, ASK = ["Build the picture", "Find the numbers", "Finish the question"];
+  const B = { state: "asleep", part: 0, rings: [], drops: [], lines: [], orbs: [], more: [], t: 0, fall: 0, rise: 0, sink: 0, away: 0, over: 0, spin: 0, free: 0, hp: 3, left: 0, gone: 0, outside: false, name: BO.name }, ASK = ["Build the picture", "Find the numbers", "Finish the question"];
   const STYLE = { demon: { strike: "swords", drop: "rock", big: ["ring"], hot: [3.4, 0.5, 0.1], aura: [1.5, 0.42, 0.08], hex: "#ff8a2c" }, black: { strike: "lightning", drop: "spikes", big: ["breath"], hot: [0.7, 3.2, 0.4], aura: [0.12, 0.85, 0.34], hex: "#8dff5a" }, serpent: { strike: "ice", drop: "spout", big: ["ring"], hot: [0.3, 1.5, 3.2], aura: [0.12, 0.42, 0.6], hex: "#7fd8ff" }, red: { strike: "stars", drop: "bolt", big: ["breath"], hot: [3.6, 0.75, 0.1], aura: [0.85, 0.26, 0.08], hex: "#ff7a3a" }, lich: { strike: "light", drop: "rune", big: ["souls", "ring"], hot: [1.7, 0.4, 3.2], aura: [0.5, 0.14, 1], hex: "#c07cff" } }[KIND] || TH.style, LOOK = () => FW.strikes.LOOK[STYLE.strike];
   let scene, api, m, home, I, aura, gate, skin; const ringGeo = new T.TorusGeometry(1, 0.032, 6, 72), diskGeo = new T.CircleGeometry(1, 28).rotateX(-Math.PI / 2), planeGeo = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), pillarGeo = new T.CylinderGeometry(1, 1, 1, 18, 1, true).translate(0, 0.5, 0);
   const tint = (o, c) => { c = c || STYLE.hot; return new T.MeshBasicMaterial({ color: new T.Color(...c), transparent: true, opacity: o, depthWrite: false, blending: T.AdditiveBlending }); };
@@ -38,7 +38,15 @@
   }
   function cleared() { B.state = "ask"; FW.moves.fresh(); clear(); FW.audio.clang(); api.banner(ASK[B.part], `Part ${B.part + 1} of 3`, 1.8); hud(); api.after(1.5, () => B.state === "ask" && api.resume()); }
   // Knocked down: minions already beaten stay beaten. The rest come back rested, and each crown is one step lower, so no wave is a wall.
-  function reset() { clear(); if (B.state === "wave") { B.keep = FW.moves.bite() < 0.7 ? null : F().list.filter((n) => n.i === 4 && n.live && !n.fake).map(F().again).concat(B.todo || []); F().scatter(4); B.state = "hold"; api.after(2.6, () => B.state === "hold" && wave()); } }
+  // Walking out of the arena is not a way to rest. A big count of five, no healing while it runs, and then the wave starts again from the beginning. Parts already solved stay solved.
+  const LEAVE_T = 5, beyond = (pl) => Math.hypot(pl.pos.x - I.x, pl.pos.z - I.z) > I.r + 1, out = () => B.state === "wave" && B.gone > 0 && B.off;
+  function warn(n) { const e = document.getElementById("leave"); if (e.hidden === !n && B.told === n) return; if (n && B.told !== n) { FW.audio.warn(); e.querySelector("i").textContent = n; } B.told = n; e.hidden = !n; }
+  function stay(dt, pl) {
+    if (B.state === "hold" && B.outside && !beyond(pl) && pl.pos.z < I.z + I.r - 2.5) { B.outside = false; return wave(); } B.off = B.state === "wave" && beyond(pl); if (B.state !== "wave") return warn(0);
+    B.gone = B.off ? B.gone + dt : Math.max(0, B.gone - dt); if (!B.off) return warn(0); if (B.gone < LEAVE_T) return warn(Math.ceil(LEAVE_T - B.gone));
+    B.gone = 0; B.off = false; warn(0); clear(); B.keep = null; B.todo = []; F().scatter(4); B.state = "hold"; B.outside = true; FW.audio.slam(); api.banner("Wave reset", "Go back in to fight", 3.2); hud();
+  }
+  function reset() { B.gone = 0; B.off = false; warn(0); clear(); if (B.state === "wave") { B.keep = FW.moves.bite() < 0.7 ? null : F().list.filter((n) => n.i === 4 && n.live && !n.fake).map(F().again).concat(B.todo || []); F().scatter(4); B.state = "hold"; api.after(2.6, () => B.state === "hold" && !B.outside && wave()); } }
   // ---- the answer strikes ----
   function struck(to, last) { const L = LOOK(); for (let i = 0; i < 5; i++) api.burst(new T.Vector3(to.x + (Math.random() - 0.5) * 5, to.y + (Math.random() - 0.5) * 4, to.z + 1), L.hex[i % 2], 34, 14); wave0(to); B.flinch = 1; FW.audio.slam(); FW.audio.roar(); api.shake(1); if (last) { B.hp--; hud(); } }
   function wave0(p) { const r = new T.Mesh(ringGeo, tint(0.9, LOOK().ring)); r.position.copy(p).setZ(p.z + 2); r.layers.set(1); scene.add(r); api.tween(0.7, (t) => { r.scale.set(1 + t * 9, 1 + t * 9, 8 * (1 - t) + 0.1); r.material.opacity = 0.9 * (1 - t); }, () => scene.remove(r)); }
@@ -95,7 +103,7 @@
   const big = (pl) => { const k = STYLE.big[(B.turn = (B.turn || 0) + 1) % STYLE.big.length]; B.cast = 1; if (k === "breath") return breath(pl); if (k === "souls") return souls(); if (k !== "ring") return TH.bigs(tools(), pl)[k](); const mesh = new T.Mesh(ringGeo, tint(0.9)); mesh.rotation.x = Math.PI / 2; mesh.position.set(I.x, 0.3, I.z - I.r + 1); scene.add(mesh); B.rings.push({ mesh, r: 1, hit: false }); FW.audio.pulse(); };
   const each = (list, fn) => { list.slice().reverse().forEach((o) => { if (!list.includes(o) || !fn(o)) return; const i = list.indexOf(o); if (i < 0) return; scene.remove(o.mark, o.mesh); list.splice(i, 1); }); };      // a hit can end the fight and empty the list, so look again after each one
   function update(dt, pl) {
-    if (B.state === "dead") return; B.t += dt; pose(dt); if (B.state !== "wave" || !api.playing()) return; const p = api.power, n = F().count(4);
+    if (B.state === "dead") return; B.t += dt; pose(dt); if (api.playing()) stay(dt, pl); else warn(0); if (B.state !== "wave" || !api.playing()) return; const p = api.power, n = F().count(4);
     if (!B.wait && n === 0) { if ((B.gap -= dt) <= 0) cleared(); return; } if (B.shown !== n) { B.shown = n; hud(); }
     if (B.more.length) B.ringT = Math.max(B.ringT, REST);      // some attacks last 8 seconds: never two at once, and always time to hit back after one
     if (B.part > 0 && (B.ringT -= dt) <= 0) { B.ringT = Math.max(5, 8.5 - p * 0.25); big(pl); }
@@ -108,5 +116,5 @@
     each(B.orbs, (r) => { r.t += dt; if (r.t < 0) return false; const o = r.mesh, d = near(pl, o.position.x, o.position.z), a = Math.atan2(pl.pos.x - o.position.x, pl.pos.z - o.position.z); let k = a - r.a; k = Math.atan2(Math.sin(k), Math.cos(k)); r.a += Math.max(-dt * 1.9, Math.min(dt * 1.9, k)); o.position.x += Math.sin(r.a) * 4.1 * dt; o.position.z += Math.cos(r.a) * 4.1 * dt; o.position.y = 0.9 + Math.sin(r.t * 4) * 0.15; o.rotation.y = r.a; o.scale.setScalar(Math.min(1, r.t * 3)); if (Math.random() < dt * 18) FW.strikes.trail(o.position, [0.3, 0.9, 0.3], 0.35); const pop = d < 0.8 || r.t > 6; if (pop) { api.burst(o.position, STYLE.hex, 18, 5); if (d < 0.8) { if (pl.roll > 0) api.dodged(); else FW.player.knock(o.position.x, o.position.z, 7, false, B.dmg); } } return pop; });
   }
   function hud() { api.hud(); const e = document.getElementById("bosshp"); e.hidden = B.state === "asleep" || B.state === "dying" || B.state === "dead"; e.innerHTML = `<b>${BO.name}</b><span>${[2, 1, 0].map((i) => `<i style="--f:${B.hp > i ? 1 : 0}"></i>`).reverse().join("")}</span>`; }
-  Object.assign(FW, { boss: { init, clear, reset, wake, blow, update, corePos, ASK, B, STYLE, big, openGate, home: () => home } });
+  Object.assign(FW, { boss: { init, clear, reset, out, wake, blow, update, corePos, ASK, B, STYLE, big, openGate, home: () => home } });
 })(window);

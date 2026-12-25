@@ -95,7 +95,7 @@ Playtesters found four crystal hunts and four bar models repetitive. Each court 
 
 | Activity | Borrowed from | What happens |
 | --- | --- | --- |
-| Light the anvil | Minecraft | Break crystals for embers |
+| Light the anvil | Minecraft | Break crystals for embers, then beat whoever they woke |
 | Survive the pack | Fortnite, Roblox wave games | Three waves, ending with a heavy Eight |
 | Beacon run | Roblox obbies | Light three beacons before the first burns out, three laps, each faster |
 | Hold the circle | Fortnite's storm | Stay inside a moving light while enemies come |
@@ -201,7 +201,8 @@ Each level has its own light, sky, scenery, enemy colours, music and boss music,
 - **The bonus level** (`bounty` in the code). One cleared level pays half as much again as the best one, until it is played. Then it moves. So going back is worth it, and the same level is not played all day.
 - **The end screen** shows the Power the next level needs, the next weapon and armour step with a button to buy each, both leaderboards and the bonus level.
 - **Three falls in a row** open an offer: the next weapon and armour step, or how many coins are missing and where to earn them.
-- **Relics** are hidden one to a court, four a level. They unlock moves in order: Whirl 2, Fire burst 4, Chain lightning 5, Dark swords 7. Each relic can be taken once, ever, so five levels hold 20 and the full set of 18 needs level 5. A missed relic waits until it is found.
+- **Leaving the boss** is not a way to rest. Outside the arena a count of five fills the screen and nothing heals. At zero the wave starts again from the beginning, and only then does health come back. Solved parts stay solved.
+- **Relics** are hidden one to a court, four a level. They unlock moves in order: Whirl 2, Fire burst 4, Chain lightning 5, Dark swords 7. Each one hits harder than the one before and takes longer to come back: 5, 10, 14 and 18 seconds. Each relic can be taken once, ever, so five levels hold 20 and the full set of 18 needs level 5. A missed relic waits until it is found.
 - **Prices** are one line, `COST` in `world/moves.js`: 350 for the first step up to 6300 for the last, the same for weapons and armour. Cloaks (`world/actors.js`) are 100 to 2000 and only for looks.
 - **The golden door.** After a gate opens there is a 5% chance of a golden door, always. It is a bonus: the levels alone pay for the gear each next level needs. Behind it are 45 seconds of quick-fire questions from ten topics. A right answer drops a jar, three in a row drop a chest, and a great round earns the king's chest. A mistake stops the clock and shows why. The door is free and never for sale.
 - None of it touches the maths. One blow always breaks exactly one jar, whatever is in hand.

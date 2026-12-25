@@ -23,12 +23,13 @@
     { id: "clock", name: "Clockwork Plate", def: 0.7, hearts: 3, text: "" },
     { id: "thunder", name: "Thunder Plate", def: 0.76, hearts: 4, text: "" },
   ];
+  // Each unlock hits harder than the one before and takes longer to come back. On one enemy, in light blows: 1.3, 2.8, 3.4, 4.8. tests/powers.js checks it.
   const SKILLS = [
     { id: "heavy", name: "Heavy strike", key: "RMB", say: "Right click", relics: 0, cd: 1.5, text: "2.4× damage. Breaks shields." },
     { id: "sweep", name: "Whirl", key: "Q", relics: 2, cd: 5, text: "Hits every enemy around you." },
     { id: "fire", name: "Fire burst", key: "R", relics: 4, cd: 10, text: "Burns every enemy around you." },
-    { id: "chain", name: "Chain lightning", key: "C", relics: 5, cd: 12, text: "Lightning hits up to 5 enemies." },
-    { id: "swords", name: "Dark swords", key: "V", relics: 7, cd: 14, text: "5 swords chase enemies far away." },
+    { id: "chain", name: "Chain lightning", key: "C", relics: 5, cd: 14, text: "Lightning hits up to 5 enemies." },
+    { id: "swords", name: "Dark swords", key: "V", relics: 7, cd: 18, text: "5 swords chase enemies far away." },
   ];
   const by = (list, id) => list.find((x) => x.id === id) || list[0], cds = {}, shots = [], fx = []; let api, scene, save;
   // Gear grows in small steps, so nearly every level cleared buys one. Each piece goes to +3, and then the next piece can be bought: 28 steps for weapons, 28 for armour.
@@ -89,7 +90,7 @@
   function fly(dt) {
     for (let i = shots.length - 1; i >= 0; i--) {
       const s = shots[i], p = s.m.position; s.t += dt; if (s.wait > 0) { s.wait -= dt; p.y += dt * 1.6; s.m.rotation.set(0, s.a + Math.PI, 0); continue; } if (!s.n || !s.n.live) s.n = near(p.x, p.z, 9)[0]; const c = s.n ? top(s.n) : null;
-      if (c) { const d = Math.atan2(c.x - p.x, c.z - p.z) - s.a; s.a += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 9); p.y += (c.y - p.y) * Math.min(1, dt * 6); } p.x += Math.sin(s.a) * 15 * dt; p.z += Math.cos(s.a) * 15 * dt; s.m.rotation.set(0, s.a + Math.PI, s.t * 9);
+      if (c) { const d = Math.atan2(c.x - p.x, c.z - p.z) - s.a; s.a += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * (Math.hypot(c.x - p.x, c.z - p.z) < 3 ? 34 : 9)); p.y += (c.y - p.y) * Math.min(1, dt * 6); } p.x += Math.sin(s.a) * 15 * dt; p.z += Math.cos(s.a) * 15 * dt; s.m.rotation.set(0, s.a + Math.PI, s.t * 9);
       let done = s.t > 2.2; if (c && Math.hypot(c.x - p.x, c.z - p.z) < 0.8) { done = true; FO().hurt(s.n, s.dmg, p.x - Math.sin(s.a), p.z - Math.cos(s.a)); FW.audio.hit(); }
       if (done) { api.burst(p, "#9a5cff", 14, 5); scene.remove(s.m); shots.splice(i, 1); }
     }
@@ -104,7 +105,7 @@
     const s = by(SKILLS, id); if (!has(id)) { api.say(`${s.name}: unlock it in the Shop with ${s.relics} relics.`, 2.5); return false; } if (cds[id] > 0) return false;
     if (!FW.player.swing(id === "heavy" ? "heavy" : id === "sweep" ? "sweep" : "cast", id)) return false; cds[id] = s.cd; if (id !== "heavy") { const n = near(pl.pos.x, pl.pos.z, 10)[0]; if (n) pl.face = Math.atan2(n.x - pl.pos.x, n.z - pl.pos.z); } return true;
   }
-  function cast(id) { const w = dmg(), x = pl.pos.x, z = pl.pos.z; if (id === "fire") { burn(x, z, 0, 3.2, 5.2, 1.5 * w); api.shake(0.3); } if (id === "chain" && !chain(x, 1.5, z, 5, 1.7 * w)) { cds.chain = 0.6; api.say("No enemy close enough.", 1.6); } if (id === "swords") swords(5, 1.1 * w); }
+  function cast(id) { const w = dmg(), x = pl.pos.x, z = pl.pos.z; if (id === "fire") { burn(x, z, 0, 3.2, 5.2, 1.5 * w); api.shake(0.3); } if (id === "chain" && !chain(x, 1.5, z, 5, 3.4 * w)) { cds.chain = 0.6; api.say("No enemy close enough.", 1.6); } if (id === "swords") swords(5, 0.95 * w); }
 
   // ---- buttons on the play screen ----
   const ICON = { heavy: '<path d="M5 19 14 10M11 5l8 8-3 3-8-8z"/>', sweep: '<path d="M20 12a8 8 0 1 1-4-7M16 1v5h5"/>', fire: '<path d="M12 21c-4 0-6-3-6-6 0-4 4-5 4-10 4 2 3 5 5 7 1-1 1-2 1-3 2 2 3 4 3 6 0 4-3 6-7 6z"/>', chain: '<path d="M13 2 5 13h6l-2 9 10-13h-7z"/>', swords: '<path d="M4 20 17 7V3h-4L3 14M14 17l3 3M20 14l-9-9"/>' }, icon = (id) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[id]}</svg>`;
