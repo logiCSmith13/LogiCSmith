@@ -7,7 +7,7 @@ async function open(b, isle, more) {
   const c = await b.newContext({ viewport: { width: 1000, height: 600 } }), p = await c.newPage(); p.on("pageerror", (e) => errs.push(e.message));
   await p.addInitScript((sv) => { if (!localStorage.getItem("fractura.save.v1")) localStorage.setItem("fractura.save.v1", sv); const t = setInterval(() => { if (window.FW) FW.manual = true; if (window.FW && FW.test) { clearInterval(t); window.sec = (s) => { for (let i = 0; i < s * 60; i++) FW.test.tick(1 / 60); }; } }, 1); }, JSON.stringify(Object.assign({ isle1: isle }, more)));
   p.ready = () => p.waitForFunction(() => window.sec && FW.test); p.shot = async (n) => { if (!shots) return; await p.evaluate(() => FW.test.render()); await p.screenshot({ path: path.join(shots, n + ".png") }); };
-  p.reload2 = async (sel) => { await p.evaluate(() => (window.old = 1)); await p.evaluate((s) => document.querySelector(s).click(), sel); await p.waitForFunction(() => !window.old && window.sec); }; await p.goto(url); await p.ready(); return p;
+  p.reload2 = async (sel) => { await p.evaluate(() => (window.old = 1)); await p.evaluate((s) => document.querySelector(s).click(), sel); await p.waitForFunction(() => !window.old && window.sec, null, { timeout: 30000 }); }; await p.goto(url); await p.ready(); return p;
 }
 async function powers(b) {
   const p = await open(b, { top: 1, stage: 0 }); await p.evaluate(() => (document.getElementById("go").click(), (FW.story.skip(), FW.lesson.skip())));
