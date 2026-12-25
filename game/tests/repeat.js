@@ -3,7 +3,7 @@
 const cp = require("child_process"), path = require("path"), assert = require("assert"), pw = require(path.join(cp.execSync("npm root -g").toString().trim(), "playwright")), url = "file://" + path.join(__dirname, "..", "index.html");
 (async () => {
   const b = await pw.chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }), errs = [], out = [];
-  await Promise.all([[4, 1], [5, 1], [6, 1], [4, 5], [6, 7], [4, 9], [5, 8], [6, 9], [4, 11], [5, 10], [6, 11]].map(async ([grade, lv]) => {
+  await Promise.all([[4, 1], [5, 1], [6, 1], [4, 5], [6, 7], [4, 9], [5, 8], [6, 9], [4, 11], [5, 10], [6, 11], [4, 13], [5, 12], [6, 13]].map(async ([grade, lv]) => {
     const p = await (await b.newContext()).newPage(); p.setDefaultTimeout(60000); p.on("pageerror", (e) => errs.push(e.message));
     await p.addInitScript(([grade, lv]) => { if (!localStorage.getItem("fractura.save.v1")) { localStorage.setItem("fractura.lab", "1"); localStorage.setItem("fractura.save.v1", JSON.stringify({ isle1: { top: lv, tide: lv, grade } })); } setInterval(() => { if (window.FW) FW.manual = true; }, 1); }, [grade, lv]);
     const seen = []; for (let i = 0; i < 9; i++) {
