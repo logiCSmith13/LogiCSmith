@@ -42,19 +42,19 @@
   }
 
   function tank(cur, h) {
-    const v = cur.rift.v, s = { L: 1, W: 1, h: 0 }, U = 0.8, root = h.group(cur.rig), box = h.group(root); root.rotation.set(0.42, -0.55, 0); root.updateMatrix(); let level = 0;
+    const v = cur.rift.v, s = { L: 1, W: 1, h: 0 }, U = 0.8, M = v.blocks && cur.exam ? "cm" : "m", root = h.group(cur.rig), box = h.group(root); root.rotation.set(0.42, -0.55, 0); root.updateMatrix(); let level = 0;
     const water = new T.InstancedMesh(h.cube(v.blocks ? "#8fd6ee" : "#2fa9c9", 0.75), h.flat, 8 * 5 * 8 + 80), tile = new T.InstancedMesh(h.cube("#a9743c", 0.7), h.flat, 80), m4 = new T.Matrix4(); [water, tile].forEach((m) => { m.layers.set(1); m.frustumCulled = false; root.add(m); });
     const draw = () => {
       const top = cur.phase === "build" ? s.h : level; let n = 0, k = 0; for (let x = 0; x < s.L; x++) for (let z = 0; z < s.W; z++) { m4.makeScale(U * 0.94, 0.1, U * 0.94).setPosition((x + 0.5) * U, -0.06, (z + 0.5 - s.W) * U); tile.setMatrixAt(k++, m4); for (let y = 0; y < Math.ceil(top - 0.001); y++) { const f = Math.min(1, top - y); m4.makeScale(U * 0.93, U * 0.93 * f, U * 0.93).setPosition((x + 0.5) * U, (y + 0.5 * f) * U, (z + 0.5 - s.W) * U); water.setMatrixAt(n++, m4); } }
       tile.count = k; water.count = n; water.instanceMatrix.needsUpdate = tile.instanceMatrix.needsUpdate = true;
       box.clear(); const X = s.L * U, Y = v.H * U, Z = -s.W * U, e = (w, hh, d, x, y, z) => h.box(box, w, hh, d, "#fff6df", x, y, z, 0.7), t = 0.05; [0, Y].forEach((y) => { [0, Z].forEach((z) => e(X, t, t, X / 2, y, z)); [0, X].forEach((x) => e(t, t, -Z, x, y, Z / 2)); }); [0, X].forEach((x) => [0, Z].forEach((z) => e(t, Y, t, x, Y / 2, z))); for (let y = 1; y < v.H; y++) e(0.16, t, t, 0.08, y * U, 0);
     };
-    const nudge = (k, max) => (d) => { const q = s[k] + d; if (q < (k === "h" ? 0 : 1)) return; if (q > max) { h.say(k === "h" ? `It is only ${v.H} m ${v.blocks ? "deep" : "high"}.` : "That is too big. Read the size again.", "soft"); FW.audio.soft(); return; } s[k] = q; d > 0 ? FW.audio.place(q) : FW.audio.remove(); draw(); h.paint(); };
+    const nudge = (k, max) => (d) => { const q = s[k] + d; if (q < (k === "h" ? 0 : 1)) return; if (q > max) { h.say(k === "h" ? `It is only ${v.H} ${M} ${v.blocks ? "deep" : "high"}.` : "That is too big. Read the size again.", "soft"); FW.audio.soft(); return; } s[k] = q; d > 0 ? FW.audio.place(q) : FW.audio.remove(); draw(); h.paint(); };
     draw(); const P = new T.Vector3(), pt = (x, y, z) => { P.set(x, y, z).applyMatrix4(root.matrix); return { x: P.x, y: P.y, z: P.z }; };
-    return { state: s, note: v.blocks ? "Each block is 1 m wide, long and high" : "Lines are 1 m apart", ready: () => s.L * s.W > 1, intro: v.blocks ? "Lay the floor, then stack the layers." : "Lay the floor, then raise the water.",
-      controls(el) { stepper(el, "L", "Length (m)", s.L, nudge("L", 8)); stepper(el, "W", "Breadth (m)", s.W, nudge("W", 8)); stepper(el, "h", v.blocks ? "Layers of blocks" : `Water depth (m), out of ${v.H}`, s.h, nudge("h", v.H)); },
+    return { state: s, note: v.blocks ? `Each block is 1 ${M} wide, long and high` : "Lines are 1 m apart", ready: () => s.L * s.W > 1, intro: v.blocks ? "Lay the floor, then stack the layers." : "Lay the floor, then raise the water.",
+      controls(el) { stepper(el, "L", `Length (${M})`, s.L, nudge("L", 8)); stepper(el, "W", `Breadth (${M})`, s.W, nudge("W", 8)); stepper(el, "h", v.blocks ? "Layers of blocks" : `Water depth (m), out of ${v.H}`, s.h, nudge("h", v.H)); },
       bounds: () => { const c = [0, s.L * U].flatMap((x) => [0, v.H * U].flatMap((y) => [0, -s.W * U].map((z) => pt(x, y, z)))), X = c.map((q) => q.x), Y = c.map((q) => q.y); return { x0: Math.min(...X) - 0.8, x1: Math.max(...X) + 0.8, y0: Math.min(...Y) - 0.6, y1: Math.max(...Y) + 0.3 }; },
-      labels: () => [Object.assign({ id: "L", html: `<b>${s.L} m</b>` }, pt((s.L * U) / 2, -0.45, 0.2)), Object.assign({ id: "W", html: `<b>${s.W} m</b>` }, pt(s.L * U + 0.35, -0.4, (-s.W * U) / 2)), Object.assign({ id: "H", html: `<b>${v.H} m</b>` }, pt(-0.55, (v.H * U) / 2, 0))],
+      labels: () => [Object.assign({ id: "L", html: `<b>${s.L} ${M}</b>` }, pt((s.L * U) / 2, -0.45, 0.2)), Object.assign({ id: "W", html: `<b>${s.W} ${M}</b>` }, pt(s.L * U + 0.35, -0.4, (-s.W * U) / 2)), Object.assign({ id: "H", html: `<b>${v.H} ${M}</b>` }, pt(-0.55, (v.H * U) / 2, 0))],
       begin() { level = v.blocks ? 1 : s.h; draw(); }, step() {}, finish() { const a = level, b = v.pour ? v.h + v.up : v.H; h.tween(1.4, (t) => { level = a + (b - a) * t; draw(); }); return 2; } };
   }
 
