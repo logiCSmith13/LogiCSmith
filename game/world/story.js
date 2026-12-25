@@ -24,7 +24,7 @@
   }
   function play(shots, done, o) { run = { shots, i: -1, t: 0, done, skip: (o && o.skip) || null }; $("cine").hidden = false; $("banner").hidden = $("tip").hidden = true; api.mode("cut"); next(); }
   function next() {
-    const r = run; if (!r) return; if (++r.i >= r.shots.length) return finish(); const s = r.shots[r.i]; r.t = 0; r.sec = s.sec || long(s.say || ""); if (s.lids !== undefined) $("cine").style.setProperty("--lid", s.lids); if (s.eye) r.shot = api.shot(s.eye, s.look, s.fov || 44, true); r.s = s; show(s); if (s.start) s.start();
+    const r = run; if (!r) return; if (++r.i >= r.shots.length) return finish(); const s = r.shots[r.i]; r.t = 0; r.sec = s.sec || long(s.say || ""); if (s.lids !== undefined) $("cine").style.setProperty("--lid", s.lids); if (s.eye) r.shot = api.shot(s.eye, s.look, s.fov || 44, true); r.s = s; show(s); if (s.start) { s.start(); if (run === r && r.s === s && s.sec) r.sec = s.sec; }      // a guardian's ending says how long it takes only once it starts
   }
   function finish() { const r = run; run = null; $("cine").hidden = true; $("cine").style.removeProperty("--lid"); saying($("c-line")); if (r.done) r.done(); }
   // Skip never leaves a scene half done: whatever a shot was going to change is still changed.

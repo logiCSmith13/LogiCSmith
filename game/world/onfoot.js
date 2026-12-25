@@ -31,9 +31,10 @@
     const c = run; FW.ask.show(r, o.exam, () => { if (run !== c) return; c.reading = false; c.wait = 0.8; });
     $("r-hint").onclick = () => { if (!run) return; const s = step(); if (!run.paid.has(run.step)) { run.paid.add(run.step); run.hints++; } say(FW.ask.tell(run.Q.rift, run.o.exam, s.hint), "hint"); }; $("r-set").onclick = confirm; set(); if (r.intro) say(r.intro, "");
   }
+  const inked = (x, z) => { const p = run.pen; return !!(p && p.ink) && Math.abs(x - p.x - (p.sx * p.w) / 2) < p.w / 2 + 2 && Math.abs(z - p.z - (p.sz * p.d) / 2) < p.d / 2 + 2; };      // no stone on top of the writing, if there is room elsewhere
   // Fresh stones for every step, never under the player: the right one is always a new stone to walk to.
   function scatter() {
-    const Q = run.Q, I = R.ISLES[Q.i], put = [], off = FW.hash(run.step, Q.i, 3) * 6.283; for (let gap = 5.5, far = 3; put.length < 3 && gap > 1.6; gap -= 0.4, far = Math.max(2, far - 0.1)) { put.length = 0; for (let t = 0; t < 320 && put.length < 3; t++) { const a = off + FW.hash(t, 3, run.step) * 6.283, d = Math.sqrt(FW.hash(t, 4, run.step)) * (I.r - 2.6), x = I.x + Math.cos(a) * d, z = I.z + Math.sin(a) * d, me = Math.hypot(x - pl.pos.x, z - pl.pos.z); if (me < far || me > (innerWidth < innerHeight ? 8.5 : 11) || !FW.foes.free(x, z, 0.8) || Math.hypot(x - Q.at.x, z - Q.at.z) < 2 || !api.clearOf(x, z, 1.7) || FW.quests.relics.some((r) => r.live && Math.hypot(r.x - x, r.z - z) < 3.4) || run.jars.some((j) => j.live && Math.hypot(j.x - x, j.z - z) < 1.3) || put.some((p) => Math.hypot(p[0] - x, p[1] - z) < gap)) continue; if (!R.path(pl.pos.x, pl.pos.z, x, z).length) continue; put.push([x, z]); } }
+    const Q = run.Q, I = R.ISLES[Q.i], put = [], off = FW.hash(run.step, Q.i, 3) * 6.283; for (let gap = 5.5, far = 3; put.length < 3 && gap > 1.6; gap -= 0.4, far = Math.max(2, far - 0.1)) { put.length = 0; for (let t = 0; t < 320 && put.length < 3; t++) { const a = off + FW.hash(t, 3, run.step) * 6.283, d = Math.sqrt(FW.hash(t, 4, run.step)) * (I.r - 2.6), x = I.x + Math.cos(a) * d, z = I.z + Math.sin(a) * d, me = Math.hypot(x - pl.pos.x, z - pl.pos.z); if (inked(x, z) && gap > 2.6) continue; if (me < far || me > (innerWidth < innerHeight ? 8.5 : 11) || !FW.foes.free(x, z, 0.8) || Math.hypot(x - Q.at.x, z - Q.at.z) < 2 || !api.clearOf(x, z, 1.7) || FW.quests.relics.some((r) => r.live && Math.hypot(r.x - x, r.z - z) < 3.4) || run.jars.some((j) => j.live && Math.hypot(j.x - x, j.z - z) < 1.3) || put.some((p) => Math.hypot(p[0] - x, p[1] - z) < gap)) continue; if (!R.path(pl.pos.x, pl.pos.z, x, z).length) continue; put.push([x, z]); } }
     run.plates.forEach((p, k) => { if (!put[k]) return; p.x = put[k][0]; p.z = put[k][1]; p.y = -0.7; p.a.o.position.set(p.x, -0.7, p.z); });
   }
   const asks = (s) => (run && run.o.exam && s.qx ? s.qx : s.q);
@@ -49,7 +50,7 @@
   function slip(msg) { run.errors++; FW.audio.soft(); api.shake(0.12); say(msg, "soft"); }
   function solved(x, z) {
     FW.audio.right(); api.burst(v.set(x, 0.4, z), "#46e6dc", 34, 6); const r = run.Q.rift, k = run.step++; run.jars.forEach((j) => { if (!j.live) j.by = -1; });
-    if (r.kind === "pen" && k === 1) lock();
+    if (r.kind === "pen" && k === 1) { lock(); if (r.v.big) write("in", ["Garden", `${r.v.A} m²`]); } if (r.kind === "pen" && k === 2 && r.v.big) write("out", [`Total ${r.v.big} m²`]);
     if (run.step < r.steps.length) { run.wait = 0.9; set(); if (r.v.big === undefined && k === 1 && r.kind === "pen") say("Each square inside is 1 m²."); else if (run.step === r.steps.length - 1 && r.kind === "path") say("Now a big leap. Find a rule, not every figure."); return; }
     FW.ask.work(r, run.step, (q) => FW.ask.esc(asks(q)), true); const c = run; run = null; $("rune").hidden = true; Object.values(c.labels).forEach((e) => e.remove()); c.plates.forEach((q) => { q.e.remove(); api.tween(0.8, (t) => (q.a.o.position.y = 0.12 - t), () => scene.remove(q.a.o)); }); c.jars.forEach((j) => { if (j.live) { api.burst(v.set(j.x, 0.6, j.z), "#5fe3d8", 8, 4); scene.remove(j.o); } }); if (c.pen) api.after(2, () => scene.remove(c.pen.o)); api.after(2.6, () => run || FW.ask.hide()); c.o.done({ rift: r, exam: c.o.exam, due: c.o.due, hints: c.hints, errors: c.errors, seconds: Math.round(c.secs) });
   }
@@ -72,6 +73,16 @@
   }
   function lay(m, k) { const p = run.pen; m.scale.set(p.w + 2 * k, 1, p.d + 2 * k); m.position.set(p.x + (p.sx * p.w) / 2, 0.09 + k * 0.02, p.z + (p.sz * p.d) / 2); m.material.uniforms.uD.value.set(p.w + 2 * k, p.d + 2 * k); m.material.uniforms.uIn.value = k; }
   function lock() { const p = run.pen; p.live = false; lay(p.inner, 0); if (run.Q.rift.v.big) { lay(p.outer, 1); p.outer.visible = true; } api.burst(v.set(p.x, 1.4, p.z), "#ffb04a", 30, 6); }
+  // What is already worked out is written on the ground: the garden in the middle, and the total on the path. The last step takes one from the other.
+  function write(id, rows) {
+    const c = document.createElement("canvas"), x = c.getContext("2d"), font = (n) => `800 ${n}px "Rubik", system-ui, sans-serif`, S = rows.map((_, i) => (rows.length > 1 && !i ? 62 : 110)); x.font = font(110); c.width = 24 + Math.ceil(Math.max(...rows.map((t, i) => ((x.font = font(S[i])), x.measureText(t).width)))); c.height = 20 + S.reduce((a, b) => a + b, 0);
+    let y = 10; x.textAlign = "center"; x.textBaseline = "middle"; x.lineJoin = "round"; rows.forEach((t, i) => { x.font = font(S[i]); x.lineWidth = 16; x.strokeStyle = "#10131a"; x.strokeText(t, c.width / 2, y + S[i] / 2 + 4); x.fillStyle = id === "in" ? "#ffffff" : "#ffe08a"; x.fillText(t, c.width / 2, y + S[i] / 2 + 4); y += S[i]; });
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, color: new T.Color(1.25, 1.25, 1.25) })); m.rotation.order = "YXZ"; m.rotation.x = -Math.PI / 2; m.layers.set(1); m.renderOrder = 3; run.pen.o.add(m); run.pen.ink = Object.assign(run.pen.ink || {}, { [id]: { m, ratio: c.width / c.height } }); turnInk();
+  }
+  function turnInk() {                                                  // the words always face the player, a quarter turn at a time
+    const p = run.pen, q = Math.round(FW.player.cam.yaw / (Math.PI / 2)), a = q * Math.PI / 2, side = q & 1, long = side ? p.d : p.w, deep = side ? p.w : p.d, x = p.x + (p.sx * p.w) / 2, z = p.z + (p.sz * p.d) / 2;
+    const put = (k, w, h, out) => { const i = p.ink[k]; if (!i) return; const H = Math.min(h, w / i.ratio); i.m.scale.set(H * i.ratio, H, 1); i.m.position.set(x + Math.sin(a) * out, 0.16, z + Math.cos(a) * out); i.m.rotation.y = a; }; put("in", long * 0.86, Math.min(2, deep * 0.8), 0); put("out", long + 1.6, 0.92, deep / 2 + 0.5);
+  }
   function confirm() { if (!run || run.reading || run.wait > 0) return; if (run.how === "smash") return choose({ x: pl.pos.x, z: pl.pos.z }); if (run.how !== "pen") return; const p = run.pen, res = TR.CHECK.pen(run.Q.rift, { x: p.w, z: p.d }); if (res.ok) return solved(pl.pos.x, pl.pos.z); slip(res.msg); }
 
   // ---- every frame ----
@@ -83,7 +94,7 @@
     // Two stones past the same edge would stack their labels, so the later ones step aside.
     if (active) { const at = []; run.plates.forEach((p) => { if (!p.used) return; const half = 14 + 8 * String(p.n).length, q = api.pinIn(p.e, p.x, 1.1, p.z, topY, FW.ask.side(), half), hits = () => at.some((o) => Math.abs(o[0] - q[0]) < Math.max(70, o[2] + half) && Math.abs(o[1] - q[1]) < 48), up = q[1] > (topY + innerHeight) / 2 ? -1 : 1; let n = 0; while (hits() && n++ < 40) q[1] += up * 6; if (n) p.e.style.transform = `translate(-50%,-50%) translate(${q[0]}px,${q[1]}px)`; q[2] = half; at.push(q); }); }
     run.jars.forEach((j, k) => pinned("j" + k, active && j.live && !!run.Q.rift.v.tags[run.step], j.x, 1.35, j.z, run.Q.rift.v.tags[run.step] || ""));
-    if (run.pen) { stretch(); const p = run.pen, k = run.step > 1 && run.Q.rift.v.big ? 1 : 0, on = active && run.step > 0; pinned("w", on, p.x + (p.sx * p.w) / 2, 0.2, p.z + p.sz * (p.d + k + 0.5), k ? `${p.w} + 2 m` : `${p.w} m`); pinned("d", on, p.x + p.sx * (p.w + k + 0.5), 0.2, p.z + (p.sz * p.d) / 2, k ? `${p.d} + 2 m` : `${p.d} m`); p.inner.visible = run.step > 0; }
+    if (run.pen) { stretch(); if (run.pen.ink) turnInk(); const p = run.pen, k = run.step > 1 && run.Q.rift.v.big ? 1 : 0, on = active && run.step > 0; pinned("w", on, p.x + (p.sx * p.w) / 2, 0.2, p.z + p.sz * (p.d + k + 0.5), k ? `${p.w} + 2 m` : `${p.w} m`); pinned("d", on, p.x + p.sx * (p.w + k + 0.5), 0.2, p.z + (p.sz * p.d) / 2, k ? `${p.d} + 2 m` : `${p.d} m`); p.inner.visible = run.step > 0; }
     if (!active) return; run.secs += dt; run.wait -= dt; let on = null;
     run.plates.forEach((p) => { if (!p.used) return; const d = Math.hypot(p.x - pl.pos.x, p.z - pl.pos.z); if (d > 1.35) p.armed = true; else if (d < 1 && !p.off && p.armed) on = p; }); if (!on || run.wait > 0 || Math.hypot(pl.vel.x, pl.vel.z) > 1.6) { run.hold = 0; return; } if ((run.hold += dt) < 0.22) return; run.hold = 0; choose(on);
   }

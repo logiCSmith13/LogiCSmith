@@ -14,7 +14,9 @@ async function waking(b) {
   const at = await p.evaluate(() => { const a = FW.player.pl.pos.toArray(); FW.player.keys && (FW.player.keys.KeyW = true); sec(1); return [a, FW.player.pl.pos.toArray()]; }); assert.deepEqual(at[0], at[1], "nobody walks during a scene"); await p.evaluate(() => FW.player.keys && (FW.player.keys.KeyW = false));
   assert.equal(await p.evaluate(() => { let t = 0; while (FW.story.on() && t < 60) { sec(0.5); t += 0.5; } return t < 25; }), true, "the opening ends by itself in good time"); const s = await p.evaluate(() => { sec(2); return { mode: FW.test.S.mode, down: FW.player.pl.down, lie: FW.player.pl.lie < 0.05, rise: FW.boss.B.rise, safe: FW.test.S.safe, clock: FW.test.save.clock, hidden: document.getElementById("cine").hidden }; });
   assert.deepEqual(s, { mode: "play", down: false, lie: true, rise: 0, safe: true, clock: 0, hidden: true }); await p.load2(); await go(); assert(!(await on()), "only once"); await p.load2(); await p.fill("#name", "Test"); await go(); await p.waitForFunction(() => window.sec && FW.test && FW.story.on(), null, { timeout: 9000 }).catch(() => assert.fail("the name Test always sees it"));
-  await p.keyboard.press("Escape"); assert(!(await on()), "Escape skips"); assert.equal(await p.evaluate(() => FW.test.S.mode), "play"); await p.context().close(); console.log("waking up ok");
+  await p.keyboard.press("Escape"); assert(!(await on()), "Escape skips"); assert.equal(await p.evaluate(() => FW.test.S.mode), "play");
+  // A guardian's ending says how long it is only as it starts. The scene has to wait for all of it.
+  assert.deepEqual(await p.evaluate(() => { const shot = { hold: true, sec: 1, eye: [0, 3, 3], look: [0, 1, 0], start: () => { shot.sec = 3; } }; FW.story.play([shot], () => {}); sec(2.5); const mid = FW.story.on(); sec(1); return [mid, FW.story.on()]; }), [true, false], "an ending plays to its end"); await p.context().close(); console.log("waking up ok");
 }
 async function fall(b, LV, how) {
   const p = await open(b, { top: LV, tide: LV, stage: 4, told: [0], armour: "plate", armours: ["cloth", "plate"] }, undefined, LV > 5); await p.click("#go");

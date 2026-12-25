@@ -49,7 +49,7 @@ From here the castle has carpets, books and clocks. The guardians are not monste
 | 7 | The Overgrown Gardens | The Ancient Treant | The black sap drains away. It flowers once, then sleeps | "I was a seed when these walls were kind." | Children used to play in this garden. Then black sap ran down from the top of the castle. The next flowers are white with frost |
 | 8 | The Frozen Sanctuary | The Frost Titan | It cracks from the feet up and becomes snow | "I froze the stairs to keep it up there." | The Titan was not keeping you out. It was keeping something in. Behind the ice, pages are turning |
 | 9 | The Arcane Library | The Grand Archmage | He closes his book and turns into loose pages | "I wrote every lock as a question. He cannot solve them." | That is why the gates ask you questions. Strength cannot open them. Thinking can. Tick. Tick. Tick |
-| 10 | The Clockwork Tower | The Iron Colossus | Its gears slow and stop, one by one | "Orders complete. Keep him in." | The orders are cut in brass: never let him out. They are 1,000 years old. The next hall has fresh roses. Someone is expecting you |
+| 10 | The Clockwork Tower | The Iron Colossus | Its clock runs down and stops. Its arms drop off, then its head, then the body gives way | "My work is done. Who will guard him now?" | The giant was a guard. For 1,000 years, it kept one prisoner locked in. Look inside the cage. The prisoner wears a black crown. The next hall has fresh roses. Someone is expecting you |
 
 ## Floors 11 to 16: what the castle is for
 | Floor | Place | Guardian | How it falls | Last words | The reveal |
