@@ -132,18 +132,20 @@
   }
   function pause(i) { if (!cur) return; close(); cur.onBreak(i); }
 
-  // ---- numbers: every step is an equation with blanks. A number blank brings up the digits, a sign blank brings up the four signs ----
-  const DIGITS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "⌫"], SAY = { "+": "Plus", "−": "Minus", "×": "Times", "÷": "Divided by", "⌫": "Delete" }, KEYS = { "+": "+", "-": "−", "−": "−", "*": "×", x: "×", X: "×", "×": "×", "/": "÷", "÷": "÷" };
+  // ---- numbers: every step is an equation with blanks. The pad has digits and signs together, so 24 ÷ 3 = 8 can be tapped in one go ----
+  const DIGITS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "⌫"], SAY = { "+": "Plus", "−": "Minus", "×": "Times", "÷": "Divided by", "=": "Equals", "⌫": "Delete" }, KEYS = { "+": "+", "-": "−", "−": "−", "*": "×", x: "×", X: "×", "×": "×", "/": "÷", "÷": "÷" };
   const UNIT = /^\s*(m|cm|m²|cm²|m³|°|%|km|kg|g|ml|units?|minutes|pieces|slices|squares|blocks|layers)$/, boxAt = () => cur.eq.boxes[cur.at], shown = () => cur.rift.steps[Math.min(cur.step, cur.rift.steps.length - 1)];
   function pose() { cur.eq = EQ.of(shown()); cur.vals = cur.eq.boxes.map(() => ""); cur.at = 0; cur.bad = new Set(); cur.fresh = false; $("feq").innerHTML = ""; }
   function drawEq() {
-    const w = $("feq"), live = cur.phase === "steps"; let kind = live ? boxAt().t : "";
+    const w = $("feq"), live = cur.phase === "steps"; const kind = !live ? "" : cur.eq.boxes.some((b) => b.t === "sign") ? "eq" : "num";
     if (!w.firstChild) cur.eq.lines.forEach((L) => {
       const d = document.createElement("div"), span = (t, c) => { if (!t) return; const e = document.createElement("span"); e.className = c || ""; e.textContent = t; d.appendChild(e); }; d.className = "eq"; span(tell(L.lead), "lead");
       L.parts.forEach((p) => { if (p.text) return span(p.text); const b = document.createElement("button"); b.type = "button"; b.dataset.box = p.box; b.onclick = () => pick(p.box); d.appendChild(b); }); span(cur.exam && !UNIT.test(L.tail) ? "" : L.tail, "tail"); w.appendChild(d);
     });
     w.querySelectorAll("button").forEach((b) => { const i = +b.dataset.box, x = cur.eq.boxes[i], v = cur.vals[i]; b.textContent = v; b.className = x.t + (live && i === cur.at ? " at" : "") + (cur.bad.has(i) ? " bad" : "") + (v ? "" : " empty") + (cur.phase === "done" ? " done" : ""); b.setAttribute("aria-label", `${x.t === "num" ? "Number" : "Sign"}: ${SAY[v] || v || "empty"}`); });
-    const pad = $("fpad"); if (kind && pad.dataset.kind !== kind) { pad.dataset.kind = kind; pad.innerHTML = ""; (kind === "num" ? DIGITS : EQ.SIGNS).forEach((k) => { const b = document.createElement("button"); b.type = "button"; b.textContent = k; b.dataset.k = k; b.setAttribute("aria-label", SAY[k] || k); b.onclick = () => press(k); pad.appendChild(b); }); }
+    const pad = $("fpad"); if (kind && pad.dataset.kind !== kind) { pad.dataset.kind = kind; pad.innerHTML = ""; DIGITS.concat(kind === "eq" ? EQ.SIGNS.concat("=") : []).forEach((k) => { const b = document.createElement("button"); b.type = "button"; b.textContent = k; b.dataset.k = k; if (k === "=" || EQ.SIGNS.includes(k)) b.className = "op"; b.setAttribute("aria-label", SAY[k] || k); b.onclick = () => press(k); pad.appendChild(b); }); }
+    // What can come next is bright and the rest is dim: after a number the signs light up, on a sign the digits rest.
+    if (kind) { const num = boxAt().t === "num", full = !!cur.vals[cur.at], next = cur.eq.boxes[cur.at + 1], out = cur.eq.lines.some((L) => L.out === cur.at), turn = !num || (full && !out && !!next && next.t === "sign"), eq = num && full && cur.eq.lines.some((L) => L.out === cur.at + 1); pad.querySelectorAll("button").forEach((b) => { const k = b.dataset.k, on = k === "⌫" ? true : k === "=" ? eq : EQ.SIGNS.includes(k) ? turn : num; b.classList.toggle("dim", !on); b.classList.toggle("lit", on && b.classList.contains("op")); }); }
     const left = cur.vals.some((v) => !v), go = $("fgo"); go.textContent = left && cur.vals[cur.at] ? "Next" : "Submit"; go.classList.toggle("wait", !cur.vals[cur.at]);
   }
   const ready = () => cur && cur.open && !cur.reading && cur.phase === "steps";
@@ -151,11 +153,15 @@
   const onward = () => { const n = cur.vals.length; for (let k = 1; k <= n; k++) { const i = (cur.at + k) % n; if (!cur.vals[i]) return pick(i, true); } };
   function put1(v) { cur.vals[cur.at] = v; cur.bad.delete(cur.at); if (cur.kit && cur.kit.typing) { const L = cur.eq.lines[cur.eq.lines.length - 1]; cur.kit.typing(cur.vals[L.out]); } }
   function press(k) {
-    if (!ready()) return; const num = boxAt().t === "num", v = cur.vals[cur.at]; FW.audio.tick();
+    if (!ready()) return; let num = boxAt().t === "num"; const v = cur.vals[cur.at], L = cur.eq.lines.find((q) => q.out >= cur.at), off = (t) => { FW.audio.soft(); say(t, "hint"); cur.nag = true; };
+    if (k === "=") { if (!v) return off(num ? "Type a number in the box." : "Choose a sign for the box."); if (L) pick(L.out); return; }
+    if (EQ.SIGNS.includes(k) && num) { if (!v) return off("Type a number in the box."); const n = cur.eq.boxes[cur.at + 1]; if (n && n.t === "num" && L.out > cur.at + 1) return pick(cur.at + 1); if (L.out === cur.at || !n || n.t !== "sign") return off(L.out === cur.at ? "This box is for the answer." : "The next box is after the =."); cur.at++; num = false; }      // 7 and then −: the sign goes in its own box
+    if (/^\d$/.test(k) && !num) { if (!v) return off("Choose a sign for the box."); cur.at++; cur.fresh = !!cur.vals[cur.at]; num = true; return press(k); }
+    FW.audio.tick();
     if (k === "⌫") { if (v) put1(num ? v.slice(0, -1) : ""); else if (cur.at) { cur.at--; } cur.fresh = false; }
     else if (num) { if (!/^\d$/.test(k)) return; const t = cur.fresh ? "" : v; cur.fresh = false; if (t.length < 5) put1(t === "0" ? k : t + k); }
     else { if (!EQ.SIGNS.includes(k)) return; put1(k); if (cur.vals.some((x) => !x)) onward(); }
-    drawEq();
+    if (cur.nag) { cur.nag = false; say(""); } drawEq();
   }
   // Submit, or on to the next blank while some are still empty.
   function submit() {
