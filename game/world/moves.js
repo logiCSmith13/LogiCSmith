@@ -79,7 +79,7 @@
     for (let i = 1; i <= n; i++) { const q = a.clone().lerp(b, i / n); if (i < n) q.add(new T.Vector3((Math.random() - 0.5) * 0.7, (Math.random() - 0.5) * 0.7, (Math.random() - 0.5) * 0.7)); const m = new T.Mesh(boltGeo, mat); m.position.copy(p).lerp(q, 0.5); m.scale.set(0.07, 0.07, p.distanceTo(q)); m.lookAt(q); o.add(m); p = q; }
     show(o, 0.32, (t) => (mat.opacity = 1 - t)); api.burst(b, "#8fd8ff", 10, 5);
   }
-  const near = (x, z, r, skip) => FO().list.filter((n) => n.live && !(skip && skip.has(n)) && Math.hypot(n.x - x, n.z - z) < r + n.K.body).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
+  const near = (x, z, r, skip) => FO().list.filter((n) => n.live && n.st !== "blink" && !(skip && skip.has(n)) && Math.hypot(n.x - x, n.z - z) < r + n.K.body).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
   const top = (n) => new T.Vector3(n.x, n.K.up, n.z);
   function burn(x, z, face, arc, r, dmg, id) { flames(x, z, face, arc, r); FW.audio.fire(); let any = false; near(x, z, r).forEach((n) => { const d = Math.atan2(n.x - x, n.z - z) - face; if (Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) > arc) return; if (FO().hurt(n, dmg, x, z, true)) { any = true; n.burn = 2.4; n.burnBy = dmg * 0.22; if (id) afflict(n, id); } }); return any; }
   function chain(x, y, z, count, dmg, id) {
@@ -100,7 +100,7 @@
     for (let i = shots.length - 1; i >= 0; i--) {
       const s = shots[i], p = s.m.position; s.t += dt; if (s.wait > 0) { s.wait -= dt; p.y += dt * 1.6; s.m.rotation.set(0, s.a + Math.PI, 0); continue; } if (!s.n || !s.n.live) s.n = near(p.x, p.z, 9)[0]; const c = s.n ? top(s.n) : null;
       if (c) { const d = Math.atan2(c.x - p.x, c.z - p.z) - s.a; s.a += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * (Math.hypot(c.x - p.x, c.z - p.z) < 3 ? 34 : 9)); p.y += (c.y - p.y) * Math.min(1, dt * 6); } p.x += Math.sin(s.a) * 15 * dt; p.z += Math.cos(s.a) * 15 * dt; s.m.rotation.set(0, s.a + Math.PI, s.t * 9);
-      let done = s.t > 2.2; if (c && Math.hypot(c.x - p.x, c.z - p.z) < 0.8) { done = true; FO().hurt(s.n, s.dmg, p.x - Math.sin(s.a), p.z - Math.cos(s.a)); if (s.id) afflict(s.n, s.id); FW.audio.hit(); }
+      let done = s.t > 2.2; if (c && s.n.st !== "blink" && Math.hypot(c.x - p.x, c.z - p.z) < 0.8) { done = true; FO().hurt(s.n, s.dmg, p.x - Math.sin(s.a), p.z - Math.cos(s.a)); if (s.id) afflict(s.n, s.id); FW.audio.hit(); }
       if (done) { api.burst(p, "#9a5cff", 14, 5); scene.remove(s.m); shots.splice(i, 1); }
     }
   }

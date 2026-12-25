@@ -78,7 +78,7 @@
   };
   function die() {
     const far = (BO.far || 0) * 0.7, top = BO.top || 5.6 + (BO.lift || 0) * 1.5, side = [home.x + 9.5, 3.4 + (BO.lift || 0) * 0.5, home.z + 17.5 + far * 1.5], wide = [home.x - 7, 4.2, home.z + 19 + far]; B.state = "dying"; FW.foes.scatter(); aura.visible = false; api.size(1); FW.player.teleport(I.x - 3.5, I.z - I.r + 6.5); FW.player.pl.face = Math.PI; hud(); let went = false;
-    const go = () => { if (went) return 0; went = true; return LEAVE[KIND] ? LEAVE[KIND]() : TH.leave(tools()); }, after = () => { B.state = "dead"; if (!TH.stays) { m.o.visible = false; scene.remove(m.o); } hud(); api.won(); };
+    const go = () => { if (went) return 0; went = true; return LEAVE[KIND] ? LEAVE[KIND]() : TH.leave(tools()); }, after = () => { B.state = "dead"; m.o.visible = false; scene.remove(m.o); hud(); api.won(); };
     const shots = [{ who: BO.name, say: FW.story.FLOOR.last, eye: side, look: [home.x + 0.6, top - 1.4, home.z + 3], to: { eye: [side[0] - 2, side[1] + 0.4, side[2] - 2.4] }, fov: 44 }, { hold: true, eye: wide, look: [home.x, top - 1, home.z], to: { eye: [wide[0] + 2, wide[1] + 0.6, wide[2] + 1.5] }, fov: BO.lift ? 60 : 50, sec: 4, start: () => { shots[1].sec = go(); } }];
     FW.story.play(shots, after);
   }
