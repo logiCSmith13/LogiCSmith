@@ -132,10 +132,10 @@
   }
   function pause(i) { if (!cur) return; close(); cur.onBreak(i); }
 
-  // ---- numbers: every step is an equation with blanks. The pad has digits and signs together, so 24 ÷ 3 = 8 can be tapped in one go ----
+  // ---- numbers: every step asks for its answer only. Hint brings up the equation for that step, with blanks to fill. Then the pad has digits and signs together, so 24 ÷ 3 = 8 can be tapped in one go ----
   const DIGITS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "⌫"], SAY = { "+": "Plus", "−": "Minus", "×": "Times", "÷": "Divided by", "=": "Equals", "⌫": "Delete" }, KEYS = { "+": "+", "-": "−", "−": "−", "*": "×", x: "×", X: "×", "×": "×", "/": "÷", "÷": "÷" };
   const UNIT = /^\s*(m|cm|m²|cm²|m³|°|%|km|kg|g|ml|units?|minutes|pieces|slices|squares|blocks|layers)$/, boxAt = () => cur.eq.boxes[cur.at], shown = () => cur.rift.steps[Math.min(cur.step, cur.rift.steps.length - 1)];
-  function pose() { cur.eq = EQ.of(shown()); cur.vals = cur.eq.boxes.map(() => ""); cur.at = 0; cur.bad = new Set(); cur.fresh = false; $("feq").innerHTML = ""; }
+  function pose(whole) { cur.eq = whole ? EQ.of(shown()) : EQ.only(shown()); cur.whole = !!whole; cur.vals = cur.eq.boxes.map(() => ""); cur.at = 0; cur.bad = new Set(); cur.fresh = false; $("feq").innerHTML = ""; }
   function drawEq() {
     const w = $("feq"), live = cur.phase === "steps"; const kind = !live ? "" : cur.eq.boxes.some((b) => b.t === "sign") ? "eq" : "num";
     if (!w.firstChild) cur.eq.lines.forEach((L) => {
@@ -190,7 +190,7 @@
     if (!cur.paid.has(id)) { cur.paid.add(id); cur.hints++; paint(); }
     if (cur.phase === "build" && cur.kit) { const res = TR.CHECK[cur.rift.kind](cur.rift, cur.kit.state); say(res.ok ? "That looks right. Press Check." : res.msg, "hint"); }
     else if (cur.phase === "build") { const res = V.validateBuilder(cur.rift, cur.st); say(fill(res.ok ? "That looks right. Press Check." : res.problems[0]), "hint"); }
-    else if (cur.phase === "steps") say(fill(tell(cur.rift.steps[cur.step].hint)), "hint");
+    else if (cur.phase === "steps") { if (!cur.whole) { pose(true); if (cur.kit && cur.kit.typing) cur.kit.typing(""); paint(); } say(fill(tell(cur.rift.steps[cur.step].hint)), "hint"); }
   }
   const coarse = matchMedia("(pointer: coarse)").matches, hand = (t) => (coarse ? String(t).replace(/\bClick\b/g, "Tap").replace(/\bclick\b/g, "tap") : t); function say(t, cls) { const e = $("fsay"); e.textContent = hand(t); e.className = cls || ""; }
 
