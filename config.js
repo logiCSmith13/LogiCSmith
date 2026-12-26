@@ -30,8 +30,8 @@ const LOGICSMITH_CONFIG = {
 
   // Cloudflare Turnstile (bot/human check) — anti-abuse for the Claude proxy.
   // Leave "" to disable. To enable: create a Turnstile widget in Cloudflare,
-  // put the SECRET on the worker (TURNSTILE_SECRET) and the SITE KEY here.
-  // See SECURITY.md. (Frontend wiring is added when you switch this on.)
+  // put the SITE KEY here and push it, THEN put the SECRET on the worker as
+  // TURNSTILE_SECRET. In that order, nobody is locked out. See SECURITY.md.
   turnstileSiteKey: "",
 
   dailyTokenBudget: 60000,
