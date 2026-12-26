@@ -33,7 +33,7 @@
   }
   function draw(s) {
     const e = $("coach"), key = s[0] + s[1]; e.hidden = false; if (key === shown) return; shown = key;
-    $("l-parts").innerHTML = PARTS.map((p, i) => `<li class="${i < s[0] ? "done" : i === s[0] ? "now" : ""}">${p}</li>`).join(""); $("l-say").textContent = s[1]; e.classList.remove("in"); void e.offsetWidth; e.classList.add("in");
+    $("l-parts").innerHTML = PARTS.map((p, i) => `<li data-n="${i + 1}" class="${i < s[0] ? "done" : i === s[0] ? "now" : ""}">${p}</li>`).join(""); $("l-say").textContent = s[1]; e.classList.remove("in"); void e.offsetWidth; e.classList.add("in");
   }
   function update() {
     if (!run || run.over) return; const c = FW.forge.cur(); if (!c || !c.open) return; const s = now(c), ring = $("l-ring"), t = s && s[2] && document.querySelector(s[2]); if (s) draw(s);

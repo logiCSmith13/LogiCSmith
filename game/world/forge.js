@@ -233,11 +233,12 @@
     });
   }
   const v3 = new T.Vector3();
-  function put(e, x, y, z) { cur.rig.localToWorld(v3.set(x, y, z === undefined ? 0.55 : z)).project(camera); e.hidden = false; e.style.transform = `translate(-50%,-50%) translate(${((v3.x + 1) / 2) * innerWidth}px,${((1 - v3.y) / 2) * innerHeight}px)`; }
+  function put(e, x, y, z, end) { cur.rig.localToWorld(v3.set(x, y, z === undefined ? 0.55 : z)).project(camera); e.hidden = false; e.style.transform = `translate(${end ? "-100%" : "-50%"},-50%) translate(${((v3.x + 1) / 2) * innerWidth}px,${((1 - v3.y) / 2) * innerHeight}px)`; }
   function update(dt) {
     if (!cur || !cur.open) return; if (cur.reading) return hideLabels(); cur.secs += dt;
     if (cur.kit) {
-      if (cur.kit.tick) cur.kit.tick(dt); const seen = new Set(); cur.kit.labels().forEach((t) => { const e = kitEls[t.id] || (kitEls[t.id] = document.createElement("div")); if (!e.isConnected) $("labels").appendChild(e); const cls = "klabel " + (t.cls || ""); if (e._h !== t.html) { e.innerHTML = t.html; e._h = t.html; } if (e.className !== cls) e.className = cls; put(e, t.x, t.y, t.z); seen.add(t.id); });
+      if (cur.kit.tick) cur.kit.tick(dt); const seen = new Set(); cur.kit.labels().forEach((t) => { const e = kitEls[t.id] || (kitEls[t.id] = document.createElement("div")); if (!e.isConnected) $("labels").appendChild(e); const cls = "klabel " + (/^good$/.test(t.cls) && /[ =]/.test(t.html.slice(3, -4)) ? "cap " : "") + (t.cls || "");      // cap: a finding in words, written large
+      if (e._h !== t.html) { e.innerHTML = t.html; e._h = t.html; } if (e.className !== cls) e.className = cls; put(e, t.x, t.y, t.z, / end$|^end$/.test(t.cls || "")); seen.add(t.id); });
       Object.keys(kitEls).forEach((k) => { if (!seen.has(k)) kitEls[k].hidden = true; }); return;
     }
     const seen = new Set(), cap = cur.rift.level === 1 && !cur.exam;
@@ -256,7 +257,7 @@
   }
   // Camera: fit the rails between the question card and the dock, whatever the screen shape.
   function view() {
-    const left0 = FW.ask.side(), w = innerWidth - left0, h = innerHeight, sideways = -left0 / 2, top = Math.max(8, FW.ask.top()), bot = cur.reading ? innerHeight - 40 : ($("coach").hidden ? $("fdock") : $("coach")).getBoundingClientRect().top, free = Math.max(120, bot - top), tan = Math.tan((FOV * Math.PI) / 360);
+    const left0 = FW.ask.side(), w = innerWidth - left0, h = innerHeight, sideways = -left0 / 2, top = Math.max(8, FW.ask.top()), bot = cur.reading && !FW.screen.low ? innerHeight - 40 : cur.reading ? innerHeight - 150 : ($("coach").hidden || FW.screen.low ? $("fdock") : $("coach")).getBoundingClientRect().top, free = Math.max(80, bot - top), tan = Math.tan((FOV * Math.PI) / 360);
     if (cur.kit) { const b = cur.kit.bounds(), bw = Math.max(5, b.x1 - b.x0) + 1, bh = b.y1 - b.y0 + 0.5, d = Math.max(bw / (2 * tan * (w / h)), (bh * h) / free / (2 * tan)) + 1, cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2; return { eye: cur.rig.localToWorld(v3a.set(cx, cy + 0.5, d)), look: cur.rig.localToWorld(v3b.set(cx, cy, 0)), shift: h / 2 - (top + bot) / 2, sideways, fov: FOV, focus: d * SC, range: 1.8, dim: 0.72 }; }
     const used = Math.max(5, ...cur.rift.rows.map((r) => cur.st.rows[r.key].units + 1)), left = w < 700 ? 2.3 : 3.4, wide = used + left + 2.2, tall = cur.rift.rows.length * ROW + 0.7;
     const d = Math.max(wide / (2 * tan * (w / h)), (tall * h) / free / (2 * tan)) + 0.6, cx = (used + 2.2 - left) / 2, cy = ((cur.rift.rows.length - 1) * ROW) / 2 + 0.2;

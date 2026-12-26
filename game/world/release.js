@@ -11,6 +11,6 @@
   const FW = g.FW, num = (t) => { let h = 7; for (let i = 0; i < t.length; i++) h = (Math.imul(h, 31) + t.charCodeAt(i)) >>> 0; return h; }, WORD = 1116912010;
   const get = () => { try { return localStorage.getItem("fractura.lab"); } catch (e) { return null; } }, put = (v) => { try { v ? localStorage.setItem("fractura.lab", v) : localStorage.removeItem("fractura.lab"); } catch (e) { /* storage blocked */ } };
   const ask = (/[?&]lab=([\w-]{1,40})/.exec(location.search) || [])[1];
-  if (ask) { if (ask === "off") put(""); else if (num(ask.toLowerCase()) === WORD) put("1"); try { history.replaceState(null, "", location.pathname); } catch (e) { /* opened from a file */ } }
-  FW.release = Object.assign({}, RELEASE, { lab: RELEASE.all || get() === "1" });
+  if (ask) { if (ask === "off") put(""); else if (num(ask.toLowerCase()) === WORD) put(ask.toLowerCase()); try { history.replaceState(null, "", location.pathname); } catch (e) { /* opened from a file */ } }
+  FW.release = Object.assign({}, RELEASE, { lab: RELEASE.all || get() === "1" || num(get() || "") === WORD, word: (t) => { const w = String(t).trim().toLowerCase(), y = num(w) === WORD; if (y) put(w); return y; } });
 })(window);

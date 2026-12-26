@@ -379,7 +379,13 @@ Built for a phone held sideways. Upright works too, and the start screen says si
 
 - **Left thumb:** a round stick. A small push walks slowly, a full push runs. Dragging anywhere else still turns the camera.
 - **Right thumb:** one big Attack button. One press is one blow, and holding it goes on. It turns to the nearest enemy, then to a crystal or a pot, and takes the last few steps when the stick is idle.
-- **Beside the lit anvil, the Shop, a beacon or the golden door** the same button turns blue-green and says what it does: Open, Shop, Light or Enter. Enemies come first.
-- **Round it, inner ring:** Roll, Heavy, Whirl. **Outer ring:** Fire, Bolt, Swords, as they are earned. Heavy has a button of its own, because fast tapping would set off a double tap by accident and half a button is easy to miss.
+- **Beside the lit anvil, the Shop, a beacon or the golden door** the same button turns blue-green and says what it does: Open, Shop, Light or Enter. An enemy within reach comes first. Walking up to a beacon lights it too, on every device.
+- **Round it, inner ring:** Roll, Heavy, Whirl. **Outer ring:** Fire, Bolt, Swords. A move that is not unlocked yet shows with a lock, and a tap says to unlock it in the Shop. Heavy has a button of its own, because fast tapping would set off a double tap by accident and half a button is easy to miss.
 - **Top left:** avatar, health and experience, with the goal under them. **Top right:** menu, time, coins and relics, one under another. **Top centre:** the boss's health and short tips.
 - Tapping the ground, an enemy or an anvil still works. A mouse and keyboard see none of this.
+- **The arrow** stands over the next thing to do. When that is out of sight it goes to the edge of the free part of the screen and turns to point there.
+- **Questions, sideways:** the question stands on the left, with the hint and close buttons under it. The picture and the number keys are on the right. **Upright:** question on top, picture in the middle, keys below. The words shrink before anything is cut off.
+- **Measure at the real size.** Safari's bars leave 852 x 283 sideways and 393 x 695 upright on a recent iPhone, 667 x 280 and 375 x 553 on the smallest. CSS uses `--vh`, never `vh`. `tests/phone.js` holds the faults players found.
+- **No zoom:** pinching and double tapping do nothing.
+- **Full screen:** a button on the start screen and in Settings. Android does it at once. An iPhone only allows it for a game opened from the home screen, so there the button shows the steps.
+- Every sheet has an X at the top right that stays in view.

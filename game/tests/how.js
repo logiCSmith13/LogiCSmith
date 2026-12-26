@@ -2,7 +2,7 @@
    Run: node game/tests/how.js [folder for screenshots]   ONLY=0 computer, 1 phone upright, 2 phone on its side */
 const cp = require("child_process"), path = require("path"), assert = require("assert"), shots = process.argv[2];
 let pw; try { pw = require("playwright"); } catch (e) { pw = require(path.join(cp.execSync("npm root -g").toString().trim(), "playwright")); }
-const url = "file://" + path.join(__dirname, "..", "index.html"), errs = [], VIEWS = [["pc", 1280, 720], ["up", 390, 844], ["side", 844, 390]];
+const url = "file://" + path.join(__dirname, "..", "index.html"), errs = [], VIEWS = [["pc", 1280, 720], ["up", 393, 695], ["side", 852, 283]];
 async function look(b, [name, width, height]) {
   const touch = width < 900, c = await b.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch, deviceScaleFactor: +process.env.SCALE || 1 }), p = await c.newPage(); p.setDefaultTimeout(9000); p.setDefaultNavigationTimeout(30000); p.on("pageerror", (e) => errs.push(name + " " + e.message));
   await p.addInitScript(() => { localStorage.setItem("fractura.lab", "1"); if (!localStorage.getItem("fractura.save.v1")) localStorage.setItem("fractura.save.v1", JSON.stringify({ xp: 900, isle1: { top: 13, tide: 1, stage: 1, grade: 6, told: [0, 1] } })); setInterval(() => { if (window.FW) FW.manual = true; }, 1); });

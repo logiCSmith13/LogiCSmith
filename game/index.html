@@ -3,11 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
   <title>FRACTURA</title>
   <meta name="description" content="A dark-fantasy adventure where drawing the bar model opens the gate. PSLE maths problem solving for ages 10 to 12." />
   <link rel="preload" href="vendor/fonts/grenze-gotisch-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="world/world.css" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Fractura" />
   <link rel="manifest" href="../fractura/app.webmanifest" />
   <link rel="apple-touch-icon" href="../fractura/img/icon-180.png" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚒️</text></svg>" />
@@ -66,13 +70,14 @@
 
   <section id="title" class="over">
     <div class="brand"><h1>Fractura</h1><p>Fight, solve and climb the castle</p>
-      <div id="who"><label for="name">Your name</label><input id="name" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Nickname" /><div id="grade" role="group" aria-label="School level"></div><button type="button" class="big" id="go">Play</button><p id="turn">Best with your phone sideways</p></div><div id="names"></div>
+      <div id="who"><label for="name">Your name</label><input id="name" maxlength="20" autocomplete="off" spellcheck="false" placeholder="Nickname" /><div id="grade" role="group" aria-label="School level"></div><button type="button" class="big" id="go">Play</button><button type="button" data-full hidden>Full screen</button><p id="turn">Best with your phone sideways</p></div><div id="names"></div>
       <nav><button type="button" id="b-ranks">Leaderboard</button><button type="button" id="b-sound">Sound: on</button><a href="practice.html#map">Practice</a><a href="practice.html#ledger">For parents</a></nav>
     </div>
     <div id="floors" aria-label="Castle levels"></div>
   </section>
 
   <div id="l-ring" hidden></div>
+  <section id="full" class="over dim" hidden><div class="sheet small"><div class="top"><h2>Play full screen</h2><button type="button" class="x" data-for="full-x" aria-label="Close">✕</button></div><ol><li>Tap <b>Share</b> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 6.5l4-3.5 4 3.5M8 10H5v11h14V10h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>. With the phone sideways it is at the top right.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open <b>Fractura</b> from your home screen.</li></ol><p class="lead">Do this before you start. Coins and levels may begin again there.</p><button type="button" class="big" id="full-x">Close</button></div></section>
   <section id="taught" class="over dim" hidden><div class="sheet"><h2>You are ready</h2><p class="lead">Every gate has a different question. The steps stay the same.</p><ol><li><b>Read</b> what you know and what you must find.</li><li><b>Build the picture.</b></li><li><b>Type the answer.</b> Stuck? Press Hint.</li></ol><p class="lead">Press <b>?</b> on any question to see its type and the steps.</p><button type="button" class="big" id="l-go">Start</button></div></section>
 
   <section id="boons" class="over dim" hidden><div class="sheet"><h2 id="b-head"></h2><p class="lead" id="b-lead"></p><div id="b-list"></div></div></section>
@@ -84,23 +89,23 @@
   </section>
 
   <section id="menu" class="over dim" hidden>
-    <div class="sheet camp"><div id="camp-top"><h2>Shop</h2><span id="purse2"></span></div>
+    <div class="sheet camp"><div id="camp-top"><h2>Shop</h2><span id="purse2"></span><button type="button" class="x" data-for="m-close" aria-label="Close">✕</button></div>
       <div id="tabs" role="tablist"><button type="button" role="tab" data-tab="weapons">Weapons</button><button type="button" role="tab" data-tab="armour">Armour</button><button type="button" role="tab" data-tab="moves">Moves</button><button type="button" role="tab" data-tab="cloaks">Looks</button><button type="button" role="tab" data-tab="settings">Settings</button></div>
       <p class="lead" id="shop-note" role="status" aria-live="polite"></p><div id="shop"></div>
       <div id="settings" hidden><h3>Picture</h3><div id="m-pic"></div><p class="lead" id="m-fps"></p>
-        <div class="row"><button type="button" id="m-sound">Sound: on</button><button type="button" id="m-learn">How to solve a question</button><a href="practice.html#ledger">For parents</a></div></div>
+        <div class="row"><button type="button" data-full hidden>Full screen</button><button type="button" id="m-sound">Sound: on</button><button type="button" id="m-learn">How to solve a question</button><a href="practice.html#ledger">For parents</a></div></div>
       <div class="foot"><button type="button" class="big" id="m-close">Play</button><button type="button" id="m-map">Castle map</button></div></div>
   </section>
 
   <section id="upgrade" class="over dim" hidden>
-    <div class="sheet small"><h2>Time to upgrade?</h2><p class="lead" id="u-text"></p><div id="u-list"></div><p class="lead" id="u-how"></p>
+    <div class="sheet small"><div class="top"><h2>Time to upgrade?</h2><button type="button" class="x" data-for="u-go" aria-label="Close">✕</button></div><p class="lead" id="u-text"></p><div id="u-list"></div><p class="lead" id="u-how"></p>
       <div class="foot"><button type="button" class="big" id="u-go">Keep fighting</button><button type="button" id="u-map">Earn more coins</button></div></div>
   </section>
   <section id="ending" class="over dim" hidden>
     <div class="sheet small"><h2 id="e-head"></h2><div id="e-time"></div><div id="e-stats"></div><div id="e-power"></div><div id="e-list"></div><div id="e-board"></div>
       <div class="foot"><button type="button" class="big" id="e-go">Next level</button><button type="button" class="big" id="e-again"></button><button type="button" class="big" id="e-bounty" hidden></button><button type="button" class="big" id="e-shop">Shop</button><button type="button" id="e-map">Castle map</button></div></div>
   </section>
-  <section id="lb" class="over dim" hidden><div class="sheet small"><h2 id="lb-head"></h2><div id="lb-tabs"></div><div id="lb-list"></div><div class="foot"><button type="button" class="big" id="lb-close">Close</button></div></div></section>
+  <section id="lb" class="over dim" hidden><div class="sheet small"><div class="top"><h2 id="lb-head"></h2><button type="button" class="x" data-for="lb-close" aria-label="Close">✕</button></div><div id="lb-tabs"></div><div id="lb-list"></div><div class="foot"><button type="button" class="big" id="lb-close">Close</button></div></div></section>
   <section id="cine" hidden aria-label="Story"><i></i><div id="c-line" role="status" aria-live="polite"><b id="c-who"></b><p id="c-say"></p></div><button type="button" id="c-skip">Skip</button></section>
   <section id="nogl" class="over dim" hidden><div class="sheet small"><h2>This device can't show the 3D world</h2><p class="lead">You can still practise in 2D.</p><div class="foot"><a class="big" href="practice.html">Open practice</a></div></div></section>
 
@@ -117,6 +122,7 @@
   <script src="engine/mastery.js"></script>
   <script src="world/vox.js"></script>
   <script src="world/release.js"></script>
+  <script src="world/screen.js"></script>
   <script src="world/floors/ballroom.js"></script>
   <script src="world/floors/gardens.js"></script>
   <script src="world/floors/frozen.js"></script>
