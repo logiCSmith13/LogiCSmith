@@ -380,7 +380,7 @@ Built for a phone held sideways. Upright works too, and the start screen says si
 - **Left thumb:** a round stick. A small push walks slowly, a full push runs. Dragging anywhere else still turns the camera.
 - **Right thumb:** one big Attack button. One press is one blow, and holding it goes on. It turns to the nearest enemy, then to a crystal or a pot, and takes the last few steps when the stick is idle.
 - **Beside the lit anvil, the Shop, a beacon or the golden door** the same button turns blue-green and says what it does: Open, Shop, Light or Enter. An enemy within reach comes first. Walking up to a beacon lights it too, on every device.
-- **Round it, inner ring:** Roll, Heavy, Whirl. **Outer ring:** Fire, Bolt, Swords. A move that is not unlocked yet shows with a lock, and a tap says to unlock it in the Shop. Heavy has a button of its own, because fast tapping would set off a double tap by accident and half a button is easy to miss.
+- **Round it, inner ring:** Roll, Heavy, Whirl. **Outer ring:** Swords above Whirl, then Fire and Bolt, so nothing reaches towards the stick. A move that is not unlocked yet shows with a lock, and a tap says to unlock it in the Shop. Heavy has a button of its own, because fast tapping would set off a double tap by accident and half a button is easy to miss.
 - **Top left:** avatar, health and experience, with the goal under them. **Top right:** menu, time, coins and relics, one under another. **Top centre:** the boss's health and short tips.
 - Tapping the ground, an enemy or an anvil still works. A mouse and keyboard see none of this.
 - **The arrow** stands over the next thing to do. When that is out of sight it goes to the edge of the free part of the screen and turns to point there.
