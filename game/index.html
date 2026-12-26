@@ -28,6 +28,8 @@
     <div id="me"><div id="me-bars"><b id="me-name"></b><div id="me-hp" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100"><i></i><i></i><span id="me-pc"></span></div><div id="me-xp" title="Experience"><i></i></div></div><div id="me-pic"><i id="me-face"></i><div id="me-frame"></div><b id="me-lv" title="Player level"></b></div></div>
     <div id="power"><div id="h-boons"></div></div>
     <div id="skills"></div>
+    <div id="stick" aria-label="Walk" hidden><i></i><i></i><i></i><i></i><div id="nub"></div></div>
+    <button type="button" id="b-hit" aria-label="Attack" hidden></button>
     <button type="button" id="b-roll" aria-label="Roll"><b>Roll</b><small>Space</small></button>
     <div id="keys"><span><b>Left click</b> walk, strike</span><span><b>Right click</b> heavy</span><span><b>Hold and drag</b> turn</span><span><b>Scroll</b> zoom</span></div>
   </div>
@@ -64,7 +66,7 @@
 
   <section id="title" class="over">
     <div class="brand"><h1>Fractura</h1><p>Fight, solve and climb the castle</p>
-      <div id="who"><label for="name">Your name</label><input id="name" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Nickname" /><div id="grade" role="group" aria-label="School level"></div><button type="button" class="big" id="go">Play</button></div><div id="names"></div>
+      <div id="who"><label for="name">Your name</label><input id="name" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Nickname" /><div id="grade" role="group" aria-label="School level"></div><button type="button" class="big" id="go">Play</button><p id="turn">Best with your phone sideways</p></div><div id="names"></div>
       <nav><button type="button" id="b-ranks">Leaderboard</button><button type="button" id="b-sound">Sound: on</button><a href="practice.html#map">Practice</a><a href="practice.html#ledger">For parents</a></nav>
     </div>
     <div id="floors" aria-label="Castle levels"></div>
@@ -134,6 +136,7 @@
   <script src="world/audio.js"></script>
   <script src="world/question.js"></script>
   <script src="world/me.js"></script>
+  <script src="world/pad.js"></script>
   <script src="world/player.js"></script>
   <script src="world/foes.js"></script>
   <script src="world/moves.js"></script>

@@ -372,3 +372,14 @@ Check the SEAB 0008 syllabus document before adding any new topic.
 ## The player panel
 
 Bottom left: a picture of the smith in a diamond frame, the name, a health bar in percent and an experience bar with the player level. There are no hearts on screen. One old heart is 20% of a bar without armour, and armour that used to add a heart says "+20% health". The picture is a photograph of the real model, taken again whenever the cloak, armour or weapon changes. The frames are in the shop under Looks, next to the cloaks: Iron (free), Copper 150, Vine 300, Frost 500, Horned 900, Ember 1400, Storm 2000, Royal 3000, Dragon 5000 coins. They never change a number in the fight.
+
+## Phone and tablet controls
+
+Built for a phone held sideways. Upright works too, and the start screen says sideways is best.
+
+- **Left thumb:** a round stick. A small push walks slowly, a full push runs. Dragging anywhere else still turns the camera.
+- **Right thumb:** one big Attack button. One press is one blow, and holding it goes on. It turns to the nearest enemy, then to a crystal or a pot, and takes the last few steps when the stick is idle.
+- **Beside the lit anvil, the Shop, a beacon or the golden door** the same button turns blue-green and says what it does: Open, Shop, Light or Enter. Enemies come first.
+- **Round it, inner ring:** Roll, Heavy, Whirl. **Outer ring:** Fire, Bolt, Swords, as they are earned. Heavy has a button of its own, because fast tapping would set off a double tap by accident and half a button is easy to miss.
+- **Top left:** avatar, health and experience, with the goal under them. **Top right:** menu, time, coins and relics, one under another. **Top centre:** the boss's health and short tips.
+- Tapping the ground, an enemy or an anvil still works. A mouse and keyboard see none of this.
