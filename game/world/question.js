@@ -3,7 +3,7 @@
    working written underneath line by line. Used by the anvil, the floor puzzles and the boss. */
 (function (g) {
   "use strict";
-  const FW = g.FW, $ = (id) => document.getElementById(id), E = $("quest"), TXT = $("q-text"), W = $("work"), narrow = () => innerWidth < 760;
+  const FW = g.FW, $ = (id) => document.getElementById(id), E = $("quest"), TXT = $("q-text"), W = $("work"), narrow = () => innerWidth < 760 && !FW.screen.low;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   let q = null, shown = "";
   function fill(rift, exam) {
@@ -27,18 +27,25 @@
   // Hints and mistakes are written with the names of the game; in exam wording the exam names take their place.
   const tell = (rift, exam, t) => (exam && rift.kind ? (rift.legend || []).reduce((s, [a, b]) => s.split(a).join(b), String(t)) : t);
   const words = (t) => t.split(/\s+/).length;
-  function show(rift, exam, done, hold) { fill(rift, exam); q = { t: 0, need: Math.max(5, Math.min(8, words(TXT.textContent) * 0.2)), done, hold }; W.innerHTML = shown = ""; E.classList.add("alone"); document.body.dataset.ask = "alone"; FW.audio.place(3); }
-  function dock() { if (!q || q.away) return; how(false); q.away = 0.5; E.classList.replace("alone", "going"); delete document.body.dataset.ask; FW.audio.tick(); }      // the steps come out once it has arrived
-  function back(rift, exam) { fill(rift, exam); }                        // already read: straight to the side
+  function show(rift, exam, done, hold) { fill(rift, exam); q = { t: 0, need: Math.max(5, Math.min(8, words(TXT.textContent) * 0.2)), done, hold }; W.innerHTML = shown = ""; E.classList.add("alone"); document.body.dataset.ask = "alone"; fit(); FW.audio.place(3); }
+  function dock() { if (!q || q.away) return; how(false); q.away = 0.5; E.classList.replace("alone", "going"); if (roomy()) E.style.setProperty("--qf", base() + "rem"); delete document.body.dataset.ask; FW.audio.tick(); }      // the steps come out once it has arrived
+  // The words are as large as the window allows, and get smaller until all of them, and the working under them, can be seen.
+  const roomy = () => innerWidth >= 760 && innerHeight > 520, base = () => Math.max(17, Math.min(23, 7 + innerWidth * 0.0092)) / 16;
+  function fit() {
+    const big = E.classList.contains("alone"), wide = roomy(); E.style.removeProperty("--qf"); if (E.hidden || (wide ? big : innerWidth >= 760 && !FW.screen.low)) return; const was = E.style.transition; E.style.transition = "none"; if (wide) E.style.setProperty("--qf", base() + "rem");
+    for (let f = wide ? base() : big ? 1.2 : 0.96; f > 0.7 && E.scrollHeight > E.clientHeight + 1; f -= 0.03) E.style.setProperty("--qf", f + "rem"); void E.offsetWidth; E.style.transition = was;
+  }
+  addEventListener("resize", () => fit()); new MutationObserver(() => fit()).observe($("coach"), { attributes: true, attributeFilter: ["hidden"] });      // the lesson's own box takes some of the height
+  function back(rift, exam) { fill(rift, exam); fit(); }                        // already read: straight to the side
   function hide() { how(false); q = null; E.hidden = true; E.classList.remove("alone", "going"); delete document.body.dataset.ask; W.innerHTML = shown = ""; }
   function work(rift, step, ask, done) {
-    const html = rift.steps.map((s, i) => (i < step ? `<li class="done"><small>${ask(s)}</small><b>${s.w}</b></li>` : i === step && !done ? `<li class="now"><small>${ask(s)}</small></li>` : "")).join(""); if (shown !== html) W.innerHTML = shown = html;
+    const html = rift.steps.map((s, i) => (i < step ? `<li class="done"><small>${ask(s)}</small><b>${s.w}</b></li>` : i === step && !done ? `<li class="now"><small>${ask(s)}</small></li>` : "")).join(""); if (shown !== html) W.innerHTML = shown = html, fit();
   }
-  function update(dt) { if (!q) return; if (q.away) { if ((q.away -= dt) <= 0) { const d = q.done; q = null; E.classList.remove("going"); if (d) d(); } return; } if (!H.hidden) return; q.t += dt; $("q-bar").style.setProperty("--f", Math.min(1, q.t / q.need)); if (q.t >= q.need && !q.hold) dock(); }
+  function update(dt) { if (!q) return; if (q.away) { if ((q.away -= dt) <= 0) { const d = q.done; q = null; E.classList.remove("going"); if (d) d(); fit(); } return; } if (!H.hidden) return; q.t += dt; $("q-bar").style.setProperty("--f", Math.min(1, q.t / q.need)); if (q.t >= q.need && !q.hold) dock(); }
   const visible = (on) => (E.style.visibility = on ? "" : "hidden");
   // How much room the card takes: from the left on wide screens, from the top on phones.
   // Worked out from where it will settle, not from where it is, so the camera does not chase it while it slides.
-  const side = () => (E.hidden || q || narrow() ? 0 : 16 + Math.max(230, Math.min(330, innerWidth * 0.24))), top = () => (E.hidden || q || !narrow() ? 0 : Math.min(E.offsetHeight + 60, E.getBoundingClientRect().bottom));
+  const side = () => (E.hidden || q || narrow() ? 0 : FW.screen.low ? FW.screen.l + 20 + E.offsetWidth : 16 + Math.max(230, Math.min(460, innerWidth * 0.27))), top = () => (E.hidden || q || !narrow() ? 0 : Math.min(E.offsetHeight + 60, E.getBoundingClientRect().bottom));
   E.addEventListener("click", dock);
   FW.ask = { how, key, tell, show, back, hide, dock, work, update, visible, side, top, reading: () => !!q, esc };
 })(window);
