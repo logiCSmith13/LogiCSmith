@@ -258,7 +258,7 @@ body.low #banner { top: calc(var(--vh) * 22); } body.low #banner b { font-size: 
 body.low #rune { left: calc(var(--lx) + var(--qw) + 8px) !important; width: calc(100vw - var(--lx) - var(--qw) - 8px - var(--rx)) !important; right: auto; }
 body.low:has(#rune:not([hidden])) { --qw: clamp(230px, 37vw, 320px); } body.low:has(#rune:not([hidden])) #quest:not(.alone) { max-height: calc(var(--vh) * 100 - 28px - 118px * var(--pad) - var(--safe-t) - var(--safe-b)); padding: 6px 10px; line-height: 1.24; } body.low #r-ask { font-size: 1.1rem; }
 @media (max-width: 700px) and (orientation: portrait) { #quest:not(.alone) #work li:not(.done) { display: none; } }
-@media (max-width: 759px) and (orientation: portrait) { .klabel.end { width: min-content; line-height: 1.08; text-align: right; padding: 2px 6px; } }
+@media (max-width: 759px) and (orientation: portrait) { .klabel.end { width: min-content; white-space: normal; line-height: 1.08; text-align: right; padding: 2px 6px; } }
 /* Upright: the level's name comes in under the goal, not over it. */
 @media (max-width: 700px) and (orientation: portrait) { body.pad:not(:has(#bosshp:not([hidden]))) #banner { top: calc(158px + var(--safe-t)); } body.pad:not(:has(#bosshp:not([hidden]))):has(#banner:not([hidden])) #tip { top: calc(262px + var(--safe-t)) !important; } }
 body.low #tip { max-width: min(300px, 36vw); }
