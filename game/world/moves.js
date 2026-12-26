@@ -29,11 +29,11 @@
   ];
   // Each unlock hits harder than the one before and takes longer to come back. On one enemy, in light blows: 1.3, 2.8, 3.4, 4.8. tests/powers.js checks it.
   const SKILLS = [
-    { id: "heavy", name: "Heavy strike", key: "RMB", say: "Right click", relics: 0, cd: 1.5, text: "2.4× damage. Breaks shields." },
-    { id: "sweep", name: "Whirl", key: "Q", relics: 2, cd: 5, text: "Hits every enemy around you.", ups: [2, 3, 4], more: "25% more damage", last: "They bleed." },
-    { id: "fire", name: "Fire burst", key: "R", relics: 4, cd: 10, text: "Burns every enemy around you.", ups: [3, 4, 5], more: "Wider ring", last: "They keep burning." },
-    { id: "chain", name: "Chain lightning", key: "C", relics: 5, cd: 14, text: "Lightning hits up to 5 enemies.", ups: [3, 5, 7], more: "1 extra bolt", last: "They get shocks." },
-    { id: "swords", name: "Dark swords", key: "V", relics: 7, cd: 18, text: "5 swords chase enemies far away.", ups: [4, 6, 8], more: "20% more damage", last: "They are poisoned." },
+    { id: "heavy", tag: "Heavy", name: "Heavy strike", key: "RMB", say: "Right click", relics: 0, cd: 1.5, text: "2.4× damage. Breaks shields." },
+    { id: "sweep", tag: "Whirl", name: "Whirl", key: "Q", relics: 2, cd: 5, text: "Hits every enemy around you.", ups: [2, 3, 4], more: "25% more damage", last: "They bleed." },
+    { id: "fire", tag: "Fire", name: "Fire burst", key: "R", relics: 4, cd: 10, text: "Burns every enemy around you.", ups: [3, 4, 5], more: "Wider ring", last: "They keep burning." },
+    { id: "chain", tag: "Bolt", name: "Chain lightning", key: "C", relics: 5, cd: 14, text: "Lightning hits up to 5 enemies.", ups: [3, 5, 7], more: "1 extra bolt", last: "They get shocks." },
+    { id: "swords", tag: "Swords", name: "Dark swords", key: "V", relics: 7, cd: 18, text: "5 swords chase enemies far away.", ups: [4, 6, 8], more: "20% more damage", last: "They are poisoned." },
   ];
   // Relics also make a move stronger, three times. The third time it leaves something behind: a share of the enemy's full health on every tick, less on big and crowned ones.
   // The castle has 19 levels with 4 relics each. All unlocks (18) and all upgrades (54) cost 72, so 4 may be missed.
@@ -137,7 +137,7 @@
 
   // ---- buttons on the play screen ----
   const ICON = { heavy: '<path d="M5 19 14 10M11 5l8 8-3 3-8-8z"/>', sweep: '<path d="M20 12a8 8 0 1 1-4-7M16 1v5h5"/>', fire: '<path d="M12 21c-4 0-6-3-6-6 0-4 4-5 4-10 4 2 3 5 5 7 1-1 1-2 1-3 2 2 3 4 3 6 0 4-3 6-7 6z"/>', chain: '<path d="M13 2 5 13h6l-2 9 10-13h-7z"/>', swords: '<path d="M4 20 17 7V3h-4L3 14M14 17l3 3M20 14l-9-9"/>' }, icon = (id) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[id]}</svg>`;
-  let bar, els = {}; function buttons() { bar = document.getElementById("skills"); bar.innerHTML = ""; els = {}; SKILLS.filter((s) => has(s.id)).forEach((s) => { const e = document.createElement("button"); e.type = "button"; e.title = `${s.name}. ${s.text}`; e.dataset.skill = s.id; e.setAttribute("aria-label", s.name); e.innerHTML = icon(s.id) + `<small>${s.key}</small><i></i>`; e.addEventListener("pointerdown", (q) => { q.preventDefault(); api.use(s.id); }); bar.appendChild(e); els[s.id] = e; }); }
+  let bar, els = {}; function buttons() { bar = document.getElementById("skills"); bar.innerHTML = ""; els = {}; SKILLS.filter((s) => has(s.id)).forEach((s) => { const e = document.createElement("button"); e.type = "button"; e.title = `${s.name}. ${s.text}`; e.dataset.skill = s.id; e.setAttribute("aria-label", s.name); e.innerHTML = icon(s.id) + `<small>${matchMedia("(pointer: coarse)").matches ? s.tag : s.key}</small><i></i>`; e.addEventListener("pointerdown", (q) => { q.preventDefault(); api.use(s.id); }); bar.appendChild(e); els[s.id] = e; }); }
   function paint() { Object.keys(els).forEach((k) => { const f = Math.ceil(((cds[k] || 0) / by(SKILLS, k).cd) * 40) / 40, e = els[k]; if (e._f !== f) { e._f = f; e.style.setProperty("--cd", f); e.classList.toggle("cool", f > 0); } }); }
   const nextMove = () => SKILLS.find((s) => !has(s.id));
   Object.assign(FW, { moves: { WEAPONS, ARMOUR, SKILLS, icon, init, weapon, dmg, armour, hearts, has, use, cast, special, update, buttons, bite, harm, keen, sharp, fell, fresh, power, powerOf, need, needOf, lack, plus, title, about, next, upgrades, wear, outfit, PLUS, COST, nextMove, up, TOP, upCost, raise, canSpend, afflict, boost, reach, cds, shots } });
