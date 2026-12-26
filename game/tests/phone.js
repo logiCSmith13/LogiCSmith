@@ -24,6 +24,8 @@ const root = path.join(__dirname, ".."), page = "file://" + path.join(root, "ind
           document.querySelectorAll("#hud button, #stick").forEach((q) => { const t = q.getBoundingClientRect(); if (t.width && Math.hypot((r.left + r.right - t.left - t.right) / 2, (r.top + r.bottom - t.top - t.bottom) / 2) < t.width / 2) bad.push("arrow on " + (q.dataset.skill || q.id)); });
         } return bad;
       }); assert.deepEqual(bad, [], n + ": " + bad.join()); await shot(n + "-play");
+      // He stays in the middle, whichever way the view is turned, standing and running.
+      const off = await p.evaluate(() => { const T = FW.test, pl = FW.player.pl, bad = [], tall = innerWidth < innerHeight; for (let c = 0; c < 4; c++) { const I = FW.realm.ISLES[c], s = FW.realm.nearest(I.x, I.z, 5); for (let a = 0; a < 6; a++) { FW.player.teleport(s[0], s[1]); FW.player.cam.auto = 0; FW.player.cam.yaw = a * 1.047; for (let i = 0; i < 40; i++) { FW.player.cam.auto = 0; FW.pad.stick.x = i > 28 ? 1 : 0; T.tick(1 / 30); FW.foes.scatter(); if (i < 26) continue; const v = pl.pos.clone().setY(1).project(T.camera), x = (v.x + 1) / 2, y = (1 - v.y) / 2; if (Math.abs(x - 0.5) > (i > 28 ? 0.09 : 0.02) || Math.abs(y - (tall ? 0.45 : 0.5)) > 0.06) { bad.push([c, a, i, x.toFixed(2), y.toFixed(2)].join()); break; } } FW.pad.stick.x = 0; } } return bad; }); assert.deepEqual(off, [], n + ": he leaves the middle: " + off.slice(0, 5).join(" | "));
       // The X stays at the top of the Shop, however far down the list is.
       await p.tap("#b-menu"); await run(3); await p.evaluate(() => { document.querySelector("#menu .sheet").scrollTop = 9999; }); const r = await p.locator("#menu .x").boundingBox(); assert(r.y >= 0 && r.y + r.height < 90 && r.width >= 38, n + ": the X is in view: " + JSON.stringify(r)); await shot(n + "-shop"); await p.tap("#menu .x"); await run(3); assert.equal(await p.evaluate(() => FW.test.S.mode), "play", n + ": X leaves the Shop"); assert.deepEqual(errs, []); await c.close();
     }),
@@ -33,6 +35,14 @@ const root = path.join(__dirname, ".."), page = "file://" + path.join(root, "ind
       const got = await p.evaluate(() => { const Q = FW.quests.Q[1], T = FW.test, pl = FW.player.pl, res = [Q.kind, Q.state]; for (const o of Q.items || []) { const s = FW.realm.nearest(o.x + (36 - o.x) * 0.45, o.z * 0.55, 5); FW.player.teleport(s[0], s[1]); FW.foes.scatter(); let i = 0; for (; i < 120 && !o.on && Q.lap === 1; i++) { const a = pl.pos.clone().project(T.camera), e = new THREE.Vector3(o.x, 0, o.z).project(T.camera), dx = (e.x - a.x) * innerWidth, dy = -(e.y - a.y) * innerHeight, l = Math.hypot(dx, dy) || 1; FW.pad.stick.x = dx / l; FW.pad.stick.y = dy / l; T.tick(1 / 30); FW.foes.scatter(); } res.push(o.on || Q.lap > 1); FW.pad.stick.x = FW.pad.stick.y = 0; } return res; });
       assert.deepEqual(got, ["relay", "run", true, true, true]); assert.deepEqual(errs, []); await c.close();
     })(),
+    ...[...SIZES, ["android-up", 360, 656], ["android-side", 640, 264]].map(async ([n, w, h]) => {
+      // Puzzles on the floor, solved to the end: at every step the words leave the floor its room, and no answer is under anything.
+      const bad = []; for (const [k, lv] of [["smash", 0], ["smash", 2], ["path", 2], ["pen", 2]]) {
+        const { c, p, errs, go, shot } = await open(w, h, { ...base, stage: 1 }); await go(); await p.evaluate(require("./kit.js")); const steps = await p.evaluate(([k, lv]) => KIT.floor(1, k, lv), [k, lv]);
+        for (let i = 0; i < steps; i++) { const r = await p.evaluate(() => KIT.floorLook()); await shot(`${n}-floor-${k}${lv}-${i + 1}`); r.bad.forEach((t) => bad.push(`${k}${lv} step ${i + 1}: ${t}`)); if (r.end > (w > h ? 0.46 : h < 600 ? 0.46 : 0.38)) bad.push(`${k}${lv} step ${i + 1}: the words take ${Math.round(r.end * 100)}%`); if (!(await p.evaluate(() => KIT.floorStep()))) { bad.push(`${k}${lv} step ${i + 1}: not solved`); break; } }
+        if (errs.length) bad.push(errs[0]); await c.close();
+      } assert.deepEqual(bad, [], n + ": " + bad.join(" | "));
+    }),
     (async () => {
       // The first lesson, both ways up: the question and the picture can be seen at every step.
       await Promise.all(SIZES.map(async ([n, w, h]) => { const { c, p, errs, run, shot } = await open(w, h, null); await p.tap("#go"); await p.evaluate(() => FW.story.skip()); await run(30); await p.tap("#quest"); await run(45);
