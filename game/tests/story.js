@@ -25,7 +25,7 @@ async function fall(b, LV, how) {
     while (S.mode !== "end" && t < 60) { sec(0.25); t += 0.25; const l = FW.story.on() && FW.story.line(); if (l && l !== seen[seen.length - 1]) { seen.push(l); if (l === FW.story.FLOOR.tell[0]) { const q = JSON.parse(localStorage.getItem("fractura.save.v1")).isle1; saved = [q.top, q.told]; } if (how === "skip") FW.story.skip(); } if (B.state === "dying") g++; }
     return { t, seen, saved, state: B.state, dying: g, foes: FW.foes.list.length, panel: !document.getElementById("ending").hidden, cine: document.getElementById("cine").hidden, head: document.getElementById("e-head").textContent, want: [FW.story.FLOOR.last].concat(FW.story.FLOOR.tell.map((x) => x.say || x)) };
   }, [LV, how]);
-  assert.equal(r.state, "dead"); assert(r.panel && r.cine, "the panel comes at the end"); assert.equal(r.head, `Level ${LV} cleared!`); assert.equal(r.foes, 0); assert.deepEqual(r.saved, [Math.min(LV > 5 ? 14 : 5, LV + 1), [0, LV]], "the win is saved before the story");
+  assert.equal(r.state, "dead"); assert(r.panel && r.cine, "the panel comes at the end"); assert.equal(r.head, `Level ${LV} cleared!`); assert.equal(r.foes, 0); assert.deepEqual(r.saved, [Math.min(LV > 5 ? 15 : 5, LV + 1), [0, LV]], "the win is saved before the story");
   if (how === "skip") { assert(r.t < 12, "skipping is quick: " + r.t); await p.context().close(); return; }
   assert.deepEqual(r.seen.slice(0, 4), r.want, "every line, in order"); assert(r.t < 34, "not too long: " + r.t); for (const l of r.want) assert(l.split(" ").length <= 15, "too wordy: " + l); assert(r.want.join(" ").split(" ").length <= 48, "too much to read on level " + LV);
   // Every line fits every screen, clear of the Skip button.
@@ -33,6 +33,6 @@ async function fall(b, LV, how) {
   await p.context().close(); console.log(`level ${LV}: ${r.want.join(" ").split(" ").length} words, ${r.t.toFixed(0)} s`);
 }
 (async () => {
-  const b = await pw.chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }), jobs = [() => waking(b)]; for (const l of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]) for (const how of ["watch", "skip"]) jobs.push(() => fall(b, l, how));
+  const b = await pw.chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }), jobs = [() => waking(b)]; for (const l of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]) for (const how of ["watch", "skip"]) jobs.push(() => fall(b, l, how));
   const only = process.env.ONLY; const list = only ? jobs.slice(+only, +only + 1) : jobs; await Promise.all([0, 1].map(async () => { while (list.length) await list.shift()(); })); assert.deepEqual(errs, []); console.log("story ok"); await b.close();
 })().catch((e) => { console.error("FAIL", String(e.stack).slice(0, 900)); process.exit(1); });

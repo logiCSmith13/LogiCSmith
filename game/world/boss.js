@@ -20,7 +20,7 @@
   }
   function pose(dt) {
     const f = B.fall, e = f * f * (3 - 2 * f), r = B.rise, sway = Math.sin(B.t * 0.9), flinch = Math.max(0, B.flinch || 0), up = (m.float ? 1.4 + Math.sin(B.t * 1.3) * 0.35 : 0) + (BO.lift || 0);
-    m.o.position.set(home.x + (1 - r) * Math.sin(B.t * 30) * 0.05 * (r > 0 ? 1 : 0) + Math.sin(B.t * 40) * flinch * 0.16, -14 + r * (12.5 + up) + e * 1.2 - B.sink, home.z + e * 2.6 - flinch * 1.1 - B.away); m.o.rotation.set(e * 1.18 - B.over + sway * 0.02 * (1 - e) - flinch * 0.22, B.spin, sway * 0.02 * (1 - e)); m.o.visible = r > 0.001; aura.visible = m.o.visible; aura.material.uniforms.uK.value = r * (1 - e) * (1 + flinch * 0.6);
+    m.o.position.set(home.x + (1 - r) * Math.sin(B.t * 30) * 0.05 * (r > 0 ? 1 : 0) + Math.sin(B.t * 40) * flinch * 0.16, -14 + r * (12.5 + up) + e * 1.2 - B.sink, home.z + e * 2.6 - flinch * 1.1 - B.away); m.o.rotation.set(e * 1.18 - B.over + sway * 0.02 * (1 - e) - flinch * 0.22, B.spin, sway * 0.02 * (1 - e)); m.o.visible = r > 0.001; aura.visible = m.o.visible; aura.material.uniforms.uK.value = r * (1 - e) * (1 + flinch * 0.6) * (1 - (B.dim || 0));
     const cast = B.cast > 0 ? Math.sin((1 - B.cast) * Math.PI) : 0; if (B.cast > 0) B.cast -= dt * 1.1; m.move({ t: B.t, sway, e, cast, flinch, free: B.free }); if (B.flinch > 0) B.flinch -= dt * 1.8;
   }
   const cp = new T.Vector3(), corePos = () => { m.o.updateMatrixWorld(true); return m.core.getWorldPosition(cp); };

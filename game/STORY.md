@@ -2,7 +2,7 @@
 
 The castle is a prison for 19 ancient beings. You wake up at the bottom with no memory. The only way out is up.
 
-**Status.** Floors 1 to 14 are built, with their scenes. `world/release.js` says how many of them the public can play. Floors 15 to 19 are written here and not built yet.
+**Status.** Floors 1 to 15 are built, with their scenes. `world/release.js` says how many of them the public can play. Floors 16 to 19 are written here and not built yet.
 
 ## Rules for telling it
 - One line on screen at a time. No line is longer than 15 words.
