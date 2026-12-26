@@ -7,7 +7,7 @@ async function open(b, isle, more) {
   const c = await b.newContext({ viewport: { width: 1000, height: 600 } }), p = await c.newPage(); p.on("pageerror", (e) => errs.push(e.message));
   await p.addInitScript((sv) => { if (!localStorage.getItem("fractura.save.v1")) localStorage.setItem("fractura.save.v1", sv); const t = setInterval(() => { if (window.FW) FW.manual = true; if (window.FW && FW.test) { clearInterval(t); window.sec = (s) => { for (let i = 0; i < s * 60; i++) FW.test.tick(1 / 60); }; } }, 1); }, JSON.stringify(Object.assign({ isle1: isle }, more)));
   p.ready = () => p.waitForFunction(() => window.sec && FW.test); p.shot = async (n) => { if (!shots) return; await p.evaluate(() => FW.test.render()); await p.screenshot({ path: path.join(shots, n + ".png") }); };
-  p.reload2 = async (sel) => { await p.evaluate(() => (window.old = 1)); await p.evaluate((s) => document.querySelector(s).click(), sel); await p.waitForFunction(() => !window.old && window.sec); }; await p.goto(url); await p.ready(); return p;
+  p.reload2 = async (sel) => { await p.evaluate(() => (window.old = 1)); await p.evaluate((s) => document.querySelector(s).click(), sel); await p.waitForFunction(() => !window.old && window.sec, null, { timeout: 30000 }); }; await p.goto(url); await p.ready(); return p;
 }
 async function powers(b) {
   const p = await open(b, { top: 1, stage: 0 }); await p.evaluate(() => (document.getElementById("go").click(), (FW.story.skip(), FW.lesson.skip())));
@@ -109,7 +109,7 @@ async function lateShop(b) {                                          // the end
   await p.click("#e-shop"); await p.keyboard.press("Escape"); assert(await p.isVisible("#ending"), "Escape leads back too"); await p.reload2("#e-go"); assert.deepEqual(await p.evaluate(() => [FW.test.LV, FW.test.save.moves, FW.test.save.plus.hammer]), [3, ["sweep"], 1], "what was bought comes along"); await p.context().close(); console.log("late shop ok");
 }
 async function faces(b) {                                              // the picture follows the gear: a new one for every armour and every weapon put on in the shop, and each shop card shows its own
-  const p = await open(b, { top: 13, tide: 1, stage: 1, told: [0], armours: ["cloth"], weapons: ["hammer"] }, {}); await p.evaluate(() => (document.getElementById("go").click(), FW.story.skip(), FW.lesson.skip()));
+  const p = await open(b, { top: 14, tide: 1, stage: 1, told: [0], armours: ["cloth"], weapons: ["hammer"] }, {}); await p.evaluate(() => (document.getElementById("go").click(), FW.story.skip(), FW.lesson.skip()));
   const r = await p.evaluate(() => { const A = FW.moves.ARMOUR.map((k) => k.id), W = FW.moves.WEAPONS.map((k) => k.id), s = FW.test.save, face = () => document.getElementById("me-face").style.backgroundImage, seen = [], cards = []; s.armours = A; s.weapons = W; document.getElementById("b-menu").click();
     [["armour", A.slice(1)], ["weapons", W.slice(1)]].forEach(([tab, ids]) => { document.querySelector(`[data-tab=${tab}]`).click(); document.querySelectorAll("#shop .shot").forEach((i) => cards.push(i.style.backgroundImage)); ids.forEach((id) => { document.querySelector(`#shop [data-id=${id}]`).click(); seen.push(face()); }); }); return { n: A.length + W.length, seen: new Set(seen).size, cards: new Set(cards).size, on: [s.armour, s.weapon, A.pop(), W.pop()] }; });
   assert.deepEqual([r.seen, r.cards, r.on[0], r.on[1]], [r.n - 2, r.n, r.on[2], r.on[3]]); await p.context().close(); console.log("faces ok", r.n);
@@ -133,7 +133,7 @@ async function jumps(b) {                                              // a 9 is
 }
 async function reach(b) {                                              // a tall castle scrolls: every level can be clicked on a short window, and the name Test wears gear that fits the level it opens
   const p = await open(b, { top: 1 }); p.setDefaultTimeout(9000); p.setDefaultNavigationTimeout(30000); await p.addInitScript(() => localStorage.setItem("fractura.lab", "1")); await p.goto(url); await p.ready(); await p.evaluate(() => (window.old = 1)); await p.fill("#name", "Test"); await p.click("#go"); await p.waitForFunction(() => !window.old && window.sec && FW.test); await p.goto(url); await p.ready();
-  const n = await p.evaluate(() => FW.THEMES.length); assert(n >= 13); for (const h of [600, 380]) { await p.setViewportSize({ width: 1000, height: h }); for (const k of [n, 7, 1]) await p.click(`[data-floor='${k}']`, { trial: true }); }
+  const n = await p.evaluate(() => FW.THEMES.length); assert(n >= 14); for (const h of [600, 380]) { await p.setViewportSize({ width: 1000, height: h }); for (const k of [n, 7, 1]) await p.click(`[data-floor='${k}']`, { trial: true }); }
   for (const k of [n, 2]) { await p.reload2(`[data-floor='${k}']`); const g = await p.evaluate(() => [FW.test.LV, FW.moves.power(), FW.moves.needOf(FW.test.LV)]); assert.equal(g[0], k); assert(g[1] >= g[2] && g[1] < g[2] + 20, "Test gear fits the level: " + g); await p.goto(url); await p.ready(); } await p.context().close();
 }
 async function back(b) {                                               // going back to a cleared level: its enemies keep up with whatever is worn, so best times stay fair, and nothing changes for gear that is no better than on the first visit

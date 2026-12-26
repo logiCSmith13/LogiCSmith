@@ -12,6 +12,7 @@
     { id: "night", name: "Nightfall", dmg: 2.5, speed: 1.05, text: "3rd hit: 3 swords chase enemies." },
     { id: "dawn", name: "Dawnbreaker", dmg: 3.1, speed: 1.15, text: "3rd hit: a ring of fire around you." },
     { id: "comet", name: "Starfall", dmg: 3.8, speed: 1.1, text: "3rd hit: a star falls on your enemy." },
+    { id: "prism", name: "Prism Edge", dmg: 4.6, speed: 1.12, text: "3rd hit: 3 rays of light cut through." },
   ];
   const pct = (k) => Math.round((k - 1) * 100); 
   const ARMOUR = [
@@ -22,6 +23,7 @@
     { id: "titan", name: "Titanbone", def: 0.6, hearts: 2, text: "" },
     { id: "clock", name: "Clockwork Plate", def: 0.7, hearts: 3, text: "" },
     { id: "thunder", name: "Thunder Plate", def: 0.76, hearts: 4, text: "" },
+    { id: "mirror", name: "Mirror Mail", def: 0.82, hearts: 5, text: "" },
   ];
   // Each unlock hits harder than the one before and takes longer to come back. On one enemy, in light blows: 1.3, 2.8, 3.4, 4.8. tests/powers.js checks it.
   const SKILLS = [
@@ -35,15 +37,15 @@
   // The castle has 19 levels with 4 relics each. All unlocks (18) and all upgrades (54) cost 72, so 4 may be missed.
   const TOP = 3, AIL = { sweep: { ticks: 3, hex: "#ff3a4a" }, fire: { ticks: 4, hex: "#ff8a2c" }, chain: { ticks: 5, hex: "#8fe0ff" }, swords: { ticks: 6, hex: "#7dff6a" } }, SHARE = 0.05, SHARE_BIG = 0.025, BEAT = 0.8;
   const by = (list, id) => list.find((x) => x.id === id) || list[0], cds = {}, shots = [], fx = []; let api, scene, save;
-  // Gear grows in small steps, so nearly every level cleared buys one. Each piece goes to +3, and then the next piece can be bought: 28 steps for weapons, 28 for armour.
+  // Gear grows in small steps, so nearly every level cleared buys one. Each piece goes to +3, and then the next piece can be bought: 32 steps for weapons, 32 for armour.
   // COST is the whole economy: the price of each step. tests/campaign.js plays through it and counts the clears.
-  const PLUS = 3, COST = [0, 350, 600, 750, 950, 1150, 1450, 1750, 2050, 2350, 2500, 2750, 3000, 3300, 3600, 3900, 4200, 4500, 4800, 5100, 5400, 5700, 6000, 6300, 6600, 6900, 7200, 7500]; [WEAPONS, ARMOUR].forEach((l) => l.forEach((k, i) => (k.price = COST[i * (PLUS + 1)])));
+  const PLUS = 3, COST = [0, 350, 600, 750, 950, 1150, 1450, 1750, 2050, 2350, 2500, 2750, 3000, 3300, 3600, 3900, 4200, 4500, 4800, 5100, 5400, 5700, 6000, 6300, 6600, 6900, 7200, 7500, 7800, 8100, 8400, 8700]; [WEAPONS, ARMOUR].forEach((l) => l.forEach((k, i) => (k.price = COST[i * (PLUS + 1)])));
   // POWER is what a level asks for. Every gear step is worth 5 and every experience level 2. Under it, blows glance off and hits hurt more, a little at first and then a lot.
-  const STEP = 25, HARD = [1, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2, 2.1, 2.2], needOf = (n) => STEP * (n - 1);      // the same step up for every level, so every level costs the same 2 to 3 repeats
+  const STEP = 25, HARD = [1, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2, 2.1, 2.2, 2.3], needOf = (n) => STEP * (n - 1);      // the same step up for every level, so every level costs the same 2 to 3 repeats
   // Going back to a level that is already cleared, for a bounty or a better time: its enemies grow with the weapon and armour that are worn right now,
   // so nothing falls to one blow and best times stay fair. FIRST: what a smith deals, and the share of harm the armour stops, on first reaching each level.
   // Better gear still brings its speed, its health and its trick. Gear no better than on the first visit changes nothing. Worked out at every blow, so a change of gear in the middle of a level changes it too.
-  const FIRST = [[1, 0], [1.16, 0.03], [1.44, 0.09], [1.69, 0.23], [1.98, 0.29], [2.28, 0.41], [2.76, 0.5], [3.14, 0.59], [3.81, 0.6], [4.1, 0.69], [4.77, 0.73], [5.62, 0.79], [6.43, 0.82]], first = () => FIRST[Math.min(api.level, FIRST.length) - 1], back = () => (save.told || []).includes(api.level) && lack() <= 0;
+  const FIRST = [[1, 0], [1.16, 0.03], [1.44, 0.09], [1.69, 0.23], [1.98, 0.29], [2.28, 0.41], [2.76, 0.5], [3.14, 0.59], [3.81, 0.6], [4.1, 0.69], [4.77, 0.73], [5.62, 0.79], [6.43, 0.82], [7.36, 0.82]], first = () => FIRST[Math.min(api.level, FIRST.length) - 1], back = () => (save.told || []).includes(api.level) && lack() <= 0;
   const keen = () => { if (!back()) return 1; const r = (weapon().dmg * (1 + 0.06 * plus(weapon())) * might()) / first()[0]; return r <= 1 ? 1 : (1 + 0.25 * Math.min(1, (r - 1) / 0.4)) * Math.pow(r, 0.95); }, sharp = () => { if (!back()) return 1; const r = (1 - first()[1]) / (1 - guard(armour(), plus(armour()))); return r <= 1 ? 1 : (1 + 0.15 * Math.min(1, (r - 1) / 0.4)) * Math.pow(r, 0.9); };
   const LV = () => g.FracturaMastery.level(g.FracturaMastery.state().xp), might = () => 1 + 0.03 * (LV() - 1), plus = (k) => save.plus[k.id] || 0, dmg = () => weapon().dmg * (1 + 0.06 * plus(weapon())) * might() * bite() * (1 + 0.1 * help()) / keen();      // every experience level: 3% more damage
   const weapon = () => by(WEAPONS, save.weapon), armour = () => by(ARMOUR, save.armour), guard = (k, p) => k.def + 0.03 * p, hearts = () => 5 + armour().hearts, has = (id) => id === "heavy" || save.moves.includes(id);
@@ -66,7 +68,7 @@
   // Takes the step. The coins are the caller's business.
   function wear(u) { if (!save[u.own].includes(u.item.id)) save[u.own].push(u.item.id); save.plus[u.item.id] = u.plus; save[u.key] = u.item.id; }
   // For the name Test: gear for the level, so every level plays the way it does for a student who has just reached it. Strong gear from a high level is taken off again on a low one. What is bought after that stays until the level changes.
-  const STARS = [1, 4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17];      // the experience level tests/campaign.js has on reaching each level
+  const STARS = [1, 4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18];      // the experience level tests/campaign.js has on reaching each level
   function outfit(n) { if (save.fit !== n) { save.fit = n; g.FracturaMastery.state().xp = 50 * Math.pow(STARS[Math.min(n, STARS.length) - 1] - 1, 2); Object.assign(save, { weapon: "hammer", weapons: ["hammer"], armour: "cloth", armours: ["cloth"], plus: {} }); } for (let i = 0; i < 90 && lack() > 0; i++) { const u = upgrades()[0]; if (!u) return; wear(u); } }
   function init(a) { api = a; scene = a.scene; save = a.save; const p = save.plus && typeof save.plus === "object" ? save.plus : {}; save.plus = {}; WEAPONS.concat(ARMOUR).forEach((k) => { if (Number.isInteger(p[k.id]) && p[k.id] > 0) save.plus[k.id] = Math.min(PLUS, p[k.id]); }); const q = save.up && typeof save.up === "object" ? save.up : {}; save.up = {}; SKILLS.forEach((k) => { if (k.ups && has(k.id) && Number.isInteger(q[k.id]) && q[k.id] > 0) save.up[k.id] = Math.min(TOP, q[k.id]); }); }
 
@@ -97,6 +99,11 @@
     if (!swordG) { const v = new FW.Vox(0.075); v.box(0, 0, -9, 0, 0, 7, [0x2b1d4d, 0x3a2768]).box(-1, 0, -7, 1, 0, 3, [0x2b1d4d, 0x3a2768]).box(0, 1, -8, 0, 1, 5, 0x9a5cff, { glow: 0.8 }).box(-3, 0, 4, 3, 0, 4, 0x6b4bb0).box(0, 0, 5, 0, 0, 8, 0x15101f); swordG = v.geometry(-0.5, 0, -0.5); }
     FW.audio.blades(); const used = new Set(); for (let i = 0; i < count; i++) { const a = pl.face + (i - (count - 1) / 2) * 0.5, m = new T.Mesh(swordG, G.solid), n = near(pl.pos.x, pl.pos.z, 13, used)[0] || near(pl.pos.x, pl.pos.z, 13)[0]; if (n) used.add(n); m.position.set(pl.pos.x + Math.sin(a) * 0.9, 1.5, pl.pos.z + Math.cos(a) * 0.9); scene.add(m); shots.push({ m, a, n, dmg, id, t: 0, wait: 0.12 + i * 0.07 }); }
   }
+  const rayGeo = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5);
+  function rays(x, z, face, dmg) {                                       // light goes into the blade white and comes out in three colours. Each ray goes through everything in its way
+    const hit = new Set(), L = 8; FW.audio.chime(); [[-0.42, 4, 0.5, 1.9], [0, 3, 3, 3.4], [0.42, 0.5, 2.6, 4]].forEach(([k, ...c]) => { const a = face + k, sx = Math.sin(a), sz = Math.cos(a), mat = new T.MeshBasicMaterial({ color: new T.Color(...c), transparent: true, opacity: 0, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false }), o = new T.Group(); [0, 1].forEach((r) => { const m = new T.Mesh(rayGeo, mat); m.rotation.z = r * 1.57; o.add(m); }); o.position.set(x + sx * 0.6, 1.1, z + sz * 0.6); o.rotation.y = a; show(o, 0.42, (t) => { mat.opacity = 0.8 * (1 - t * t); o.scale.set(0.34 * (1 - t * 0.7), 0.34 * (1 - t * 0.7), L * Math.min(1, t * 5)); });
+      near(x, z, L).forEach((n) => { const dx = n.x - x, dz = n.z - z, u = dx * sx + dz * sz; if (u < -0.3 || Math.abs(dx * sz - dz * sx) > 0.6 + n.K.body || hit.has(n)) return; hit.add(n); api.burst(P.set(n.x, 1.1, n.z), "#ffffff", 10, 5); FO().hurt(n, dmg, x, z, true); }); });
+  }
   let starG; function meteor(dmg) {                                     // a star comes down on the nearest enemy, and on whoever stands beside it
     const n = near(pl.pos.x, pl.pos.z, 9)[0]; if (!n) return; if (!starG) { const v = new FW.Vox(0.13), o = { glow: 0.9 }; for (let a = -7; a <= 7; a++) for (let b = -7; b <= 7; b++) { const t = Math.atan2(a, b), e = Math.hypot(a, b), r = 3 + 4 * Math.pow(Math.abs(Math.cos(t * 2.5)), 2.2); if (e <= r) v.box(a, b, e < 3 ? -1 : 0, a, b, e < 3 ? 1 : 0, e < 2.4 ? 0xffffff : [0x9fd8ff, 0xc4e8ff], o); } starG = v.geometry(-0.5, -0.5, -0.5); }
     const m = new T.Mesh(starG, G.solid), k = Math.random() < 0.5 ? 1 : -1; let hit = false; show(m, 0.5, (t) => { const e = t * t; m.position.set(n.x + k * 4 * (1 - e), 1 + 9 * (1 - e), n.z - 3 * (1 - e)); m.rotation.z = t * 9; if (t < 1) api.burst(m.position, "#bfe4ff", 2, 2); else if (!hit) { hit = true; api.burst(m.position, "#dff2ff", 36, 9); FW.audio.slam(); near(m.position.x, m.position.z, 2.3).forEach((q) => FO().hurt(q, dmg, m.position.x, m.position.z, true)); } }); FW.audio.chime();
@@ -115,7 +122,7 @@
     FO().list.slice().forEach((n) => { if (!(n.burn > 0)) return; n.burn -= dt; if ((n.tick = (n.tick || 0.5) - dt) <= 0) { n.tick = 0.5; api.burst(P.set(n.x, 1, n.z), "#ff8a2c", 5, 3); FO().hurt(n, n.burnBy, n.x, n.z, "burn"); } }); paint();
   }
   // The weapon's own trick, on every third hit in a row.
-  function special() { const w = weapon(), x = pl.pos.x, z = pl.pos.z, d = dmg(); if (w.id === "flame") burn(x, z, pl.face, 1.05, 4.6, d * 0.7); if (w.id === "storm") chain(x, 1.4, z, 3, d * 0.8); if (w.id === "night") swords(3, d * 0.8); if (w.id === "dawn") burn(x, z, 0, 3.2, 3.8, d * 0.75); if (w.id === "comet") meteor(d * 0.9); }
+  function special() { const w = weapon(), x = pl.pos.x, z = pl.pos.z, d = dmg(); if (w.id === "flame") burn(x, z, pl.face, 1.05, 4.6, d * 0.7); if (w.id === "storm") chain(x, 1.4, z, 3, d * 0.8); if (w.id === "night") swords(3, d * 0.8); if (w.id === "dawn") burn(x, z, 0, 3.2, 3.8, d * 0.75); if (w.id === "comet") meteor(d * 0.9); if (w.id === "prism") rays(x, z, pl.face, d * 0.75); }
   function use(id) {                                                    // → true when the move started
     const s = by(SKILLS, id); if (!has(id)) { api.say(`${s.name}: unlock it in the Shop with ${s.relics} relics.`, 2.5); return false; } if (cds[id] > 0) return false;
     if (!FW.player.swing(id === "heavy" ? "heavy" : id === "sweep" ? "sweep" : "cast", id)) return false; cds[id] = s.cd; if (id !== "heavy") { const n = near(pl.pos.x, pl.pos.z, 10)[0]; if (n) pl.face = Math.atan2(n.x - pl.pos.x, n.z - pl.pos.z); } return true;
