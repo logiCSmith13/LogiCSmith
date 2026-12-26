@@ -379,5 +379,5 @@
     FW.test = { S, save, board: () => M.board(BOARD(LV)), rifts, ores, foes: FO, quests: QU, urns, COURTS, LV, tick, render, hud, camera, scene, info: () => G.info(), openRift, strike, bossWon: (res) => { S.boss = res; bossWon(true); } };       // used by tests/play.js
     if (M.get("fractura.go")) { M.put("fractura.go", ""); play(); }
   }
-  boot();
+  try { boot(); } finally { $("load").remove(); }
 })(window);

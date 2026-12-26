@@ -17,6 +17,7 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚒️</text></svg>" />
 </head>
 <body>
+  <div id="load" role="status"><h1>Fractura</h1><i></i><p>Loading</p><small>Still loading. If nothing happens, reload the page.</small></div>
   <canvas id="view" aria-label="Game world"></canvas>
   <div id="labels"></div>
 
@@ -109,56 +110,57 @@
   <section id="cine" hidden aria-label="Story"><i></i><div id="c-line" role="status" aria-live="polite"><b id="c-who"></b><p id="c-say"></p></div><button type="button" id="c-skip">Skip</button></section>
   <section id="nogl" class="over dim" hidden><div class="sheet small"><h2>This device can't show the 3D world</h2><p class="lead">You can still practise in 2D.</p><div class="foot"><a class="big" href="practice.html">Open practice</a></div></div></section>
 
-  <script src="vendor/three.global.min.js"></script>
-  <script src="engine/problems.js"></script>
-  <script src="engine/comparison.js"></script>
-  <script src="engine/model.js"></script>
-  <script src="engine/equation.js"></script>
-  <script src="engine/trials.js"></script>
-  <script src="engine/topics.js"></script>
-  <script src="engine/p5.js"></script>
-  <script src="engine/p6.js"></script>
-  <script src="engine/methods.js"></script>
-  <script src="engine/mastery.js"></script>
-  <script src="world/vox.js"></script>
-  <script src="world/release.js"></script>
-  <script src="world/screen.js"></script>
-  <script src="world/floors/ballroom.js"></script>
-  <script src="world/floors/gardens.js"></script>
-  <script src="world/floors/frozen.js"></script>
-  <script src="world/floors/library.js"></script>
-  <script src="world/floors/clockwork.js"></script>
-  <script src="world/floors/crimson.js"></script>
-  <script src="world/floors/observatory.js"></script>
-  <script src="world/floors/citadel.js"></script>
-  <script src="world/floors/mirrors.js"></script>
-  <script src="world/floors/sanctum.js"></script>
-  <script src="world/themes.js"></script>
-  <script src="world/gfx.js"></script>
-  <script src="world/realm.js"></script>
-  <script src="world/actors.js"></script>
-  <script src="world/gear.js"></script>
-  <script src="world/anthem.js"></script>
-  <script src="world/audio.js"></script>
-  <script src="world/question.js"></script>
-  <script src="world/me.js"></script>
-  <script src="world/pad.js"></script>
-  <script src="world/player.js"></script>
-  <script src="world/foes.js"></script>
-  <script src="world/moves.js"></script>
-  <script src="world/kits.js"></script>
-  <script src="world/kits2.js"></script>
-  <script src="world/kits3.js"></script>
-  <script src="world/kits4.js"></script>
-  <script src="world/forge.js"></script>
-  <script src="world/onfoot.js"></script>
-  <script src="world/quests.js"></script>
-  <script src="world/bosses.js"></script>
-  <script src="world/strikes.js"></script>
-  <script src="world/boss.js"></script>
-  <script src="world/rush.js"></script>
-  <script src="world/story.js"></script>
-  <script src="world/lesson.js"></script>
-  <script src="world/main.js"></script>
+  <!-- defer: with a security policy in the page, Chrome fetches plain scripts one at a time. These arrive together and still run in this order. -->
+  <script defer src="vendor/three.global.min.js"></script>
+  <script defer src="engine/problems.js"></script>
+  <script defer src="engine/comparison.js"></script>
+  <script defer src="engine/model.js"></script>
+  <script defer src="engine/equation.js"></script>
+  <script defer src="engine/trials.js"></script>
+  <script defer src="engine/topics.js"></script>
+  <script defer src="engine/p5.js"></script>
+  <script defer src="engine/p6.js"></script>
+  <script defer src="engine/methods.js"></script>
+  <script defer src="engine/mastery.js"></script>
+  <script defer src="world/vox.js"></script>
+  <script defer src="world/release.js"></script>
+  <script defer src="world/screen.js"></script>
+  <script defer src="world/floors/ballroom.js"></script>
+  <script defer src="world/floors/gardens.js"></script>
+  <script defer src="world/floors/frozen.js"></script>
+  <script defer src="world/floors/library.js"></script>
+  <script defer src="world/floors/clockwork.js"></script>
+  <script defer src="world/floors/crimson.js"></script>
+  <script defer src="world/floors/observatory.js"></script>
+  <script defer src="world/floors/citadel.js"></script>
+  <script defer src="world/floors/mirrors.js"></script>
+  <script defer src="world/floors/sanctum.js"></script>
+  <script defer src="world/themes.js"></script>
+  <script defer src="world/gfx.js"></script>
+  <script defer src="world/realm.js"></script>
+  <script defer src="world/actors.js"></script>
+  <script defer src="world/gear.js"></script>
+  <script defer src="world/anthem.js"></script>
+  <script defer src="world/audio.js"></script>
+  <script defer src="world/question.js"></script>
+  <script defer src="world/me.js"></script>
+  <script defer src="world/pad.js"></script>
+  <script defer src="world/player.js"></script>
+  <script defer src="world/foes.js"></script>
+  <script defer src="world/moves.js"></script>
+  <script defer src="world/kits.js"></script>
+  <script defer src="world/kits2.js"></script>
+  <script defer src="world/kits3.js"></script>
+  <script defer src="world/kits4.js"></script>
+  <script defer src="world/forge.js"></script>
+  <script defer src="world/onfoot.js"></script>
+  <script defer src="world/quests.js"></script>
+  <script defer src="world/bosses.js"></script>
+  <script defer src="world/strikes.js"></script>
+  <script defer src="world/boss.js"></script>
+  <script defer src="world/rush.js"></script>
+  <script defer src="world/story.js"></script>
+  <script defer src="world/lesson.js"></script>
+  <script defer src="world/main.js"></script>
 </body>
 </html>
