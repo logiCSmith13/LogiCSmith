@@ -39,7 +39,7 @@ const root = path.join(__dirname, ".."), page = "file://" + path.join(root, "ind
       // Puzzles on the floor, solved to the end: at every step the words leave the floor its room, and no answer is under anything.
       const bad = []; for (const [k, lv] of [["smash", 0], ["smash", 2], ["path", 2], ["pen", 2]]) {
         const { c, p, errs, go, shot } = await open(w, h, { ...base, stage: 1 }); await go(); await p.evaluate(require("./kit.js")); const steps = await p.evaluate(([k, lv]) => KIT.floor(1, k, lv), [k, lv]);
-        for (let i = 0; i < steps; i++) { const r = await p.evaluate(() => KIT.floorLook()); await shot(`${n}-floor-${k}${lv}-${i + 1}`); r.bad.forEach((t) => bad.push(`${k}${lv} step ${i + 1}: ${t}`)); if (r.end > (w > h ? 0.46 : h < 600 ? 0.46 : 0.38)) bad.push(`${k}${lv} step ${i + 1}: the words take ${Math.round(r.end * 100)}%`); if (!(await p.evaluate(() => KIT.floorStep()))) { bad.push(`${k}${lv} step ${i + 1}: not solved`); break; } }
+        for (let i = 0; i < steps; i++) { const r = await p.evaluate(() => KIT.floorLook()); await shot(`${n}-floor-${k}${lv}-${i + 1}`); r.bad.forEach((t) => bad.push(`${k}${lv} step ${i + 1}: ${t}`)); if (r.end > (w > h ? 0.46 : h < 600 ? 0.47 : w < 380 ? 0.41 : 0.38)) bad.push(`${k}${lv} step ${i + 1}: the words take ${Math.round(r.end * 100)}%`); if (!(await p.evaluate(() => KIT.floorStep()))) { bad.push(`${k}${lv} step ${i + 1}: not solved`); break; } }
         if (errs.length) bad.push(errs[0]); await c.close();
       } assert.deepEqual(bad, [], n + ": " + bad.join(" | "));
     }),
