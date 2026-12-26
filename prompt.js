@@ -3,6 +3,8 @@
 // ============================================================
 // This file IS your teaching style. Edit it freely — every rule,
 // analogy and example dialogue below shapes how the AI teaches.
+// After editing, run: node build-worker.js   and paste worker.js
+// into Cloudflare. The tutor reads its instructions from there.
 // The same text should be pasted into your ElevenLabs agent's
 // system prompt so the voice tutor teaches the same way.
 // ============================================================

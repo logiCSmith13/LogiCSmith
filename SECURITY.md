@@ -20,27 +20,29 @@ Your defences, strongest first:
 1. **A hard monthly spend cap in the Anthropic console.** This is the backstop
    that makes the worst case survivable. Even if everything else fails, your bill
    cannot exceed this. **Do this first.**
-2. **A bot/human check (Cloudflare Turnstile) on the worker.** Stops scripted
-   abuse — the actual fix for "someone is hammering my URL."
-3. **Rate limiting** per IP (Cloudflare rule or the worker's built-in KV limiter).
-4. **Origin allowlist + server-side caps** (already in `worker.js`).
+2. **The teaching instructions are built on the worker.** The website only says
+   who the student is, so the proxy is a school tutor and nothing else.
+3. **Counting requests**, per person and for everyone together.
+4. **A bot/human check (Cloudflare Turnstile)**, for when the site gets busy.
+5. **Origin allowlist + server-side caps.**
 
 ---
 
 ## What's already hardened in the code
 
-**`worker.js`** (you must **redeploy** it — paste the new version over the old):
-- The Claude **API key never reaches the browser** — only the worker has it.
-- **Model, output length, history length, per-message length, image count and
-  request size are all clamped server-side**, so a tampered client can't ask for
-  more (e.g. can't switch to a pricier model or request huge outputs).
-- An **immutable safety guardrail** is appended to every request: the assistant
-  stays a tutor for a minor and refuses unsafe/inappropriate content even if the
-  client-sent prompt is tampered with.
-- **Origin allowlist** (`ALLOWED_ORIGINS`) rejects requests from other sites.
-- **Optional Turnstile** verification (set `TURNSTILE_SECRET`) and **optional
-  per-IP rate limiting** (bind a KV namespace named `RATE_LIMIT`).
-- Security headers (`X-Content-Type-Options`, `Referrer-Policy`, `no-store`).
+**`worker.js`** (you must **redeploy** it: paste the new version over the old).
+It is built from `worker.src.js` and `prompt.js` by `node build-worker.js`:
+- The Claude **API key never reaches the browser**.
+- **Instructions, model, output length, history, photos and request size are all
+  decided on the worker.** Anything else the website sends is ignored.
+- A **safety guardrail** is added after the teaching instructions every time.
+- **Request limits:** 20 a minute and 300 a day per person, 1000 a day for
+  everyone (`DAILY_CAP`). Exact when a D1 database is bound as `LIMIT_DB` or
+  `LOG_DB`; without one, each Cloudflare server counts on its own.
+- **Origin allowlist** (`ALLOWED_ORIGINS`) and **optional Turnstile**.
+- The **/admin page** locks for 15 minutes after 8 wrong passwords, and no
+  script can run on it.
+- `node tests/worker.test.mjs` attacks the worker on your own machine.
 
 **`index.html`**: a **Content-Security-Policy** restricts where scripts, styles,
 fonts and network connections can come from — so an injected script can't phone
@@ -66,17 +68,13 @@ personal details.
 - [ ] **Confirm the worker's secrets/variables:** `ANTHROPIC_API_KEY` (Secret),
       `ALLOWED_ORIGINS` = `https://logicsmith13.github.io` (+ localhost while
       testing), `MODEL` = `claude-sonnet-5` (or your choice).
-- [ ] **Cloudflare → Security → WAF → Rate limiting rules:** add a rule on the
-      worker route, e.g. *more than 30 requests per minute per IP → Block for
-      1 minute*. No code needed; effective immediately.
-- [ ] **(Strongly recommended) Turnstile:** Cloudflare → Turnstile → create a
-      widget for `logicsmith13.github.io`. Put the **secret** on the worker as
-      `TURNSTILE_SECRET`. Then tell me the **site key** and I'll wire the small
-      frontend piece (and we test it together) so every request proves it's a
-      real person, not a script.
-- [ ] **(Optional) Built-in rate limiter:** create a KV namespace, bind it to the
-      worker as `RATE_LIMIT`. The worker then enforces ~20 req/min and 500/day
-      per IP by itself.
+- [ ] **Bind a D1 database** so the limits are exact: D1 → Create database, then
+      your worker → Settings → Bindings → Add → D1 → name it `LIMIT_DB`. If you
+      already have `LOG_DB`, that one is used and nothing more is needed.
+- [ ] **(When the site gets busy) Turnstile:** create a widget for your site's
+      address. Put the **site key** in `config.js` as `turnstileSiteKey` and push
+      it FIRST. Then add the **secret** to the worker as `TURNSTILE_SECRET`. The
+      other way round, students are locked out until the site catches up.
 - [ ] **ElevenLabs dashboard:** allowlist `logicsmith13.github.io`, set a max
       call duration and a **monthly** minute cap, keep overrides OFF.
 - [ ] **Never commit the API key.** It lives only in the worker secret. If it was
@@ -97,7 +95,7 @@ improve lessons."* Rows auto-delete after `LOG_RETENTION_DAYS` (default 30).
 2. Your worker → **Settings → Bindings → Add → D1 database**: variable name
    **`LOG_DB`**, pick that database.
 3. Worker → **Settings → Variables and Secrets → Add secret** **`ADMIN_KEY`** —
-   a long random password (this protects the viewer).
+   20 or more random characters (this protects the viewer).
 4. (Optional) variable `LOG_RETENTION_DAYS` (default 30).
 5. **Deploy.** The table is created automatically on the first logged question.
 

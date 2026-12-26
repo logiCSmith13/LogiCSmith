@@ -531,8 +531,8 @@
           if (!SVG_ATTRS[name] || UNSAFE_ATTR_VALUE.test(a.value)) c.removeAttribute(a.name);
         });
         scrubSVGNode(c);
-      } else if (c.nodeType === 8) {
-        node.removeChild(c); // strip comments
+      } else if (c.nodeType !== 3) {
+        node.removeChild(c); // plain text is all that is left to keep
       }
     }
   }
@@ -935,26 +935,59 @@
     }
   }
 
+  // ---------- bot check (Cloudflare Turnstile), only when a site key is set ----------
+  // Each token works once, so every message asks for a fresh one. Most students never see it.
+  let human = null;
+  function loadHuman() {
+    if (human) return human;
+    human = new Promise(function (resolve, reject) {
+      const s = document.createElement("script");
+      s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      s.onload = function () {
+        const box = document.createElement("div"); box.id = "human-check";
+        document.getElementById("chat-messages").after(box);
+        const h = { done: null, fail: null };
+        const failed = function () { if (h.fail) h.fail(new Error("We couldn't check that you're a person. Refresh the page and try again.")); return true; };
+        h.id = window.turnstile.render(box, {
+          sitekey: cfg.turnstileSiteKey, execution: "execute", appearance: "interaction-only",
+          callback: function (t) { if (h.done) h.done(t); }, "error-callback": failed, "timeout-callback": failed,
+        });
+        resolve(h);
+      };
+      s.onerror = function () { human = null; reject(new Error("The bot check couldn't load. Check your connection and try again.")); };
+      document.head.appendChild(s);
+    });
+    return human;
+  }
+  function humanToken() {
+    return loadHuman().then(function (h) {
+      return new Promise(function (resolve, reject) { h.done = resolve; h.fail = reject; window.turnstile.reset(h.id); window.turnstile.execute(h.id); });
+    });
+  }
+
   // ---------- Claude streaming ----------
-  async function streamReply(systemPrompt, messages, onDelta, opts) {
-    const system = [{ type: "text", text: systemPrompt, cache_control: { type: "ephemeral" } }];
-    if (opts && opts.extraSystem) system.push({ type: "text", text: opts.extraSystem });
+  // The teaching instructions live on the worker. We send who the student is and what was said.
+  async function streamReply(profile, messages, onDelta, opts) {
     const reqBody = {
-      system: system,
+      profile: { name: profile.name || "", level: profile.level || "", subjects: profile.subjects || "", style: profile.style || "", notes: profile.notes || "" },
       messages: messages.slice(-HISTORY_SENT),
     };
-    // Optional: the tutor (worker) can log questions if you enable a database.
-    // We pass who/what so the log is useful; it's ignored unless logging is on.
-    if (opts && opts.meta) reqBody.meta = opts.meta;
+    if (opts && opts.redraw) reqBody.redraw = true;
+    if (cfg.turnstileSiteKey) reqBody.turnstileToken = await humanToken();
     const res = await fetch(cfg.tutorProxyUrl, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(reqBody),
     });
     if (!res.ok) {
-      let detail = "";
-      try { detail = (await res.text()).slice(0, 200); } catch (e) { /* ignore */ }
-      throw new Error("Tutor unavailable (" + res.status + "). " + detail);
+      let code = "";
+      try { code = (await res.json()).error; } catch (e) { /* ignore */ }
+      throw new Error({
+        slow_down: "That's a lot of questions in a short time. Wait a minute, then try again.",
+        daily_limit: "The tutor has reached its limit for today. Please come back tomorrow.",
+        verification_failed: "We couldn't check that you're a person. Refresh the page and try again.",
+        payload_too_large: "Those photos are too big. Try sending fewer at a time.",
+      }[code] || "The tutor isn't available right now (" + res.status + "). Please try again soon.");
     }
     if (!res.body) throw new Error("Streaming not supported by this browser.");
 
@@ -1090,13 +1123,7 @@
   // A photographed worksheet is someone else's copyrighted page, and the model
   // will return an EMPTY reply rather than reproduce it. That's the right call —
   // but the useful tutoring answer is to teach from it and draw an ORIGINAL
-  // version, so we retry once with this steer before giving up.
-  const REDRAW_HINT =
-    "The student has photographed a page from a worksheet or textbook. Do NOT reproduce that page, its " +
-    "wording or its layout verbatim. Instead teach from it: say in your own words what the diagram shows, " +
-    "then draw your OWN clean, original diagram of the same kind (e.g. a probability tree with the stages " +
-    "and probabilities the student can read off their sheet) and work through the thinking with them.";
-
+  // version, so we retry once and ask the worker to steer it that way before giving up.
   function emptyReplyMessage(stopReason) {
     if (stopReason === "refusal") {
       return "⚠️ I can't copy that worksheet page directly — it's someone else's material. " +
@@ -1138,21 +1165,19 @@
     let reply = "";
     const speaker = readAloudOn() ? makeSpeaker() : null; // read the reply aloud?
     try {
-      const sysPrompt = P.buildSystemPrompt(profile);
       const apiMsgs = buildApiMessages(msgs, images);
-      const meta = { name: profile.name || "", level: profile.level || "", subject: profile.subjects || "" };
       const onDelta = function (delta) {
         reply += delta;
         renderMessageText(bubble, reply);
         if (speaker) speaker.feed(reply);
       };
 
-      let usage = await streamReply(sysPrompt, apiMsgs, onDelta, { meta: meta });
+      let usage = await streamReply(profile, apiMsgs, onDelta);
 
       // Empty completion (typically the model declining to copy a photographed
       // worksheet). Retry ONCE, steering it to teach and draw its own version.
       if (!reply.trim()) {
-        const retry = await streamReply(sysPrompt, apiMsgs, onDelta, { meta: meta, extraSystem: REDRAW_HINT });
+        const retry = await streamReply(profile, apiMsgs, onDelta, { redraw: true });
         usage = {
           inputTokens: (usage.inputTokens || 0) + (retry.inputTokens || 0),
           outputTokens: (usage.outputTokens || 0) + (retry.outputTokens || 0),
@@ -1320,6 +1345,15 @@
   }
 
   // ---------- voice widget ----------
+  // One exact version, checked against its fingerprint, and only fetched when a student opens the call tab.
+  function loadVoice() {
+    if (document.getElementById("voice-js")) return;
+    const s = document.createElement("script");
+    s.id = "voice-js"; s.async = true; s.crossOrigin = "anonymous";
+    s.src = "https://unpkg.com/@elevenlabs/convai-widget-embed@0.34.1/dist/index.js";
+    s.integrity = "sha384-22O7SbQWddBxckrRu6Q7VKDoLsP+0g3whr+cqVDGT1Wc6/DzWuKIu6gk6dGp2f8T";
+    document.head.appendChild(s);
+  }
   function mountWidget(profile) {
     const slot = document.getElementById("tutor-widget-slot");
     slot.innerHTML = "";
@@ -1339,6 +1373,7 @@
       slot.appendChild(msg);
       return;
     }
+    loadVoice();
     const widget = document.createElement("elevenlabs-convai");
     widget.setAttribute("agent-id", cfg.agentId);
     widget.setAttribute("variant", "expanded");
