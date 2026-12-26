@@ -288,3 +288,4 @@ body.low #r-say { grid-column: 1 / -1; font-size: 0.84rem; line-height: 1.2; } b
 .klabel.gold::after { content: ""; display: inline-block; width: 11px; height: 11px; margin-left: 4px; border-radius: 50%; background: #e8b84a; box-shadow: inset 0 0 0 2.5px #a87a1c; } body.pad .klabel.jar { font-size: 0.8rem; padding: 0 5px; }
 body.low:has(#rune:not([hidden])) #purse { visibility: hidden; }
 body.low:has(#rune:not([hidden])) #work b { font-size: inherit; } @media (max-height: 275px) { body.low:has(#rune:not([hidden])) { --qw: 42vw; } }
+@media (max-height: 275px) { body.low #r-step { display: none; } body.low #r-ask { font-size: 1.02rem; grid-column: 1 / 3; } }
