@@ -373,6 +373,10 @@ Check the SEAB 0008 syllabus document before adding any new topic.
 
 Bottom left: a picture of the smith in a diamond frame, the name, a health bar in percent and an experience bar with the player level. There are no hearts on screen. One old heart is 20% of a bar without armour, and armour that used to add a heart says "+20% health". The picture is a photograph of the real model, taken again whenever the cloak, armour or weapon changes. The frames are in the shop under Looks, next to the cloaks: Iron (free), Copper 150, Vine 300, Frost 500, Horned 900, Ember 1400, Storm 2000, Royal 3000, Dragon 5000 coins. They never change a number in the fight.
 
+## Loading
+
+Every script has `defer`, so the browser asks for all files together and still runs them in order. Without it Chrome fetched them one at a time, because the page carries a security policy, and a phone could wait 10 seconds. A loading screen shows until the castle is built. `tests/load.js` guards both.
+
 ## Phone and tablet controls
 
 Built for a phone held sideways. Upright works too, and the start screen says sideways is best.
