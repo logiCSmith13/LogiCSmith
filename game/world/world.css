@@ -289,3 +289,4 @@ body.low #r-say { grid-column: 1 / -1; font-size: 0.84rem; line-height: 1.2; } b
 body.low:has(#rune:not([hidden])) #purse { visibility: hidden; }
 body.low:has(#rune:not([hidden])) #work b { font-size: inherit; } @media (max-height: 275px) { body.low:has(#rune:not([hidden])) { --qw: 42vw; } }
 @media (max-height: 275px) { body.low #r-step { display: none; } body.low #r-ask { font-size: 1.02rem; grid-column: 1 / 3; } }
+@media (max-width: 380px) and (orientation: portrait) { #r-ask { font-size: 1.12rem; } }
