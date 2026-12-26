@@ -35,7 +35,7 @@
     const big = E.classList.contains("alone"), wide = roomy(); E.style.removeProperty("--qf"); if (E.hidden || (wide ? big : innerWidth >= 760 && !FW.screen.low)) return; const was = E.style.transition; E.style.transition = "none"; if (wide) E.style.setProperty("--qf", base() + "rem");
     for (let f = wide ? base() : big ? 1.2 : 0.96; f > 0.7 && E.scrollHeight > E.clientHeight + 1; f -= 0.03) E.style.setProperty("--qf", f + "rem"); void E.offsetWidth; E.style.transition = was;
   }
-  addEventListener("resize", () => fit()); new MutationObserver(() => fit()).observe($("coach"), { attributes: true, attributeFilter: ["hidden"] });      // the lesson's own box takes some of the height
+  addEventListener("resize", () => fit()); for (const k of ["coach", "rune"]) new MutationObserver(() => fit()).observe($(k), { attributes: true, attributeFilter: ["hidden"] });      // the other boxes take some of the height
   function back(rift, exam) { fill(rift, exam); fit(); }                        // already read: straight to the side
   function hide() { how(false); q = null; E.hidden = true; E.classList.remove("alone", "going"); delete document.body.dataset.ask; W.innerHTML = shown = ""; }
   function work(rift, step, ask, done) {
